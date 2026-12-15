@@ -76,7 +76,9 @@ const T = {
   en: {setlists: 'Set lists', arrangements: 'Arrangements', other: 'Other', all: 'All', filter: 'Section', search: 'Search …', btn: 'DE',
        videos: 'videos', none: 'Nothing found.', fail: 'The list could not be loaded.'}
 };
-let lang = localStorage.getItem('lang') === 'en' ? 'en' : 'de';
+let lang = 'de';
+// localStorage throws when the browser blocks site data: the page must still work
+try { if (localStorage.getItem('lang') === 'en') lang = 'en'; } catch {}
 const t = k => T[lang][k];
 
 function card(p) {
@@ -106,7 +108,7 @@ function render() {
 
 function setLang(l) {
   lang = l;
-  localStorage.setItem('lang', l);
+  try { localStorage.setItem('lang', l); } catch {}
   document.documentElement.lang = l;
   document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
   $('f').setAttribute('aria-label', t('filter'));
