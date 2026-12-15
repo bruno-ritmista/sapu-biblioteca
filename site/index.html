@@ -111,7 +111,8 @@ function setLang(l) {
   document.documentElement.lang = l;
   document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
   $('f').setAttribute('aria-label', t('filter'));
-  $('q').placeholder = $('q').ariaLabel = t('search');
+  $('q').setAttribute('aria-label', t('search'));
+  $('q').placeholder = t('search');
   $('lang').textContent = t('btn');
   render();
 }
