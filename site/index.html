@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ed7f07">
-<title>Sapucaiu no Samba · Setlists</title>
+<title>Biblioteca dos Sapus</title>
 <link rel="icon" href="assets/icon-192.png">
 <style>
 /* Styling copied from app.sapucaiu.de (friend's app, with his agreement), reduced to what this page uses. */
@@ -30,8 +30,8 @@ a{color:var(--color-accent-700);text-decoration:none}
 :focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
 .wrap{max-width:640px;margin:0 auto;padding:var(--space-4) var(--space-4) 48px}
 header{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-6)}
+header h1{margin:0}
 header img{width:52px;height:52px;border-radius:50%}
-.sub{font-size:12px;letter-spacing:.2em;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
 .input{width:100%;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:var(--space-6)}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
@@ -39,6 +39,10 @@ section{margin-bottom:var(--space-6)}
 .card:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
 .card-title{font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
 .card-meta{font-size:12px;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
+.btn{min-height:36px;padding:4px 16px;font:600 14px var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;cursor:pointer}
+.btn:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
+#filter{width:auto;padding-right:10px;margin-bottom:var(--space-3)} /* narrow: just fits the longest option */
+#lang{margin-left:auto}
 .msg{text-align:center;padding:var(--space-6);color:color-mix(in srgb,var(--color-text) 55%,transparent)}
 [hidden]{display:none}
 </style>
@@ -47,18 +51,37 @@ section{margin-bottom:var(--space-6)}
 <div class="wrap">
   <header>
     <img src="assets/logo.png" alt="">
-    <div><h1>Sapucaiu no Samba</h1><div class="sub">BERLIN</div></div>
+    <h1>Biblioteca dos Sapus</h1>
+    <button class="btn" id="lang" type="button"></button>
   </header>
-  <input class="input" id="q" type="search" placeholder="Suchen …" aria-label="Suchen">
+  <select class="input" id="filter">
+    <option value="all" data-i18n="all"></option>
+    <option value="setlist" data-i18n="setlist"></option>
+    <option value="arrangement" data-i18n="arrangement"></option>
+    <option value="other" data-i18n="other"></option>
+  </select>
+  <input class="input" id="q" type="search">
   <div class="msg" id="msg" hidden></div>
-  <section id="setlists" hidden><h2>Setlists</h2><div></div></section>
-  <section id="arrangements" hidden><h2>Arrangements</h2><div></div></section>
-  <section id="other" hidden><h2>Andere</h2><div></div></section>
+  <!-- one name per section: the data's `kind` is the section id, the option value and the text key -->
+  <section id="setlist" hidden><h2 data-i18n="setlist"></h2><div></div></section>
+  <section id="arrangement" hidden><h2 data-i18n="arrangement"></h2><div></div></section>
+  <section id="other" hidden><h2 data-i18n="other"></h2><div></div></section>
 </div>
 <script>
 // Data file is written by the GitHub workflow (not committed). Shape: [{id,title,count,kind,published}]
 const $ = id => document.getElementById(id);
-let all = [];
+let all = [], failed = false;
+const T = {
+  de: {setlist: 'Setlists', arrangement: 'Arrangements', other: 'Andere', all: 'Alle', filter: 'Bereich', search: 'Suchen …', btn: 'EN',
+       videos: 'Videos', none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'},
+  en: {setlist: 'Set lists', arrangement: 'Arrangements', other: 'Other', all: 'All', filter: 'Section', search: 'Search …', btn: 'DE',
+       videos: 'videos', none: 'Nothing found.', fail: 'The list could not be loaded.'}
+};
+// No stored choice: German browsers get German, everyone else English
+let lang = navigator.language.startsWith('de') ? 'de' : 'en';
+// localStorage throws when the browser blocks site data: the page must still work
+try { const s = localStorage.getItem('lang'); if (s === 'de' || s === 'en') lang = s; } catch {}
+const tr = k => T[lang][k];
 
 function card(p) {
   const a = document.createElement('a');
@@ -66,22 +89,34 @@ function card(p) {
   a.href = 'https://www.youtube.com/playlist?list=' + encodeURIComponent(p.id);
   a.target = '_blank';
   a.rel = 'noopener';
-  const t = document.createElement('div'); t.className = 'card-title'; t.textContent = p.title;
-  const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' Videos';
-  a.append(t, m);
+  const h = document.createElement('div'); h.className = 'card-title'; h.textContent = p.title;
+  const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + tr('videos');
+  a.append(h, m);
   return a;
 }
 
 function render() {
-  const v = $('q').value.toLowerCase().trim();
-  const hit = all.filter(p => p.title.toLowerCase().includes(v));
-  for (const [id, kind] of [['setlists', 'setlist'], ['arrangements', 'arrangement'], ['other', 'other']]) {
-    const list = hit.filter(p => p.kind === kind);
-    $(id).hidden = !list.length;
-    $(id).lastElementChild.replaceChildren(...list.map(card));
+  const query = $('q').value.toLowerCase().trim();
+  const filter = $('filter').value;
+  const hit = all.filter(p => p.title.toLowerCase().includes(query) && (filter === 'all' || p.kind === filter));
+  for (const s of document.querySelectorAll('section')) {
+    const list = hit.filter(p => p.kind === s.id);
+    s.hidden = !list.length;
+    s.lastElementChild.replaceChildren(...list.map(card));
   }
-  $('msg').hidden = hit.length > 0;
-  if (!hit.length) $('msg').textContent = all.length ? 'Nichts gefunden.' : $('msg').textContent;
+  $('msg').hidden = hit.length > 0 || !(all.length || failed);
+  if (!hit.length) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
+}
+
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = tr(e.dataset.i18n));
+  $('filter').setAttribute('aria-label', tr('filter'));
+  $('q').setAttribute('aria-label', tr('search'));
+  $('q').placeholder = tr('search');
+  $('lang').textContent = tr('btn');
+  render();
 }
 
 fetch('data/playlists.json')
@@ -92,10 +127,19 @@ fetch('data/playlists.json')
       : a.kind === 'setlist' ? b.published.localeCompare(a.published)  // setlists: newest first
       : a.title.localeCompare(b.title, 'de'));                          // arrangements, andere: A-Z
     all = d;
+    // drop filter options for empty sections (removed, not hidden: iOS Safari ignores hidden options)
+    for (const o of [...$('filter').options]) if (o.value !== 'all' && !d.some(p => p.kind === o.value)) o.remove();
     render();
   })
-  .catch(() => { $('msg').hidden = false; $('msg').textContent = 'Die Liste konnte nicht geladen werden.'; });
+  .catch(() => { failed = true; render(); });
 $('q').addEventListener('input', render);
+$('filter').addEventListener('change', render);
+$('lang').addEventListener('click', () => {
+  const l = lang === 'de' ? 'en' : 'de';
+  try { localStorage.setItem('lang', l); } catch {}  // store only a real choice, not the default
+  setLang(l);
+});
+setLang(lang);
 </script>
 </body>
 </html>
