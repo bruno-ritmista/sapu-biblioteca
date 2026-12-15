@@ -41,7 +41,7 @@ section{margin-bottom:var(--space-6)}
 .card-meta{font-size:12px;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
 .btn{min-height:36px;padding:4px 16px;font:600 14px var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;cursor:pointer}
 .btn:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
-#f{width:auto;padding-right:10px;margin-bottom:var(--space-3)} /* narrow: just fits the longest option */
+#filter{width:auto;padding-right:10px;margin-bottom:var(--space-3)} /* narrow: just fits the longest option */
 #lang{margin-left:auto}
 .msg{text-align:center;padding:var(--space-6);color:color-mix(in srgb,var(--color-text) 55%,transparent)}
 [hidden]{display:none}
@@ -54,7 +54,7 @@ section{margin-bottom:var(--space-6)}
     <h1>Biblioteca dos Sapus</h1>
     <button class="btn" id="lang" type="button"></button>
   </header>
-  <select class="input" id="f">
+  <select class="input" id="filter">
     <option value="all" data-i18n="all"></option>
     <option value="setlist" data-i18n="setlists"></option>
     <option value="arrangement" data-i18n="arrangements"></option>
@@ -80,7 +80,7 @@ const T = {
 let lang = navigator.language.startsWith('de') ? 'de' : 'en';
 // localStorage throws when the browser blocks site data: the page must still work
 try { const s = localStorage.getItem('lang'); if (s === 'de' || s === 'en') lang = s; } catch {}
-const t = k => T[lang][k];
+const tr = k => T[lang][k];
 
 function card(p) {
   const a = document.createElement('a');
@@ -89,32 +89,32 @@ function card(p) {
   a.target = '_blank';
   a.rel = 'noopener';
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = p.title;
-  const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + t('videos');
+  const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + tr('videos');
   a.append(h, m);
   return a;
 }
 
 function render() {
-  const v = $('q').value.toLowerCase().trim();
-  const f = $('f').value;
-  const hit = all.filter(p => p.title.toLowerCase().includes(v) && (f === 'all' || p.kind === f));
+  const query = $('q').value.toLowerCase().trim();
+  const filter = $('filter').value;
+  const hit = all.filter(p => p.title.toLowerCase().includes(query) && (filter === 'all' || p.kind === filter));
   for (const [id, kind] of [['setlists', 'setlist'], ['arrangements', 'arrangement'], ['other', 'other']]) {
     const list = hit.filter(p => p.kind === kind);
     $(id).hidden = !list.length;
     $(id).lastElementChild.replaceChildren(...list.map(card));
   }
   $('msg').hidden = hit.length > 0 || !(all.length || failed);
-  if (!hit.length) $('msg').textContent = all.length ? t('none') : failed ? t('fail') : '';
+  if (!hit.length) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
 }
 
 function setLang(l) {
   lang = l;
   document.documentElement.lang = l;
-  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
-  $('f').setAttribute('aria-label', t('filter'));
-  $('q').setAttribute('aria-label', t('search'));
-  $('q').placeholder = t('search');
-  $('lang').textContent = t('btn');
+  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = tr(e.dataset.i18n));
+  $('filter').setAttribute('aria-label', tr('filter'));
+  $('q').setAttribute('aria-label', tr('search'));
+  $('q').placeholder = tr('search');
+  $('lang').textContent = tr('btn');
   render();
 }
 
@@ -127,12 +127,12 @@ fetch('data/playlists.json')
       : a.title.localeCompare(b.title, 'de'));                          // arrangements, andere: A-Z
     all = d;
     // drop filter options for empty sections (removed, not hidden: iOS Safari ignores hidden options)
-    for (const o of [...$('f').options]) if (o.value !== 'all' && !d.some(p => p.kind === o.value)) o.remove();
+    for (const o of [...$('filter').options]) if (o.value !== 'all' && !d.some(p => p.kind === o.value)) o.remove();
     render();
   })
   .catch(() => { failed = true; render(); });
 $('q').addEventListener('input', render);
-$('f').addEventListener('change', render);
+$('filter').addEventListener('change', render);
 $('lang').addEventListener('click', () => {
   const l = lang === 'de' ? 'en' : 'de';
   try { localStorage.setItem('lang', l); } catch {}  // store only a real choice, not the default
