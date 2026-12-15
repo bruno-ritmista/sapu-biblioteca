@@ -32,8 +32,11 @@ jobs:
         run: |
           mkdir -p site/data
           curl -fsSL "$PLAYLISTS_URL" -o site/data/playlists.json
-          # fail (and publish nothing) unless it is a non-empty JSON array
-          jq -e 'type == "array" and length > 0' site/data/playlists.json > /dev/null
+          # fail (and publish nothing) unless it is a non-empty JSON array whose items
+          # have every string field the page reads (one bad item would break the whole list)
+          jq -e 'type == "array" and length > 0
+            and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
+            site/data/playlists.json > /dev/null
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
