@@ -126,6 +126,8 @@ fetch('data/playlists.json')
       : a.kind === 'setlist' ? b.published.localeCompare(a.published)  // setlists: newest first
       : a.title.localeCompare(b.title, 'de'));                          // arrangements, andere: A-Z
     all = d;
+    // drop filter options for empty sections (removed, not hidden: iOS Safari ignores hidden options)
+    for (const o of [...$('f').options]) if (o.value !== 'all' && !d.some(p => p.kind === o.value)) o.remove();
     render();
   })
   .catch(() => { failed = true; render(); });
