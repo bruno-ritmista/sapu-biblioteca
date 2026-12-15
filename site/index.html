@@ -108,7 +108,6 @@ function render() {
 
 function setLang(l) {
   lang = l;
-  try { localStorage.setItem('lang', l); } catch {}
   document.documentElement.lang = l;
   document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
   $('f').setAttribute('aria-label', t('filter'));
@@ -130,7 +129,11 @@ fetch('data/playlists.json')
   .catch(() => { failed = true; render(); });
 $('q').addEventListener('input', render);
 $('f').addEventListener('change', render);
-$('lang').addEventListener('click', () => setLang(lang === 'de' ? 'en' : 'de'));
+$('lang').addEventListener('click', () => {
+  const l = lang === 'de' ? 'en' : 'de';
+  try { localStorage.setItem('lang', l); } catch {}  // store only a real choice, not the default
+  setLang(l);
+});
 setLang(lang);
 </script>
 </body>
