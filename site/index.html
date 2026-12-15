@@ -56,14 +56,15 @@ section{margin-bottom:var(--space-6)}
   </header>
   <select class="input" id="filter">
     <option value="all" data-i18n="all"></option>
-    <option value="setlist" data-i18n="setlists"></option>
-    <option value="arrangement" data-i18n="arrangements"></option>
+    <option value="setlist" data-i18n="setlist"></option>
+    <option value="arrangement" data-i18n="arrangement"></option>
     <option value="other" data-i18n="other"></option>
   </select>
   <input class="input" id="q" type="search">
   <div class="msg" id="msg" hidden></div>
-  <section id="setlists" hidden><h2 data-i18n="setlists"></h2><div></div></section>
-  <section id="arrangements" hidden><h2 data-i18n="arrangements"></h2><div></div></section>
+  <!-- one name per section: the data's `kind` is the section id, the option value and the text key -->
+  <section id="setlist" hidden><h2 data-i18n="setlist"></h2><div></div></section>
+  <section id="arrangement" hidden><h2 data-i18n="arrangement"></h2><div></div></section>
   <section id="other" hidden><h2 data-i18n="other"></h2><div></div></section>
 </div>
 <script>
@@ -71,9 +72,9 @@ section{margin-bottom:var(--space-6)}
 const $ = id => document.getElementById(id);
 let all = [], failed = false;
 const T = {
-  de: {setlists: 'Setlists', arrangements: 'Arrangements', other: 'Andere', all: 'Alle', filter: 'Bereich', search: 'Suchen …', btn: 'EN',
+  de: {setlist: 'Setlists', arrangement: 'Arrangements', other: 'Andere', all: 'Alle', filter: 'Bereich', search: 'Suchen …', btn: 'EN',
        videos: 'Videos', none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'},
-  en: {setlists: 'Set lists', arrangements: 'Arrangements', other: 'Other', all: 'All', filter: 'Section', search: 'Search …', btn: 'DE',
+  en: {setlist: 'Set lists', arrangement: 'Arrangements', other: 'Other', all: 'All', filter: 'Section', search: 'Search …', btn: 'DE',
        videos: 'videos', none: 'Nothing found.', fail: 'The list could not be loaded.'}
 };
 // No stored choice: German browsers get German, everyone else English
@@ -98,10 +99,10 @@ function render() {
   const query = $('q').value.toLowerCase().trim();
   const filter = $('filter').value;
   const hit = all.filter(p => p.title.toLowerCase().includes(query) && (filter === 'all' || p.kind === filter));
-  for (const [id, kind] of [['setlists', 'setlist'], ['arrangements', 'arrangement'], ['other', 'other']]) {
-    const list = hit.filter(p => p.kind === kind);
-    $(id).hidden = !list.length;
-    $(id).lastElementChild.replaceChildren(...list.map(card));
+  for (const s of document.querySelectorAll('section')) {
+    const list = hit.filter(p => p.kind === s.id);
+    s.hidden = !list.length;
+    s.lastElementChild.replaceChildren(...list.map(card));
   }
   $('msg').hidden = hit.length > 0 || !(all.length || failed);
   if (!hit.length) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
