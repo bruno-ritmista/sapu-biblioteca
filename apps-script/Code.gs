@@ -12,17 +12,21 @@ function doGet() {
   const out = [];
   let token;
   do {
-    const res = YouTube.Playlists.list('snippet,contentDetails', {
+    const res = YouTube.Playlists.list('snippet,contentDetails,status', {
       mine: true,
       maxResults: 50,
       pageToken: token
     });
     (res.items || []).forEach(function (p) {
+      if (p.status.privacyStatus === 'private') return; // public and unlisted only
+      const d = p.snippet.description || '';
       out.push({
         id: p.id,
         title: p.snippet.title,
         count: p.contentDetails.itemCount,
-        kind: /#setlist/i.test(p.snippet.description || '') ? 'setlist' : 'arrangement',
+        // priority when tags conflict: setlist > arrangement > other
+        kind: /#setlist\b/i.test(d) ? 'setlist'
+          : /#(break|desenho|show)\b/i.test(d) ? 'arrangement' : 'other',
         published: p.snippet.publishedAt // sorting only
       });
     });

@@ -53,6 +53,7 @@ section{margin-bottom:var(--space-6)}
   <div class="msg" id="msg" hidden></div>
   <section id="setlists" hidden><h2>Setlists</h2><div></div></section>
   <section id="arrangements" hidden><h2>Arrangements</h2><div></div></section>
+  <section id="other" hidden><h2>Andere</h2><div></div></section>
 </div>
 <script>
 // Data file is written by the GitHub workflow (not committed). Shape: [{id,title,count,kind,published}]
@@ -74,7 +75,7 @@ function card(p) {
 function render() {
   const v = $('q').value.toLowerCase().trim();
   const hit = all.filter(p => p.title.toLowerCase().includes(v));
-  for (const [id, kind] of [['setlists', 'setlist'], ['arrangements', 'arrangement']]) {
+  for (const [id, kind] of [['setlists', 'setlist'], ['arrangements', 'arrangement'], ['other', 'other']]) {
     const list = hit.filter(p => p.kind === kind);
     $(id).hidden = !list.length;
     $(id).lastElementChild.replaceChildren(...list.map(card));
@@ -89,7 +90,7 @@ fetch('data/playlists.json')
     if (!Array.isArray(d) || !d.length) return Promise.reject();
     d.sort((a, b) => a.kind !== b.kind ? a.kind.localeCompare(b.kind)
       : a.kind === 'setlist' ? b.published.localeCompare(a.published)  // setlists: newest first
-      : a.title.localeCompare(b.title, 'de'));                          // arrangements: A-Z
+      : a.title.localeCompare(b.title, 'de'));                          // arrangements, andere: A-Z
     all = d;
     render();
   })
