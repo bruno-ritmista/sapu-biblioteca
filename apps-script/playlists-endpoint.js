@@ -19,6 +19,7 @@ function doGet() {
     });
     (res.items || []).forEach(function (p) {
       if (p.status.privacyStatus === 'private') return; // public and unlisted only
+      if (!p.contentDetails.itemCount) return; // empty playlists are pointless to open
       const d = p.snippet.description || '';
       out.push({
         id: p.id,

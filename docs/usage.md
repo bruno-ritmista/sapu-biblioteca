@@ -34,7 +34,7 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 
 | Setting | Where | Notes |
 |---|---|---|
-| Which playlists are listed | Apps Script (`apps-script/Code.gs`), running under the **channel's Google account** | Only that login can see the channel's unlisted playlists. |
+| Which playlists are listed | Apps Script (`apps-script/playlists-endpoint.js`), running under the **channel's Google account** | Only that login can see the channel's unlisted playlists. |
 | Apps Script address (`/exec` URL) | GitHub secret `PLAYLISTS_URL` (repo Settings, Secrets and variables, Actions) | Not in the repo. Change it there if you redeploy the script as a new deployment. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
@@ -56,7 +56,7 @@ A push to `main` that changes anything inside `site/` also runs the workflow, so
 
 ## If the Apps Script code changes
 
-Editing `apps-script/Code.gs` in the repo does **not** change the running script. Copy the new code into the Apps Script project, then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
+Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the running script. Copy the new code into the Apps Script project, then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
 
 ## When something looks wrong
 
