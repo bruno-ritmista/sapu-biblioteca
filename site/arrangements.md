@@ -12,12 +12,12 @@ Leave a cell empty, never delete the `|` around it. Columns don't need to line u
 |---|---|---|
 | Break Finger Mund-Ecke (Viradouro 2001) | | |
 | Break zwei kleine Finger (Império Serrano 2010) | zwei-kleine-finger.png |  |
-| Grande Rio 2025 - Pororoca | Pororoca.png | https://drive.google.com/file/d/1iquTawddLqvjv_NmHZD-8F_XLWfnmJmh/view?usp=drive_link |
+| Grande Rio 2025 - Break Pororoca | Pororoca.png | https://drive.google.com/file/d/1iquTawddLqvjv_NmHZD-8F_XLWfnmJmh/view?usp=drive_link |
 | Grande Rio 2025 - Break Caboclo | Caboclo.png | https://drive.google.com/file/d/1iquTawddLqvjv_NmHZD-8F_XLWfnmJmh/view?usp=drive_link |
 | Grande Rio 2026 - Break Mangue | Mangue.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
 | Grande Rio 2026 - Break Caranguejo | Caranguejo.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
 | Grande Rio 2026 - Casa de gueto | Casa-de-gueto.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
-| Grande Rio 2026 - Break Mestre | Mestre.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
+| Grande Rio 2025 - Break Mestre | Mestre.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
 | Mocidade Bateria Show Biber | Biber.png| https://docs.google.com/spreadsheets/d/1w2gC7AUaCNdrlzVy4u1UUQi2g-1qsv1beidhk2D53aY/edit?gid=2085889999#gid=2085889999 |
 | Mangueira 2023 - Break Oxum | Oxum.png | https://drive.google.com/file/d/1bsX9z5IzAamoxnxMBfz5Joq-D7yv4VQr/view?usp=drive_link |
 | Mangueira 2023 - Break Alegria | Alegria.png | https://drive.google.com/file/d/1bsX9z5IzAamoxnxMBfz5Joq-D7yv4VQr/view?usp=drive_link |
