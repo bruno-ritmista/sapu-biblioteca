@@ -78,11 +78,13 @@ To add or change one: drop the image into `site/assets/signs/`, edit `site/arran
 
 Every workflow run checks the table and shows a **warning** on the run page for a name that matches no arrangement playlist, or an image file that is not in `site/assets/signs/`. The page is published anyway.
 
+Every pull request (and push to `main`) that changes `site/arrangements.md` also runs **Check notes links**. It **fails** if a Notes link is malformed (not `https://`, or a Google link without a file id), cannot be opened by members (the Google file is not shared "Anyone with the link", or does not exist), or is shared as **Commenter** or **Editor**. It does not block publishing: fix the sharing in Google Drive, then re-run the check. The Google sharing is read through the Apps Script (`?notes=` on the same `PLAYLISTS_URL`), so the check needs the current script version deployed (see "If the Apps Script code changes"). Notes files must be openable by the channel's Google account (its own files, or shared with it, or "Anyone with the link").
+
 If `arrangements.md` is missing or broken, the page still works, just without signs and notes.
 
 ## If the Apps Script code changes
 
-Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the running script. Copy the new code into the Apps Script project, then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
+Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the running script. Copy the new code into the Apps Script project, then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow. If the script asks for new permissions (for example Google Drive, used by the notes-links check), approve them with the channel account.
 
 ## When something looks wrong
 
@@ -94,6 +96,7 @@ Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the 
 | The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. Check the secret and open the `/exec` address in a private window: it should show JSON. |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
 | The run does not start | Only the repo owner can start it. |
+| "Check notes links" fails | The run page lists each bad link. In Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "Apps Script gave no sharing info": deploy the current `apps-script/playlists-endpoint.js` as a new version. |
 | Apps Script shows an authorization error | The channel account must keep its access and may need to approve the script again. Open the script and run it once. |
 
 ## Privacy

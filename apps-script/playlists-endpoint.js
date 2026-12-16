@@ -7,8 +7,12 @@
  * Setup: Services (+) -> "YouTube Data API v3" (identifier: YouTube).
  * Deploy -> New deployment -> Web app -> Execute as: Me, Access: Anyone.
  * After every edit: Deploy -> Manage deployments -> New version.
+ *
+ * ?notes=id1,id2 answers instead how those Drive files are shared, for the
+ * notes-links check on pull requests (.github/scripts/check-notes.mjs).
  */
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter.notes) return json_(noteSharing_(e.parameter.notes.split(',')));
   const out = [];
   let token;
   do {
@@ -33,6 +37,24 @@ function doGet() {
     });
     token = res.nextPageToken;
   } while (token);
-  return ContentService.createTextOutput(JSON.stringify(out))
+  return json_(out);
+}
+
+// {id: {access, permission}} or {id: {error}}. Sharing settings only, never names or content.
+function noteSharing_(ids) {
+  const out = {};
+  ids.slice(0, 100).forEach(function (id) {
+    try {
+      const f = DriveApp.getFileById(id);
+      out[id] = {access: String(f.getSharingAccess()), permission: String(f.getSharingPermission())};
+    } catch (err) {
+      out[id] = {error: 'no such file, or the channel account cannot open it'};
+    }
+  });
+  return out;
+}
+
+function json_(data) {
+  return ContentService.createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);
 }

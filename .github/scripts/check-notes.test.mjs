@@ -1,0 +1,46 @@
+// node --test .github/scripts/check-notes.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { check } from './check-notes.mjs';
+
+const md = `| Arrangement | Sign | Notes |
+|---|---|---|
+| A | | https://drive.google.com/file/d/AAAAAAAAAAAA/view?usp=drive_link |
+| B | | https://docs.google.com/spreadsheets/d/BBBBBBBBBBBB/edit#gid=1 |
+| C | | https://drive.google.com/open?id=CCCCCCCCCCCC |
+| D | | https://drive.google.com/file/d/DDDDDDDDDDDD/view |
+| E | | https://drive.google.com/file/d/EEEEEEEEEEEE/view |
+| F | | http://example.com/f.pdf |
+| G | | https://drive.google.com/drive/folders |
+| H | | https://example.com/ok.pdf |
+| I | | https://example.com/gone.pdf |
+| J | x.png | |
+| K | | https://drive.google.com/file/d/AAAAAAAAAAAA/view |
+`;
+const sharing = {
+  AAAAAAAAAAAA: {access: 'ANYONE_WITH_LINK', permission: 'VIEW'},
+  BBBBBBBBBBBB: {access: 'ANYONE_WITH_LINK', permission: 'EDIT'},
+  CCCCCCCCCCCC: {access: 'ANYONE', permission: 'COMMENT'},
+  DDDDDDDDDDDD: {access: 'PRIVATE', permission: 'NONE'},
+  EEEEEEEEEEEE: {error: 'no such file'},
+};
+const fakeFetch = async url => url.startsWith('https://endpoint/')
+  ? {ok: true, status: 200, json: async () => sharing}
+  : {ok: url.endsWith('ok.pdf'), status: url.endsWith('ok.pdf') ? 200 : 404};
+
+test('flags every bad link and only those', async () => {
+  const errors = await check(md, 'https://endpoint/exec', fakeFetch);
+  const bad = l => errors.some(e => e.includes(l));
+  for (const l of ['BBBB', 'CCCC', 'DDDD', 'EEEE', 'f.pdf', 'folders', 'gone.pdf']) assert.ok(bad(l), l);
+  for (const l of ['AAAA', 'ok.pdf']) assert.ok(!bad(l), l);
+  assert.equal(errors.length, 7);
+});
+
+test('fails without endpoint when there are Google links', async () => {
+  assert.match((await check(md, '', fakeFetch)).at(-1), /PLAYLISTS_URL/);
+});
+
+test('fails when the endpoint answers the playlist list (old script version)', async () => {
+  const old = async () => ({ok: true, status: 200, json: async () => []});
+  assert.match((await check(md, 'https://endpoint/exec', old)).at(-1), /new version/);
+});
