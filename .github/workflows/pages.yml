@@ -38,6 +38,26 @@ jobs:
             and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
             site/data/playlists.json > /dev/null
 
+      # Warnings only (shown on the run page): the page is published either way.
+      # Parses site/arrangements.md the same way as site/index.html: keep both in step.
+      - name: Check arrangements index
+        continue-on-error: true
+        run: |
+          node -e '
+            const fs = require("fs");
+            const titles = new Set(JSON.parse(fs.readFileSync("site/data/playlists.json", "utf8"))
+              .filter(p => p.kind === "arrangement").map(p => p.title.trim().toLowerCase()));
+            const rows = fs.readFileSync("site/arrangements.md", "utf8").split("\n")
+              .filter(l => l.trim().startsWith("|")).slice(2);
+            for (const row of rows) {
+              const [name, sign] = row.split("|").slice(1).map(c => c.trim());
+              if (!name) continue;
+              if (!titles.has(name.toLowerCase()))
+                console.log(`::warning::arrangements.md: no arrangement playlist named "${name}"`);
+              if (sign && !fs.existsSync("site/assets/signs/" + sign))
+                console.log(`::warning::arrangements.md: image "${sign}" for "${name}" is not in site/assets/signs/`);
+            }'
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
