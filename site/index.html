@@ -84,9 +84,9 @@ const $ = id => document.getElementById(id);
 let all = [], failed = false;
 const T = {
   de: {setlist: 'Setlists', arrangement: 'Arrangements', other: 'Andere', all: 'Alle', filter: 'Bereich', search: 'Suchen …', btn: 'EN',
-       videos: 'Videos', yt: 'Videos', notes: 'Noten', sign: 'Handzeichen', none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'},
+       video: 'Video', videos: 'Videos', yt: 'Videos', notes: 'Noten', sign: 'Handzeichen', hasSign: 'Handzeichen', hasNotes: 'Noten', none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'},
   en: {setlist: 'Set lists', arrangement: 'Arrangements', other: 'Other', all: 'All', filter: 'Section', search: 'Search …', btn: 'DE',
-       videos: 'videos', yt: 'Videos', notes: 'Notes', sign: 'Hand sign', none: 'Nothing found.', fail: 'The list could not be loaded.'}
+       video: 'video', videos: 'videos', yt: 'Videos', notes: 'Notes', sign: 'Hand sign', hasSign: 'hand sign', hasNotes: 'notes', none: 'Nothing found.', fail: 'The list could not be loaded.'}
 };
 // No stored choice: German browsers get German, everyone else English
 let lang = navigator.language.startsWith('de') ? 'de' : 'en';
@@ -113,7 +113,7 @@ function link(cls, href) {
 function card(p) {
   const yt = 'https://www.youtube.com/playlist?list=' + encodeURIComponent(p.id);
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = p.title;
-  const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + tr('videos');
+  const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + tr(p.count == 1 ? 'video' : 'videos');
   if (p.kind !== 'arrangement') {
     const a = link('card', yt);
     a.append(h, m);
@@ -121,13 +121,15 @@ function card(p) {
   }
   // arrangement: tap expands the card to show the hand sign, the playlist and the notes
   const x = extras[p.title.trim().toLowerCase()] || {};
+  const hasNotes = /^https:\/\//i.test(x.notes);  // PDF or Google Sheets; https only, never javascript: links
+  m.textContent = [m.textContent, x.sign && tr('hasSign'), hasNotes && tr('hasNotes')].filter(Boolean).join(', ');
   const d = document.createElement('details'); d.className = 'card';
   const s = document.createElement('summary'); s.append(h, m);
   const b = document.createElement('div'); b.className = 'card-body';
   // buttons first, so they stay in view above a tall sign image
   const v = link('btn', yt); v.innerHTML = ICON.yt; v.append(tr('yt'));
   b.append(v);
-  if (/^https:\/\//i.test(x.notes)) {  // PDF or Google Sheets; https only, never javascript: links
+  if (hasNotes) {
     const n = link('btn', x.notes); n.innerHTML = ICON.notes; n.append(tr('notes'));
     b.append(n);
   }
