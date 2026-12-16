@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
     paths: ['site/**']
+  # Checks a branch with the real playlists before it reaches main. Publishes nothing.
+  pull_request:
+    paths: ['site/**', '.github/workflows/pages.yml']
 
 permissions:
   contents: read
@@ -12,17 +15,14 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}  # a branch check must not cancel a deploy of main
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    # Only the repo owner may run this (manual run or push).
+  check:
+    # Only the repo owner may run this (manual run, push or pull request).
     if: github.actor == github.repository_owner
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -58,13 +58,38 @@ jobs:
                 console.log(`::warning::arrangements.md: image "${sign}" for "${name}" is not in site/assets/signs/`);
             }'
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # Opens the page in headless Chrome with the real data: it must show one card per playlist.
+      # Catches a page that breaks on real data (it would show "could not be loaded" or nothing).
+      # The repo is public, so the log shows counts only, never the data.
+      - name: Check page renders
+        run: |
+          python3 -m http.server -d site 8000 > /dev/null 2>&1 &
+          sleep 1
+          cards=$(google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=10000 \
+            --dump-dom http://localhost:8000/ 2> /dev/null | grep -o 'class="card"' | wc -l)
+          want=$(jq length site/data/playlists.json)
+          echo "Page shows $cards cards for $want playlists"
+          [ "$cards" -eq "$want" ] || { echo "::error::Page shows $cards cards for $want playlists"; exit 1; }
+
+      # Only main is published; other branches and pull requests stop after the checks.
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
           # one name per attempt: a re-run keeps earlier attempts' artifacts,
           # and deploy-pages fails if more than one has the name it looks for
           name: github-pages-${{ github.run_attempt }}
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
         with:

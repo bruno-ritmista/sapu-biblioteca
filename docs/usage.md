@@ -56,6 +56,17 @@ Do this after you create, rename or delete a playlist, add or remove videos, or 
 
 A push to `main` that changes anything inside `site/` also runs the workflow, so editing the page itself needs no extra step.
 
+## Checking a change with the real playlists before it goes live
+
+Testing on your computer uses made-up playlists. To test a change with the real ones, without publishing it:
+
+- Open a pull request from your branch. The workflow runs on it by itself (only for changes in `site/` or the workflow), or
+- run the workflow as above, but choose your branch instead of `main`.
+
+The run fetches the real playlists, checks them and `arrangements.md`, and opens the page in a hidden browser: the page must show one card per playlist. A green tick means the page works with the real data. Only `main` is published, so nothing goes online. The run log shows counts only, never the playlists (the repo is public).
+
+Every run on `main` does the same check before publishing: if it fails, nothing is published and the old page stays online.
+
 ## Hand signs and notes
 
 Arrangement extras live in the repo, not on YouTube:
@@ -92,6 +103,7 @@ Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the 
 | A playlist is in the wrong section | The tag is missing, misspelled or incomplete (`#showcase` is not `#show`), or a higher-priority tag is also in the description. Fix it, then run the workflow. |
 | A playlist is missing | It may be private. Set it to unlisted or public, then run the workflow. |
 | The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. Check the secret and open the `/exec` address in a private window: it should show JSON. |
+| The run fails at "Check page renders" | The page shows fewer cards than there are playlists with the real data, or the error "could not be loaded". A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first (see "Checking a change with the real playlists"). |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
 | The run does not start | Only the repo owner can start it. |
 | Apps Script shows an authorization error | The channel account must keep its access and may need to approve the script again. Open the script and run it once. |
