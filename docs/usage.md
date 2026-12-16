@@ -25,7 +25,7 @@ Example: `#show #setlist` goes to Setlists.
 ## What the page shows for each playlist
 
 - **Title**: the playlist title. The search box filters on it.
-- **Video count**: updates when you add or remove videos and run the workflow.
+- **Video count**: updates when you add or remove videos and run the workflow. On **Arrangements** cards the same line also lists what the card holds, e.g. `2 videos, hand sign, notes`.
 - Clicking a **Setlists** or **Andere** card opens the playlist on YouTube in a new tab.
 - Clicking an **Arrangements** card expands it. Inside are a **Videos** button (the playlist on YouTube), a **Notes** button (the music sheets, PDF or Google Sheets) and below them the conductor's **hand sign** (image). Clicking the card title again closes it. Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
 

@@ -12,18 +12,18 @@ Leave a cell empty, never delete the `|` around it. Columns don't need to line u
 |---|---|---|
 | Break Finger Mund-Ecke (Viradouro 2001) | | |
 | Break zwei kleine Finger (Império Serrano 2010) | zwei-kleine-finger.png |  |
-| Grande Rio 2025 - Pororoca | Pororoca.png | https://drive.google.com/file/d/1iquTawddLqvjv_NmHZD-8F_XLWfnmJmh/view?usp=drive_link |
-| Grande Rio 2025 - Caboclo | Caboclo.png | https://drive.google.com/file/d/1iquTawddLqvjv_NmHZD-8F_XLWfnmJmh/view?usp=drive_link |
+| Grande Rio 2025 - Break Pororoca | Pororoca.png | https://drive.google.com/file/d/1iquTawddLqvjv_NmHZD-8F_XLWfnmJmh/view?usp=drive_link |
+| Grande Rio 2025 - Break Caboclo | Caboclo.png | https://drive.google.com/file/d/1iquTawddLqvjv_NmHZD-8F_XLWfnmJmh/view?usp=drive_link |
 | Grande Rio 2026 - Break Mangue | Mangue.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
 | Grande Rio 2026 - Break Caranguejo | Caranguejo.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
 | Grande Rio 2026 - Casa de gueto | Casa-de-gueto.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
-| Grande Rio 2026 - Mestre | Mestre.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
+| Grande Rio 2025 - Break Mestre | Mestre.png | https://drive.google.com/file/d/1FbyLrpKEj2HbWGLHwQBk84HQmL9LJrSA/view?usp=drive_link |
 | Mocidade Bateria Show Biber | Biber.png| https://docs.google.com/spreadsheets/d/1w2gC7AUaCNdrlzVy4u1UUQi2g-1qsv1beidhk2D53aY/edit?gid=2085889999#gid=2085889999 |
-| Mangueira 2023 - Oxum | Oxum.png | https://drive.google.com/file/d/1bsX9z5IzAamoxnxMBfz5Joq-D7yv4VQr/view?usp=drive_link |
-| Mangueira 2023 - Alegria | Alegria.png | https://drive.google.com/file/d/1bsX9z5IzAamoxnxMBfz5Joq-D7yv4VQr/view?usp=drive_link |
-| Salgueiro 2024 - Aprendi | Aprendi.png |  |
-| Salgueiro 2024 - Flecha | Flecha-Pica-Pau.png |  |
-| Sapucaiu no Samba 2023 - Borboletas | Borboletas.png |  |
-| Sapucaiu no Samba 2023 - Pica pau | Flecha-Pica-Pau.png |  |
-| Sapucaiu no Samba 2025 - Candomblé | Candomble.png | https://drive.google.com/file/d/1AqpjoRat0GwzKBAkA2SUvEQgCIDw02OE/view?usp=drive_link |
-| Sapucaiu no Samba 2025 - Jazz | Jazz.png | https://drive.google.com/file/d/1AqpjoRat0GwzKBAkA2SUvEQgCIDw02OE/view?usp=drive_link |
+| Mangueira 2023 - Break Oxum | Oxum.png | https://drive.google.com/file/d/1bsX9z5IzAamoxnxMBfz5Joq-D7yv4VQr/view?usp=drive_link |
+| Mangueira 2023 - Break Alegria | Alegria.png | https://drive.google.com/file/d/1bsX9z5IzAamoxnxMBfz5Joq-D7yv4VQr/view?usp=drive_link |
+| Salgueiro 2024 - Break Aprendi | Aprendi.png |  |
+| Salgueiro 2024 - Break Flecha | Flecha-Pica-Pau.png |  |
+| Sapucaiu no Samba 2023 - Break Borboletas | Borboletas.png |  |
+| Sapucaiu no Samba 2023 - Break Pica pau | Flecha-Pica-Pau.png |  |
+| Sapucaiu no Samba 2025 - Break Candomblé | Candomble.png | https://drive.google.com/file/d/1AqpjoRat0GwzKBAkA2SUvEQgCIDw02OE/view?usp=drive_link |
+| Sapucaiu no Samba 2025 - Break Jazz | Jazz.png | https://drive.google.com/file/d/1AqpjoRat0GwzKBAkA2SUvEQgCIDw02OE/view?usp=drive_link |
