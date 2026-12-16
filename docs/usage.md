@@ -26,7 +26,8 @@ Example: `#show #setlist` goes to Setlists.
 
 - **Title**: the playlist title. The search box filters on it.
 - **Video count**: updates when you add or remove videos and run the workflow.
-- Clicking the card opens the playlist on YouTube in a new tab.
+- Clicking a **Setlists** or **Andere** card opens the playlist on YouTube in a new tab.
+- Clicking an **Arrangements** card expands it. Inside are a **Videos** button (the playlist on YouTube), a **Notes** button (the music sheets, PDF or Google Sheets) and below them the conductor's **hand sign** (image). Clicking the card title again closes it. Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
 
 Only **public and unlisted** playlists are listed. Private playlists never appear. Thumbnails and dates are not shown.
 
@@ -40,6 +41,7 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
 | Look, texts, fonts | `site/index.html` and `site/assets/` | Copied from the Sapucaiu events app, with the author's agreement. |
+| Hand signs and notes links | `site/arrangements.md` and `site/assets/signs/` | Committed, so public. See "Hand signs and notes". |
 | Playlist data | `site/data/playlists.json` | Created by the workflow on every run. Never commit it: it holds the playlist links (it is in `.gitignore`). |
 
 ## How to update the page
@@ -53,6 +55,30 @@ Do this after you create, rename or delete a playlist, add or remove videos, or 
 5. Wait about a minute until the run shows a green tick, then reload the page.
 
 A push to `main` that changes anything inside `site/` also runs the workflow, so editing the page itself needs no extra step.
+
+## Hand signs and notes
+
+Arrangement extras live in the repo, not on YouTube:
+
+- `site/arrangements.md` is a table with one row per arrangement:
+
+  ```
+  | Arrangement | Sign | Notes |
+  |---|---|---|
+  | Break Finger Mund-Ecke (Viradouro 2001) | viradouro-2001.png | https://docs.google.com/spreadsheets/d/... |
+  | Mocidade Bateria Show Biber | | https://example.com/biber.pdf |
+  ```
+
+  **Arrangement** is the playlist title exactly as on YouTube (upper/lower case ignored). **Sign** is the image file name, exactly as the file is named: here upper/lower case **does** matter (`Oxum.png` is not `oxum.png`). **Notes** is an `https://` link to a Google Sheets document or a PDF, shared as **Anyone with the link: Viewer**. Never use Editor: the link is public, so anyone could change the notes. Leave a cell empty to show nothing for it.
+- Hand-sign images go in `site/assets/signs/` (PNG, JPG or SVG). Shrink photos to at most 800px on the longest side (about 300 KB) first: members open them on mobile data.
+
+To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the page updates by itself.
+
+**The YouTube playlists decide what is shown.** A row whose name matches no arrangement playlist is ignored. An arrangement playlist without a row still gets a card, with only the Videos button. **If you rename a playlist on YouTube, rename its row too**, or the arrangement loses its sign and notes. Use titles, never playlist ids or links: this file is public.
+
+Every workflow run checks the table and shows a **warning** on the run page for a name that matches no arrangement playlist, or an image file that is not in `site/assets/signs/`. The page is published anyway.
+
+If `arrangements.md` is missing or broken, the page still works, just without signs and notes.
 
 ## If the Apps Script code changes
 
@@ -73,3 +99,5 @@ Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the 
 ## Privacy
 
 Anyone who has the page link can see the playlists, and playlist links are inside the published page. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
+
+The notes links and hand-sign images are in this public repo, so anyone can find them, even without the page link. Removing a link from `site/arrangements.md` does not hide it: it stays in the git history. To cut access to notes, change or stop the sharing in Google Drive.
