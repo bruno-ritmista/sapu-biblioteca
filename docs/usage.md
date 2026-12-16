@@ -69,8 +69,8 @@ Arrangement extras live in the repo, not on YouTube:
   | Mocidade Bateria Show Biber | | https://example.com/biber.pdf |
   ```
 
-  **Arrangement** is the playlist title exactly as on YouTube (upper/lower case ignored). **Sign** is the image file name. **Notes** is an `https://` link to a Google Sheets document or a PDF, shared so members can open it. Leave a cell empty to show nothing for it.
-- Hand-sign images go in `site/assets/signs/` (PNG, JPG or SVG).
+  **Arrangement** is the playlist title exactly as on YouTube (upper/lower case ignored). **Sign** is the image file name, exactly as the file is named: here upper/lower case **does** matter (`Oxum.png` is not `oxum.png`). **Notes** is an `https://` link to a Google Sheets document or a PDF, shared as **Anyone with the link: Viewer**. Never use Editor: the link is public, so anyone could change the notes. Leave a cell empty to show nothing for it.
+- Hand-sign images go in `site/assets/signs/` (PNG, JPG or SVG). Shrink photos to at most 800px on the longest side (about 300 KB) first: members open them on mobile data.
 
 To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the page updates by itself.
 
@@ -99,3 +99,5 @@ Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the 
 ## Privacy
 
 Anyone who has the page link can see the playlists, and playlist links are inside the published page. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
+
+The notes links and hand-sign images are in this public repo, so anyone can find them, even without the page link. Removing a link from `site/arrangements.md` does not hide it: it stays in the git history. To cut access to notes, change or stop the sharing in Google Drive.

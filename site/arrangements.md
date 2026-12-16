@@ -3,8 +3,8 @@
 One row per arrangement. The page reads this table, see "Hand signs and notes" in docs/usage.md.
 
 - **Arrangement**: the playlist title exactly as on YouTube (upper/lower case ignored). The YouTube playlists decide what the page shows: a row without a matching arrangement playlist is ignored.
-- **Sign**: file name of the hand-sign image in `site/assets/signs/`, e.g. `viradouro-2001.png`. Empty: no image.
-- **Notes**: link to the notes (Google Sheets or PDF), starting with `https://`. Empty: no Notes button.
+- **Sign**: file name of the hand-sign image in `site/assets/signs/`, e.g. `viradouro-2001.png`. Upper/lower case must match the file. Empty: no image.
+- **Notes**: link to the notes (Google Sheets or PDF), starting with `https://`, shared as "Anyone with the link: Viewer" (never Editor: this file is public). Empty: no Notes button.
 
 Leave a cell empty, never delete the `|` around it. Columns don't need to line up. Names must not contain `|`.
 
