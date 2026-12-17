@@ -17,7 +17,8 @@
 
 :root{
 --color-bg:#f9f3e7;--color-surface:#f0e6d3;--color-text:#1e2418;
---color-accent:#ed7f07;--color-accent-600:#c66505;--color-accent-700:#9c4d04;
+--color-accent:#ed7f07;--color-accent-100:#fff1e0;--color-accent-300:#ffc084;--color-accent-600:#c66505;--color-accent-700:#9c4d04;
+--color-neutral-700:#645c50;--color-neutral-800:#474238;
 --color-divider:color-mix(in srgb,#1e2418 16%,transparent);
 --font-heading:"Caprasimo",system-ui,sans-serif;--font-body:"Figtree",system-ui,sans-serif;
 --space-2:8.8px;--space-3:13.2px;--space-4:17.6px;--space-6:26.4px;
@@ -25,19 +26,31 @@
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--color-bg);color:var(--color-text);font:400 15px/1.55 var(--font-body)}
 h1,h2{font-family:var(--font-heading);font-weight:400;line-height:1.12;letter-spacing:-.015em;margin:0 0 var(--space-2)}
-h1{font-size:26px}h2{font-size:32px}
+h1{font-size:27px;margin:0}h2{font-size:20px}
 a{color:var(--color-accent-700);text-decoration:none}
 :focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
-.wrap{max-width:640px;margin:0 auto;padding:var(--space-4) var(--space-4) 48px}
-header{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-6)}
-header h1{margin:0}
-header a{display:flex}
-header img{width:52px;height:52px;border-radius:50%}
+/* header, footer and page width copied from app.sapucaiu.de (app.js renderHeader/renderFooter): keep in step */
+.bar{max-width:1060px;margin:0 auto;padding:12px clamp(16px,4vw,32px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{position:sticky;top:0;z-index:20;background:var(--color-bg);border-bottom:1px solid var(--color-divider)}
+.home{display:flex;align-items:center;gap:14px;flex:1;min-width:120px;padding:4px 6px 4px 0;border-radius:16px;color:var(--color-text)}
+.home:hover{background:var(--color-accent-100)}
+.home b{display:block;font:400 clamp(17px,2.4vw,21px)/1.1 var(--font-heading)}
+.home small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-700)}
+nav{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+nav a{display:inline-flex;align-items:center;padding:8px 16px;min-height:38px;border-radius:999px;font:600 13px var(--font-body);background:var(--color-surface);color:var(--color-neutral-800)}
+nav a[aria-current]{background:var(--color-accent);color:#fff}
+footer{border-top:1px solid var(--color-divider)}
+footer .bar{padding:18px clamp(16px,4vw,32px) 32px;font-size:11.5px;color:var(--color-neutral-700)}
+.wrap{max-width:1060px;margin:0 auto;padding:24px clamp(16px,4vw,32px) 72px}
+.title{display:flex;align-items:center;gap:var(--space-3);margin-bottom:12px}
+.tools{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:18px}
+.tools .input{margin:0;max-width:300px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
 .input{width:100%;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:var(--space-6)}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
-.card{display:flex;flex-direction:column;gap:2px;padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3);border-radius:32px;background:var(--color-surface);box-shadow:var(--shadow-sm);color:inherit}
-.card:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
+.card{display:flex;flex-direction:column;gap:2px;padding:var(--space-3) var(--space-4);border:1px solid transparent;border-radius:28px;background:var(--color-surface);color:inherit}
+.card:hover{border-color:var(--color-accent-300)}
 .card-title{font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
 .card-meta{font-size:12px;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
 /* arrangement cards: native <details> accordion, chevron instead of the default marker */
@@ -53,20 +66,27 @@ details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 .card-body svg{width:20px;height:20px;flex:none}
 .btn{min-height:36px;padding:4px 16px;font:600 14px var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;cursor:pointer}
 .btn:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
-#filter{width:auto;padding-right:10px;margin-bottom:var(--space-3)} /* narrow: just fits the longest option */
+#filter{width:auto;padding-right:10px} /* narrow: just fits the longest option */
 #lang{margin-left:auto}
 .msg{text-align:center;padding:var(--space-6);color:color-mix(in srgb,var(--color-text) 55%,transparent)}
 [hidden]{display:none}
 </style>
 </head>
 <body>
+<!-- served at app.sapucaiu.de/biblioteca/: ../ is the events app (the installed app has no browser back button) -->
+<header><div class="bar">
+  <a class="home" href="../" title="Zu den Veranstaltungen">
+    <img src="assets/logo.png" alt="Sapucaiu no Samba" width="38" height="38">
+    <span><b>Sapucaiu no Samba</b><small>Berlin</small></span>
+  </a>
+  <nav><a href="../">Alle Veranstaltungen</a><a href="./" aria-current="page">Biblioteca</a></nav>
+</div></header>
 <div class="wrap">
-  <header>
-    <!-- back to the events app: served at app.sapucaiu.de/biblioteca/, and the installed app has no browser back button -->
-    <a href="../" title="Sapucaiu no Samba"><img src="assets/logo.png" alt="Sapucaiu no Samba"></a>
+  <div class="title">
     <h1>Biblioteca dos Sapus</h1>
     <button class="btn" id="lang" type="button"></button>
-  </header>
+  </div>
+  <div class="tools">
   <select class="input" id="filter">
     <option value="all" data-i18n="all"></option>
     <option value="setlist" data-i18n="setlist"></option>
@@ -74,12 +94,14 @@ details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
     <option value="other" data-i18n="other"></option>
   </select>
   <input class="input" id="q" type="search">
+  </div>
   <div class="msg" id="msg" hidden></div>
   <!-- one name per section: the data's `kind` is the section id, the option value and the text key -->
-  <section id="setlist" hidden><h2 data-i18n="setlist"></h2><div></div></section>
-  <section id="arrangement" hidden><h2 data-i18n="arrangement"></h2><div></div></section>
-  <section id="other" hidden><h2 data-i18n="other"></h2><div></div></section>
+  <section id="setlist" hidden><h2 data-i18n="setlist"></h2><div class="grid"></div></section>
+  <section id="arrangement" hidden><h2 data-i18n="arrangement"></h2><div class="grid"></div></section>
+  <section id="other" hidden><h2 data-i18n="other"></h2><div class="grid"></div></section>
 </div>
+<footer><div class="bar">Sapucaiu no Samba · Berlin</div></footer>
 <script>
 // Data file is written by the GitHub workflow (not committed). Shape: [{id,title,count,kind,published}]
 const $ = id => document.getElementById(id);
