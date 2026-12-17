@@ -1,0 +1,18 @@
+{
+  "exclude": "#public",
+  "video": {
+    "status.privacyStatus": ["unlisted", "private"],
+    "status.selfDeclaredMadeForKids": false,
+    "status.embeddable": true,
+    "status.publicStatsViewable": false,
+    "snippet.defaultLanguage": null,
+    "snippet.defaultAudioLanguage": null,
+    "recordingDetails.locationDescription": "*",
+    "recordingDetails.recordingDate": "*",
+    "snippet.description": { "regex": "#\\w+" }
+  },
+  "playlist": {
+    "status.privacyStatus": ["unlisted", "private"],
+    "snippet.description": { "regex": "#(setlist|break|desenho|show)\\b", "flags": "i" }
+  }
+}

@@ -39,6 +39,7 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 | Apps Script address (`/exec` URL) | GitHub secret `PLAYLISTS_URL` (repo Settings, Secrets and variables, Actions) | Not in the repo. Change it there if you redeploy the script as a new deployment. |
 | Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. |
 | Notes Apps Script address (`/exec` URL) | GitHub secret `NOTES_SHARING_URL` | Not in the repo. |
+| YouTube settings check (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (same project as the playlists one), Script property `ADMIN_TOKEN`, local `.env` | See "Checking YouTube settings". The token and `.env` are never committed. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
@@ -115,9 +116,67 @@ When each check fails or only warns: see "Checking a change with the real playli
 
 If `arrangements.md` is missing or broken, the page still works, just without signs and notes.
 
+## Checking YouTube settings
+
+The page only works if the videos and playlists are set up right on YouTube. One command on your computer checks every video and playlist of the channel and can fix most settings for you, instead of clicking through YouTube Studio.
+
+### One-time setup
+
+1. In the **playlists** Apps Script project (channel account), add a file `admin-endpoint.js` with the code from `apps-script/admin-endpoint.js`.
+2. Project Settings, **Script properties**, add `ADMIN_TOKEN` with a long random string (e.g. from a password manager). Anyone with this token and the `/exec` address can change the channel's video settings: keep it secret.
+3. Deploy, Manage deployments, **edit the existing deployment**, Version: **New version**, Deploy. Do not create a new deployment: the `/exec` address must stay the same.
+4. In the repo folder on your computer, create a file `.env` (it is in `.gitignore`, never commit it):
+
+   ```
+   YT_BRIDGE_URL=https://script.google.com/macros/s/.../exec
+   YT_BRIDGE_TOKEN=the same string as ADMIN_TOKEN
+   ```
+
+   `YT_BRIDGE_URL` is the same address as the `PLAYLISTS_URL` secret.
+
+### Running it
+
+Needs Node.js 24, nothing to install. From the repo folder:
+
+- `node scripts/youtube-check.mjs` lists everything that is wrong, by video or playlist title, and changes nothing. Exit code 0: all fine, 1: something is wrong, 2: could not check (setup, token, Apps Script).
+- `node scripts/youtube-check.mjs --fix` also lists every change it would make (`old -> new`), asks once `y/N`, writes them, then checks again. Items marked `[report only]` must be fixed by hand in YouTube Studio.
+
+The output shows titles only, no ids or links, so it is safe to paste. Each fix costs YouTube quota (50 of 10,000 units a day per video), enough for about 200 videos a day.
+
+### Skipping a video or playlist
+
+Put `#public` in its description: it is then ignored by every check. Use it for videos and playlists that are not part of the library. The hashtag is set as `exclude` in `scripts/youtube-rules.json`.
+
+### The rules
+
+The rules live in `scripts/youtube-rules.json` (public: never put ids or links in it).
+
+| Item | Setting | Must be | `--fix` |
+|---|---|---|---|
+| Video | Visibility | Unlisted or Private, never Public | sets Unlisted |
+| Video | Made for kids | No | yes |
+| Video | Allow embedding | On | yes |
+| Video | Show view count (stats) | Off | yes |
+| Video | Video language, audio language | not set | clears them |
+| Video | Recording location | set, any value | report only |
+| Video | Recording date | set | report only |
+| Video | Description | has at least one hashtag | report only |
+| Playlist | Visibility | Unlisted or Private | sets Unlisted |
+| Playlist | Description | has a kind tag `#setlist`, `#break`, `#desenho` or `#show` (see "Tags") | report only |
+
+Also checked, report only:
+
+- **Orphan video**: an unlisted video in no public or unlisted playlist. The page never shows it.
+- **Dead video in a playlist**: a public or unlisted playlist holds a private or deleted video. Members see "Video unavailable".
+- **Same title twice**: two public or unlisted playlists with the same title (case ignored). The page and `arrangements.md` match playlists by title.
+
+Not checked, because YouTube does not allow changing them from a script: comments on/off, age restriction, paid promotion.
+
+To change a rule, edit `scripts/youtube-rules.json`. A value can be: a fixed value (`true`, `"unlisted"`, `--fix` sets it), a list (`["unlisted", "private"]`, one of them, `--fix` sets the first), `null` (must be empty, `--fix` clears it), `"*"` (must not be empty, report only) or `{"regex": "..."}` (must match, report only).
+
 ## If the Apps Script code changes
 
-Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`playlists-endpoint.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`playlists-endpoint.js` and `admin-endpoint.js`: the same project, channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
 
 ## When something looks wrong
 
