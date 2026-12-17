@@ -26,8 +26,8 @@ Example: `#show #setlist` goes to Setlists.
 
 - **Title**: the playlist title. The search box filters on it.
 - **Video count**: updates when you add or remove videos and run the workflow. On **Arrangements** cards the same line also lists what the card holds, e.g. `2 videos, hand sign, notes`.
-- Clicking a **Setlists** or **Andere** card opens the playlist on YouTube in a new tab.
-- Clicking an **Arrangements** card expands it. Inside are a **Videos** button (the playlist on YouTube), a **Notes** button (the music sheets, PDF or Google Sheets) and below them the conductor's **hand sign** (image). Clicking the card title again closes it. Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
+- Clicking any card expands it and shows the playlist in a YouTube player inside the page (next/previous and the video list are in the player itself). Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
+- **Arrangements** cards also show, below the player, a **Notes** button (the music sheets, PDF or Google Sheets) and the conductor's **hand sign** (image). Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
 
 Only **public and unlisted** playlists are listed. Private playlists never appear. Thumbnails and dates are not shown.
 
@@ -74,7 +74,7 @@ Arrangement extras live in the repo, not on YouTube:
 
 To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the page updates by itself.
 
-**The YouTube playlists decide what is shown.** A row whose name matches no arrangement playlist is ignored. An arrangement playlist without a row still gets a card, with only the Videos button. **If you rename a playlist on YouTube, rename its row too**, or the arrangement loses its sign and notes. Use titles, never playlist ids or links: this file is public.
+**The YouTube playlists decide what is shown.** A row whose name matches no arrangement playlist is ignored. An arrangement playlist without a row still gets a card, with only the player. **If you rename a playlist on YouTube, rename its row too**, or the arrangement loses its sign and notes. Use titles, never playlist ids or links: this file is public.
 
 Every workflow run checks the table and shows a **warning** on the run page for a name that matches no arrangement playlist, or an image file that is not in `site/assets/signs/`. The page is published anyway.
 
