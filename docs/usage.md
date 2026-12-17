@@ -37,6 +37,8 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 |---|---|---|
 | Which playlists are listed | Apps Script (`apps-script/playlists-endpoint.js`), running under the **channel's Google account** | Only that login can see the channel's unlisted playlists. |
 | Apps Script address (`/exec` URL) | GitHub secret `PLAYLISTS_URL` (repo Settings, Secrets and variables, Actions) | Not in the repo. Change it there if you redeploy the script as a new deployment. |
+| Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. |
+| Notes Apps Script address (`/exec` URL) | GitHub secret `NOTES_SHARING_URL` | Not in the repo. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
@@ -100,11 +102,13 @@ To add or change one: drop the image into `site/assets/signs/`, edit `site/arran
 - **Pull request** that changes `site/arrangements.md` or `site/assets/signs/`: the **Check arrangements** check fails on an error and only shows warnings.
 - **Deploy page** runs the same check on every run and shows errors and warnings on the run page. The page is published anyway: a bad row only loses its sign and notes.
 
+Every pull request (and push to `main`) that changes `site/arrangements.md` also runs **Check notes links**. It **fails** if a Notes link is malformed (not `https://`, or a Google link without a file id), cannot be opened by members (the Google file is not shared "Anyone with the link", or does not exist), or is shared as **Commenter** or **Editor**. It does not block publishing: fix the sharing in Google Drive, then re-run the check. The Google sharing is read through the notes Apps Script (`NOTES_SHARING_URL`), which runs under the account that owns the notes. Notes files must be openable by that account.
+
 If `arrangements.md` is missing or broken, the page still works, just without signs and notes.
 
 ## If the Apps Script code changes
 
-Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the running script. Copy the new code into the Apps Script project, then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`playlists-endpoint.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
 
 ## When something looks wrong
 
@@ -117,6 +121,7 @@ Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the 
 | The run fails at "Check page renders" | The page shows fewer cards than there are playlists with the real data, or the error "could not be loaded". A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first (see "Checking a change with the real playlists"). |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
 | The run does not start | Only the repo owner can start it. |
+| "Check notes links" fails | The run page lists each bad link. In Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
 | Apps Script shows an authorization error | The channel account must keep its access and may need to approve the script again. Open the script and run it once. |
 
 ## Privacy

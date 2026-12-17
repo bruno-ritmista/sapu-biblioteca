@@ -1,0 +1,23 @@
+name: Check notes links
+
+# Fails when a Notes link in site/arrangements.md is malformed, not reachable,
+# or shared with more than Viewer (issue #8). Push to main too: the docs allow editing it there.
+on:
+  pull_request:
+    paths: ['site/arrangements.md']
+  push:
+    branches: [main]
+    paths: ['site/arrangements.md']
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check notes links
+        env:
+          NOTES_SHARING_URL: ${{ secrets.NOTES_SHARING_URL }}
+        run: node .github/scripts/check-notes.mjs site/arrangements.md
