@@ -171,7 +171,7 @@ function setLang(l) {
 // arrangements.md: Markdown table "| Arrangement | Sign | Notes |". Lines not starting with "|", the --- line
 // and the header row are ignored (by content, not position: a deleted header loses no rows).
 // Missing or broken file: no extras, the page works as before.
-// Same parsing in .github/workflows/pages.yml (index check): keep both in step.
+// Same parsing in scripts/check-arrangements.js and scripts/check-notes.mjs: keep all three in step.
 const extrasLoaded = fetch('arrangements.md')
   .then(r => r.ok ? r.text() : '')
   .then(t => {
