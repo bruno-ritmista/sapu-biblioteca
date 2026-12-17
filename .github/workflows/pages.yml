@@ -43,14 +43,14 @@ jobs:
             and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
             site/data/playlists.json > /dev/null
 
-      # Table and notes checks: fail a pull request; on main only warn, the page is published
-      # either way (a bad row just loses its extras). Problems are listed on the run page.
+      # Table and notes checks: fail a pull request or another branch; on main only warn, the page
+      # is published either way (a bad row just loses its extras). Problems are listed on the run page.
       - name: Check arrangements index
-        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
         run: node scripts/check-arrangements.js
 
       - name: Check notes links
-        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
         env:
           NOTES_SHARING_URL: ${{ secrets.NOTES_SHARING_URL }}
         run: node scripts/check-notes.mjs site/arrangements.md
