@@ -37,10 +37,10 @@ test('flags every bad link and only those', async () => {
 });
 
 test('fails without endpoint when there are Google links', async () => {
-  assert.match((await check(md, '', fakeFetch)).at(-1), /PLAYLISTS_URL/);
+  assert.match((await check(md, '', fakeFetch)).at(-1), /NOTES_SHARING_URL/);
 });
 
-test('fails when the endpoint answers the playlist list (old script version)', async () => {
+test('fails when the endpoint answers the playlist list (wrong script deployed)', async () => {
   const old = async () => ({ok: true, status: 200, json: async () => []});
-  assert.match((await check(md, 'https://endpoint/exec', old)).at(-1), /new version/);
+  assert.match((await check(md, 'https://endpoint/exec', old)).at(-1), /no sharing info/);
 });

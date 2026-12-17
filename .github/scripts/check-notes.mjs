@@ -2,9 +2,9 @@
 //  - malformed (not https://, or a Google link without a file id),
 //  - not reachable for members (Google file not shared "Anyone with the link"),
 //  - shared with more than Viewer (Commenter or Editor).
-// Google sharing is read through the Apps Script endpoint (runs as the channel account,
-// see apps-script/playlists-endpoint.js): anonymous requests cannot see the link role.
-// Usage: PLAYLISTS_URL=... node .github/scripts/check-notes.mjs site/arrangements.md
+// Google sharing is read through the notes Apps Script (runs as the account that owns the notes,
+// see apps-script/notes-sharing-endpoint.js): anonymous requests cannot see the link role.
+// Usage: NOTES_SHARING_URL=... node .github/scripts/check-notes.mjs site/arrangements.md
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -43,11 +43,11 @@ export async function check(md, endpoint, fetchFn = fetch) {
     }
   }
   if (!ids.size) return errors;
-  if (!endpoint) return [...errors, 'PLAYLISTS_URL is not set: cannot check Google sharing'];
-  const res = await fetchFn(endpoint + (endpoint.includes('?') ? '&' : '?') + 'notes=' + [...ids.keys()].join(','));
+  if (!endpoint) return [...errors, 'NOTES_SHARING_URL is not set: cannot check Google sharing'];
+  const res = await fetchFn(endpoint + (endpoint.includes('?') ? '&' : '?') + 'ids=' + [...ids.keys()].join(','));
   const sharing = res.ok ? await res.json().catch(() => null) : null;
   if (!sharing || typeof sharing !== 'object' || Array.isArray(sharing))
-    return [...errors, `Apps Script gave no sharing info (HTTP ${res.status}); is the new version deployed?`];
+    return [...errors, `notes Apps Script gave no sharing info (HTTP ${res.status}); is it deployed and NOTES_SHARING_URL right?`];
   for (const [id, link] of ids) {
     const s = sharing[id] || {error: 'missing in answer'};
     if (s.error) errors.push(`not reachable (${s.error}): ${link}`);
@@ -60,7 +60,7 @@ export async function check(md, endpoint, fetchFn = fetch) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const errors = await check(fs.readFileSync(process.argv[2], 'utf8'), process.env.PLAYLISTS_URL);
+  const errors = await check(fs.readFileSync(process.argv[2], 'utf8'), process.env.NOTES_SHARING_URL);
   for (const e of errors) console.log(`::error::arrangements.md Notes: ${e}`);
   if (errors.length) process.exit(1);
   console.log('All notes links are reachable and view-only.');
