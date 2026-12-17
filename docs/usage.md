@@ -73,6 +73,7 @@ Every run does these checks, in this order:
 |---|---|---|
 | **Fetch playlists**: the Apps Script answer is a non-empty, well-formed list | fails | fails, nothing is published |
 | **Check arrangements index**: the `arrangements.md` table (see "Hand signs and notes") | fails on an error | warns only, page is published |
+| **Test the check scripts**: the unit tests in `scripts/*.test.mjs` | fails | fails, nothing is published |
 | **Check notes links**: every Notes link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
 | **Check page renders**: the page, opened in a hidden browser, shows one card per playlist | fails | fails, nothing is published |
 
@@ -129,6 +130,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The run fails at "Check page renders" | The page shows fewer cards than there are playlists with the real data, or the error "could not be loaded". A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first (see "Checking a change with the real playlists"). |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
 | The run does not start | Only the repo owner can start it. |
+| The run fails at "Test the check scripts" | A change in `scripts/` broke a check script. Nothing is published. Run `node --test scripts/*.test.mjs` on your computer to see which test fails. |
 | "Check notes links" fails | The run page lists each bad link. In Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
 | Apps Script shows an authorization error | The channel account must keep its access and may need to approve the script again. Open the script and run it once. |
 
