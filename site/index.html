@@ -36,10 +36,10 @@ header img{width:52px;height:52px;border-radius:50%}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
 .card{display:flex;flex-direction:column;gap:2px;padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3);border-radius:32px;background:var(--color-surface);box-shadow:var(--shadow-sm);color:inherit}
-.card:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
+.card:not([open]):hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
 .card-title{font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
 .card-meta{font-size:12px;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
-/* arrangement cards: native <details> accordion, chevron instead of the default marker */
+/* all cards: native <details> accordion, chevron instead of the default marker */
 /* padding sits on summary, not details, so the whole closed card is tappable */
 details.card{display:block;padding:0}
 summary{display:flex;flex-direction:column;gap:2px;position:relative;padding:var(--space-3) calc(var(--space-4) + 28px) var(--space-3) var(--space-4);cursor:pointer;list-style:none}
@@ -47,6 +47,7 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"";position:absolute;right:calc(var(--space-4) + 6px);top:50%;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-75%) rotate(45deg);transition:transform .2s}
 details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 .card-body{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:0 var(--space-4) var(--space-3)}
+.card-body iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
 .card-body img{width:100%;max-height:280px;object-fit:contain;background:var(--color-bg);border-radius:var(--radius-md)}
 .card-body .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:44px}
 .card-body svg{width:20px;height:20px;flex:none}
@@ -84,9 +85,9 @@ const $ = id => document.getElementById(id);
 let all = [], failed = false;
 const T = {
   de: {setlist: 'Setlists', arrangement: 'Arrangements', other: 'Andere', all: 'Alle', filter: 'Bereich', search: 'Suchen …', btn: 'EN',
-       video: 'Video', videos: 'Videos', yt: 'Videos', notes: 'Noten', sign: 'Handzeichen', hasSign: 'Handzeichen', hasNotes: 'Noten', none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'},
+       video: 'Video', videos: 'Videos', notes: 'Noten', sign: 'Handzeichen', hasSign: 'Handzeichen', hasNotes: 'Noten', none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'},
   en: {setlist: 'Set lists', arrangement: 'Arrangements', other: 'Other', all: 'All', filter: 'Section', search: 'Search …', btn: 'DE',
-       video: 'video', videos: 'videos', yt: 'Videos', notes: 'Notes', sign: 'Hand sign', hasSign: 'hand sign', hasNotes: 'notes', none: 'Nothing found.', fail: 'The list could not be loaded.'}
+       video: 'video', videos: 'videos', notes: 'Notes', sign: 'Hand sign', hasSign: 'hand sign', hasNotes: 'notes', none: 'Nothing found.', fail: 'The list could not be loaded.'}
 };
 // No stored choice: German browsers get German, everyone else English
 let lang = navigator.language.startsWith('de') ? 'de' : 'en';
@@ -97,7 +98,6 @@ const tr = k => T[lang][k];
 // Extras for arrangement cards from arrangements.md, keyed by lowercased trimmed playlist title: {sign, notes}
 let extras = {};
 const ICON = {
-  yt: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#e62117"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg>',
   notes: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
 };
 
@@ -111,24 +111,28 @@ function link(cls, href) {
 }
 
 function card(p) {
-  const yt = 'https://www.youtube.com/playlist?list=' + encodeURIComponent(p.id);
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = p.title;
   const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + tr(p.count == 1 ? 'video' : 'videos');
-  if (p.kind !== 'arrangement') {
-    const a = link('card', yt);
-    a.append(h, m);
-    return a;
-  }
-  // arrangement: tap expands the card to show the hand sign, the playlist and the notes
-  const x = extras[p.title.trim().toLowerCase()] || {};
+  // every card expands to an embedded playlist player; arrangements also show the notes and the hand sign
+  const x = p.kind === 'arrangement' && extras[p.title.trim().toLowerCase()] || {};
   const hasNotes = /^https:\/\//i.test(x.notes);  // PDF or Google Sheets; https only, never javascript: links
   m.textContent = [m.textContent, x.sign && tr('hasSign'), hasNotes && tr('hasNotes')].filter(Boolean).join(', ');
   const d = document.createElement('details'); d.className = 'card';
   const s = document.createElement('summary'); s.append(h, m);
   const b = document.createElement('div'); b.className = 'card-body';
-  // buttons first, so they stay in view above a tall sign image
-  const v = link('btn', yt); v.innerHTML = ICON.yt; v.append(tr('yt'));
-  b.append(v);
+  const f = document.createElement('iframe');
+  f.title = p.title;
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';  // autoplay: lets the playlist go on to the next video
+  f.allowFullscreen = true;
+  // nocookie: fewer YouTube cookies, but opening a card already loads Google servers (they get the visitor's IP)
+  f.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(p.id);
+  // in the page only while open: nothing loads before opening, and closing stops the sound (reopening starts over)
+  // opening a card closes the others, so two players never play over each other
+  d.addEventListener('toggle', () => {
+    if (!d.open) return f.remove();
+    b.prepend(f);
+    document.querySelectorAll('details.card[open]').forEach(o => o !== d && (o.open = false));
+  });
   if (hasNotes) {
     const n = link('btn', x.notes); n.innerHTML = ICON.notes; n.append(tr('notes'));
     b.append(n);
