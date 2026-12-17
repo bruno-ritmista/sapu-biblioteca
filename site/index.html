@@ -127,7 +127,12 @@ function card(p) {
   // nocookie: no YouTube cookies until the visitor plays a video
   f.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(p.id);
   // in the page only while open: nothing loads before opening, and closing stops the sound (reopening starts over)
-  d.addEventListener('toggle', () => d.open ? b.prepend(f) : f.remove());
+  // opening a card closes the others, so two players never play over each other
+  d.addEventListener('toggle', () => {
+    if (!d.open) return f.remove();
+    b.prepend(f);
+    document.querySelectorAll('details.card[open]').forEach(o => o !== d && (o.open = false));
+  });
   if (hasNotes) {
     const n = link('btn', x.notes); n.innerHTML = ICON.notes; n.append(tr('notes'));
     b.append(n);
