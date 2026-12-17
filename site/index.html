@@ -31,6 +31,7 @@ a{color:var(--color-accent-700);text-decoration:none}
 .wrap{max-width:640px;margin:0 auto;padding:var(--space-4) var(--space-4) 48px}
 header{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-6)}
 header h1{margin:0}
+header a{display:flex}
 header img{width:52px;height:52px;border-radius:50%}
 .input{width:100%;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:var(--space-6)}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
@@ -61,7 +62,8 @@ details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 <body>
 <div class="wrap">
   <header>
-    <img src="assets/logo.png" alt="">
+    <!-- back to the events app: served at app.sapucaiu.de/biblioteca/, and the installed app has no browser back button -->
+    <a href="../" title="Sapucaiu no Samba"><img src="assets/logo.png" alt="Sapucaiu no Samba"></a>
     <h1>Biblioteca dos Sapus</h1>
     <button class="btn" id="lang" type="button"></button>
   </header>

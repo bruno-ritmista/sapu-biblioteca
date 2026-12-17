@@ -7,7 +7,7 @@ on:
     paths: ['site/**']
 
 permissions:
-  contents: read
+  contents: write  # publish the site bundle as a release asset
   pages: write
   id-token: write
 
@@ -57,6 +57,18 @@ jobs:
               if (sign && !fs.existsSync("site/assets/signs/" + sign))
                 console.log(`::warning::arrangements.md: image "${sign}" for "${name}" is not in site/assets/signs/`);
             }'
+
+      # app.sapucaiu.de (Sapucaiu-no-Samba/sapucaiu) unpacks this into /biblioteca/ when it deploys.
+      # Afterwards run "Deploy to GitHub Pages" in that repo to put it live.
+      - name: Publish site bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tar -czf site.tar.gz -C site .
+          gh release view site-bundle > /dev/null 2>&1 ||
+            gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/biblioteca/ is made from site.tar.gz."
+          gh release upload site-bundle site.tar.gz --clobber
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
