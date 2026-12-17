@@ -87,7 +87,18 @@ To add or change one: drop the image into `site/assets/signs/`, edit `site/arran
 
 **The YouTube playlists decide what is shown.** A row whose name matches no arrangement playlist is ignored. An arrangement playlist without a row still gets a card, with only the Videos button. **If you rename a playlist on YouTube, rename its row too**, or the arrangement loses its sign and notes. Use titles, never playlist ids or links: this file is public.
 
-Every workflow run checks the table and shows a **warning** on the run page for a name that matches no arrangement playlist, or an image file that is not in `site/assets/signs/`. The page is published anyway.
+`scripts/check-arrangements.js` checks the table (run it locally with `node scripts/check-arrangements.js`):
+
+| Problem | Level |
+|---|---|
+| Row without the first `\|`, row without exactly 3 cells (deleted `\|`, `\|` in a name), empty Arrangement | **error** |
+| Sign that is not a file in `site/assets/signs/` (upper/lower case counts) | **error** |
+| Notes that do not start with `https://` | **error** |
+| Same Arrangement in two rows (only the last one is used) | warning |
+| Arrangement that matches no arrangement playlist | warning |
+
+- **Pull request** that changes `site/arrangements.md` or `site/assets/signs/`: the **Check arrangements** check fails on an error and only shows warnings.
+- **Deploy page** runs the same check on every run and shows errors and warnings on the run page. The page is published anyway: a bad row only loses its sign and notes.
 
 If `arrangements.md` is missing or broken, the page still works, just without signs and notes.
 
