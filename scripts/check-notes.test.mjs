@@ -47,3 +47,8 @@ test('fails when the endpoint answers the playlist list (wrong script deployed)'
   const old = async () => ({ok: true, status: 200, json: async () => []});
   assert.match((await check(md, 'https://endpoint/exec', old)).at(-1), /no sharing info/);
 });
+
+test('fails with its own message when the endpoint cannot be reached', async () => {
+  const down = async url => { if (url.startsWith('https://endpoint/')) throw new TypeError('fetch failed'); return {ok: true}; };
+  assert.match((await check(md, 'https://endpoint/exec', down)).at(-1), /no sharing info \(no answer\)/);
+});

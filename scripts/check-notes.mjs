@@ -45,10 +45,10 @@ export async function check(md, endpoint, fetchFn = fetch) {
   }
   if (!ids.size) return errors;
   if (!endpoint) return [...errors, 'NOTES_SHARING_URL is not set: cannot check Google sharing'];
-  const res = await fetchFn(endpoint + (endpoint.includes('?') ? '&' : '?') + 'ids=' + [...ids.keys()].join(','));
-  const sharing = res.ok ? await res.json().catch(() => null) : null;
+  const res = await fetchFn(endpoint + (endpoint.includes('?') ? '&' : '?') + 'ids=' + [...ids.keys()].join(',')).catch(() => null);
+  const sharing = res?.ok ? await res.json().catch(() => null) : null;
   if (!sharing || typeof sharing !== 'object' || Array.isArray(sharing))
-    return [...errors, `notes Apps Script gave no sharing info (HTTP ${res.status}); is it deployed and NOTES_SHARING_URL right?`];
+    return [...errors, `notes Apps Script gave no sharing info (${res ? 'HTTP ' + res.status : 'no answer'}); is it deployed and NOTES_SHARING_URL right?`];
   for (const [id, link] of ids) {
     const s = sharing[id] || {error: 'missing in answer'};
     if (s.error) errors.push(`not reachable (${s.error}): ${link}`);
