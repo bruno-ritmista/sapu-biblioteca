@@ -5,14 +5,12 @@ on:
   push:
     branches: [main]
     paths: ['site/**']
-  # Checks a branch with the real playlists before it reaches main. Publishes nothing.
+  # Checks a branch with the real data before it reaches main. Publishes nothing.
   pull_request:
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/**', '.github/workflows/pages.yml']
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.ref }}  # a branch check must not cancel a deploy of main
@@ -23,6 +21,9 @@ jobs:
     # Only the repo owner may run this (manual run, push or pull request).
     if: github.actor == github.repository_owner
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read  # configure-pages
     steps:
       - uses: actions/checkout@v4
 
@@ -38,11 +39,17 @@ jobs:
             and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
             site/data/playlists.json > /dev/null
 
-      # Shown on the run page only: the page is published either way (a bad row just loses its extras).
-      # PRs get the same check as a failing status: check-arrangements.yml.
+      # Table and notes checks: fail a pull request; on main only warn, the page is published
+      # either way (a bad row just loses its extras). Problems are listed on the run page.
       - name: Check arrangements index
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
         run: node scripts/check-arrangements.js
+
+      - name: Check notes links
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        env:
+          NOTES_SHARING_URL: ${{ secrets.NOTES_SHARING_URL }}
+        run: node scripts/check-notes.mjs site/arrangements.md
 
       # Opens the page in headless Chrome with the real data: it must show one card per playlist.
       # Catches a page that breaks on real data (it would show "could not be loaded" or nothing).
@@ -72,6 +79,9 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}

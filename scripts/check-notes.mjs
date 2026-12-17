@@ -4,7 +4,7 @@
 //  - shared with more than Viewer (Commenter or Editor).
 // Google sharing is read through the notes Apps Script (runs as the account that owns the notes,
 // see apps-script/notes-sharing-endpoint.js): anonymous requests cannot see the link role.
-// Usage: NOTES_SHARING_URL=... node .github/scripts/check-notes.mjs site/arrangements.md
+// Usage: NOTES_SHARING_URL=... node scripts/check-notes.mjs site/arrangements.md
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 

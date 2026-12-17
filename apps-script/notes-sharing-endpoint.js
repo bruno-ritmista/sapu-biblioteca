@@ -2,7 +2,7 @@
  * Sharing settings of the notes files as JSON (Google Apps Script web app).
  *
  * Runs as the account that owns the notes in Google Drive (not the YouTube
- * channel account), for the notes-links check (.github/scripts/check-notes.mjs).
+ * channel account), for the notes-links check (scripts/check-notes.mjs).
  * ?ids=id1,id2 answers {id: {access, permission}} or {id: {error}}.
  * Only for ids the caller already has: it never lists or searches Drive,
  * and never returns file names or content.

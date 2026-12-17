@@ -1,4 +1,4 @@
-// node --test .github/scripts/check-notes.test.mjs
+// node --test scripts/check-notes.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { check } from './check-notes.mjs';

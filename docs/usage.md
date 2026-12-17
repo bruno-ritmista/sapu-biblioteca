@@ -62,12 +62,21 @@ A push to `main` that changes anything inside `site/` also runs the workflow, so
 
 Testing on your computer uses made-up playlists. To test a change with the real ones, without publishing it:
 
-- Open a pull request from your branch. The workflow runs on it by itself (only for changes in `site/` or the workflow), or
+- Open a pull request from your branch. The workflow runs on it by itself (for changes in `site/`, `scripts/` or the workflow), or
 - run the workflow as above, but choose your branch instead of `main`.
 
-The run fetches the real playlists, checks them and `arrangements.md`, and opens the page in a hidden browser: the page must show one card per playlist. A green tick means the page works with the real data. Only `main` is published, so nothing goes online. The run log shows counts only, never the playlists (the repo is public).
+A green tick means the page works with the real data. Only `main` is published, so nothing goes online. The run log shows counts and problems only, never the playlists (the repo is public).
 
-Every run on `main` does the same check before publishing: if it fails, nothing is published and the old page stays online.
+Every run does these checks, in this order:
+
+| Check | Pull request or other branch | `main` |
+|---|---|---|
+| **Fetch playlists**: the Apps Script answer is a non-empty, well-formed list | fails | fails, nothing is published |
+| **Check arrangements index**: the `arrangements.md` table (see "Hand signs and notes") | fails on an error | warns only, page is published |
+| **Check notes links**: every Notes link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
+| **Check page renders**: the page, opened in a hidden browser, shows one card per playlist | fails | fails, nothing is published |
+
+On `main` a failed table or notes check shows as a warning on the run page: a bad row only loses its sign or notes, so the page still goes online. Fix it, then push again.
 
 ## Hand signs and notes
 
@@ -99,10 +108,9 @@ To add or change one: drop the image into `site/assets/signs/`, edit `site/arran
 | Same Arrangement in two rows (only the last one is used) | warning |
 | Arrangement that matches no arrangement playlist | warning |
 
-- **Pull request** that changes `site/arrangements.md` or `site/assets/signs/`: the **Check arrangements** check fails on an error and only shows warnings.
-- **Deploy page** runs the same check on every run and shows errors and warnings on the run page. The page is published anyway: a bad row only loses its sign and notes.
+`scripts/check-notes.mjs` checks the Notes links (malformed, not reachable, or Google file shared as Commenter or Editor). The Google sharing is read through the notes Apps Script (`NOTES_SHARING_URL`), which runs under the account that owns the notes, so notes files must be openable by that account.
 
-Every pull request (and push to `main`) that changes `site/arrangements.md` also runs **Check notes links**. It **fails** if a Notes link is malformed (not `https://`, or a Google link without a file id), cannot be opened by members (the Google file is not shared "Anyone with the link", or does not exist), or is shared as **Commenter** or **Editor**. It does not block publishing: fix the sharing in Google Drive, then re-run the check. The Google sharing is read through the notes Apps Script (`NOTES_SHARING_URL`), which runs under the account that owns the notes. Notes files must be openable by that account.
+When each check fails or only warns: see "Checking a change with the real playlists before it goes live".
 
 If `arrangements.md` is missing or broken, the page still works, just without signs and notes.
 
