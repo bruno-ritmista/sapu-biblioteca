@@ -122,7 +122,7 @@ function card(p) {
   const b = document.createElement('div'); b.className = 'card-body';
   const f = document.createElement('iframe');
   f.title = p.title;
-  f.allow = 'encrypted-media; picture-in-picture; fullscreen';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';  // autoplay: lets the playlist go on to the next video
   f.allowFullscreen = true;
   // nocookie: no YouTube cookies until the visitor plays a video
   f.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(p.id);
