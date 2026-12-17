@@ -19,7 +19,8 @@ export function notesLinks(md) {
   return [...links];
 }
 
-const GOOGLE = /^(drive|docs)\.google\.com$/;
+// Every Google host: an anonymous fetch of a private file there still gets 200 (a sign-in page).
+const GOOGLE = /(^|\.)google(usercontent)?\.com$/;
 export function googleId(url) {
   const u = new URL(url);
   if (!GOOGLE.test(u.hostname)) return null;

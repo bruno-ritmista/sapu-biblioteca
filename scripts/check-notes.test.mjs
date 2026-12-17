@@ -16,6 +16,8 @@ const md = `| Arrangement | Sign | Notes |
 | I | | https://example.com/gone.pdf |
 | J | x.png | |
 | K | | https://drive.google.com/file/d/AAAAAAAAAAAA/view |
+| L | | https://drive.usercontent.google.com/download?id=LLLLLLLLLLLL |
+| M | | https://lh3.googleusercontent.com/somepicture |
 `;
 const sharing = {
   AAAAAAAAAAAA: {access: 'ANYONE_WITH_LINK', permission: 'VIEW'},
@@ -23,17 +25,18 @@ const sharing = {
   CCCCCCCCCCCC: {access: 'ANYONE', permission: 'COMMENT'},
   DDDDDDDDDDDD: {access: 'PRIVATE', permission: 'NONE'},
   EEEEEEEEEEEE: {error: 'no such file'},
+  LLLLLLLLLLLL: {access: 'PRIVATE', permission: 'NONE'},
 };
 const fakeFetch = async url => url.startsWith('https://endpoint/')
   ? {ok: true, status: 200, json: async () => sharing}
-  : {ok: url.endsWith('ok.pdf'), status: url.endsWith('ok.pdf') ? 200 : 404};
+  : {ok: !url.endsWith('gone.pdf'), status: url.endsWith('gone.pdf') ? 404 : 200};  // Google sign-in pages are 200
 
 test('flags every bad link and only those', async () => {
   const errors = await check(md, 'https://endpoint/exec', fakeFetch);
   const bad = l => errors.some(e => e.includes(l));
-  for (const l of ['BBBB', 'CCCC', 'DDDD', 'EEEE', 'f.pdf', 'folders', 'gone.pdf']) assert.ok(bad(l), l);
+  for (const l of ['BBBB', 'CCCC', 'DDDD', 'EEEE', 'f.pdf', 'folders', 'gone.pdf', 'LLLL', 'somepicture']) assert.ok(bad(l), l);
   for (const l of ['AAAA', 'ok.pdf']) assert.ok(!bad(l), l);
-  assert.equal(errors.length, 7);
+  assert.equal(errors.length, 9);
 });
 
 test('fails without endpoint when there are Google links', async () => {
