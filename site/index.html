@@ -36,10 +36,10 @@ header img{width:52px;height:52px;border-radius:50%}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
 .card{display:flex;flex-direction:column;gap:2px;padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3);border-radius:32px;background:var(--color-surface);box-shadow:var(--shadow-sm);color:inherit}
-.card:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
+.card:not([open]):hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
 .card-title{font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
 .card-meta{font-size:12px;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
-/* arrangement cards: native <details> accordion, chevron instead of the default marker */
+/* all cards: native <details> accordion, chevron instead of the default marker */
 /* padding sits on summary, not details, so the whole closed card is tappable */
 details.card{display:block;padding:0}
 summary{display:flex;flex-direction:column;gap:2px;position:relative;padding:var(--space-3) calc(var(--space-4) + 28px) var(--space-3) var(--space-4);cursor:pointer;list-style:none}
