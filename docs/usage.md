@@ -37,6 +37,8 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 |---|---|---|
 | Which playlists are listed | Apps Script (`apps-script/playlists-endpoint.js`), running under the **channel's Google account** | Only that login can see the channel's unlisted playlists. |
 | Apps Script address (`/exec` URL) | GitHub secret `PLAYLISTS_URL` (repo Settings, Secrets and variables, Actions) | Not in the repo. Change it there if you redeploy the script as a new deployment. |
+| Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. |
+| Notes Apps Script address (`/exec` URL) | GitHub secret `NOTES_SHARING_URL` | Not in the repo. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
@@ -55,6 +57,27 @@ Do this after you create, rename or delete a playlist, add or remove videos, or 
 5. Wait about a minute until the run shows a green tick, then reload the page.
 
 A push to `main` that changes anything inside `site/` also runs the workflow, so editing the page itself needs no extra step.
+
+## Checking a change with the real playlists before it goes live
+
+Testing on your computer uses made-up playlists. To test a change with the real ones, without publishing it:
+
+- Open a pull request from your branch. The workflow runs on it by itself (for changes in `site/`, `scripts/` or the workflow), or
+- run the workflow as above, but choose your branch instead of `main`.
+
+A green tick means the page works with the real data. Only `main` is published, so nothing goes online. The run log shows counts and problems only, never the playlists (the repo is public).
+
+Every run does these checks, in this order:
+
+| Check | Pull request or other branch | `main` |
+|---|---|---|
+| **Fetch playlists**: the Apps Script answer is a non-empty, well-formed list | fails | fails, nothing is published |
+| **Check arrangements index**: the `arrangements.md` table (see "Hand signs and notes") | fails on an error | warns only, page is published |
+| **Test the check scripts**: the unit tests in `scripts/*.test.mjs` | fails | fails, nothing is published |
+| **Check notes links**: every Notes link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
+| **Check page renders**: the page, opened in a hidden browser, shows one card per playlist | fails | fails, nothing is published |
+
+On `main` a failed table or notes check shows as a warning on the run page: a bad row only loses its sign or notes, so the page still goes online. Fix it, then push again.
 
 ## Hand signs and notes
 
@@ -76,13 +99,25 @@ To add or change one: drop the image into `site/assets/signs/`, edit `site/arran
 
 **The YouTube playlists decide what is shown.** A row whose name matches no arrangement playlist is ignored. An arrangement playlist without a row still gets a card, with only the Videos button. **If you rename a playlist on YouTube, rename its row too**, or the arrangement loses its sign and notes. Use titles, never playlist ids or links: this file is public.
 
-Every workflow run checks the table and shows a **warning** on the run page for a name that matches no arrangement playlist, or an image file that is not in `site/assets/signs/`. The page is published anyway.
+`scripts/check-arrangements.js` checks the table (run it locally with `node scripts/check-arrangements.js`):
+
+| Problem | Level |
+|---|---|
+| Row without the first `\|`, row without exactly 3 cells (deleted `\|`, `\|` in a name), empty Arrangement | **error** |
+| Sign that is not a file in `site/assets/signs/` (upper/lower case counts) | **error** |
+| Notes that do not start with `https://` | **error** |
+| Same Arrangement in two rows (only the last one is used) | warning |
+| Arrangement that matches no arrangement playlist | warning |
+
+`scripts/check-notes.mjs` checks the Notes links (malformed, not reachable, or Google file shared as Commenter or Editor). The Google sharing is read through the notes Apps Script (`NOTES_SHARING_URL`), which runs under the account that owns the notes, so notes files must be openable by that account.
+
+When each check fails or only warns: see "Checking a change with the real playlists before it goes live".
 
 If `arrangements.md` is missing or broken, the page still works, just without signs and notes.
 
 ## If the Apps Script code changes
 
-Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the running script. Copy the new code into the Apps Script project, then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`playlists-endpoint.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
 
 ## When something looks wrong
 
@@ -92,8 +127,11 @@ Editing `apps-script/playlists-endpoint.js` in the repo does **not** change the 
 | A playlist is in the wrong section | The tag is missing, misspelled or incomplete (`#showcase` is not `#show`), or a higher-priority tag is also in the description. Fix it, then run the workflow. |
 | A playlist is missing | It may be private. Set it to unlisted or public, then run the workflow. |
 | The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. Check the secret and open the `/exec` address in a private window: it should show JSON. |
+| The run fails at "Check page renders" | The page shows fewer cards than there are playlists with the real data, or the error "could not be loaded". A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first (see "Checking a change with the real playlists"). |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
 | The run does not start | Only the repo owner can start it. |
+| The run fails at "Test the check scripts" | A change in `scripts/` broke a check script. Nothing is published. Run `node --test scripts/*.test.mjs` on your computer to see which test fails. |
+| "Check notes links" fails | The run page lists each bad link. In Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
 | Apps Script shows an authorization error | The channel account must keep its access and may need to approve the script again. Open the script and run it once. |
 
 ## Privacy
