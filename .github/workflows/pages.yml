@@ -61,7 +61,8 @@ jobs:
       - name: Check page renders
         run: |
           python3 -m http.server -d site 8000 > /dev/null 2>&1 &
-          sleep 1
+          # wait until the server answers (a fixed sleep fails at random on a slow runner)
+          for i in $(seq 20); do curl -sf localhost:8000/ > /dev/null && break; sleep 0.5; done
           cards=$(google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=10000 \
             --dump-dom http://localhost:8000/ 2> /dev/null | grep -o 'class="card"' | wc -l)
           want=$(jq length site/data/playlists.json)
