@@ -124,7 +124,7 @@ function card(p) {
   f.title = p.title;
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';  // autoplay: lets the playlist go on to the next video
   f.allowFullscreen = true;
-  // nocookie: no YouTube cookies until the visitor plays a video
+  // nocookie: fewer YouTube cookies, but opening a card already loads Google servers (they get the visitor's IP)
   f.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(p.id);
   // in the page only while open: nothing loads before opening, and closing stops the sound (reopening starts over)
   // opening a card closes the others, so two players never play over each other
