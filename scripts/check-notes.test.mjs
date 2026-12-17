@@ -18,6 +18,7 @@ const md = `| Arrangement | Sign | Notes |
 | K | | https://drive.google.com/file/d/AAAAAAAAAAAA/view |
 | L | | https://drive.usercontent.google.com/download?id=LLLLLLLLLLLL |
 | M | | https://lh3.googleusercontent.com/somepicture |
+| N | | https://drive.google.com/open?id=abc%23x |
 `;
 const sharing = {
   AAAAAAAAAAAA: {access: 'ANYONE_WITH_LINK', permission: 'VIEW'},
@@ -34,9 +35,9 @@ const fakeFetch = async url => url.startsWith('https://endpoint/')
 test('flags every bad link and only those', async () => {
   const errors = await check(md, 'https://endpoint/exec', fakeFetch);
   const bad = l => errors.some(e => e.includes(l));
-  for (const l of ['BBBB', 'CCCC', 'DDDD', 'EEEE', 'f.pdf', 'folders', 'gone.pdf', 'LLLL', 'somepicture']) assert.ok(bad(l), l);
+  for (const l of ['BBBB', 'CCCC', 'DDDD', 'EEEE', 'f.pdf', 'folders', 'gone.pdf', 'LLLL', 'somepicture', 'abc%23x']) assert.ok(bad(l), l);
   for (const l of ['AAAA', 'ok.pdf']) assert.ok(!bad(l), l);
-  assert.equal(errors.length, 9);
+  assert.equal(errors.length, 10);
 });
 
 test('fails without endpoint when there are Google links', async () => {
@@ -51,4 +52,12 @@ test('fails when the endpoint answers the playlist list (wrong script deployed)'
 test('fails with its own message when the endpoint cannot be reached', async () => {
   const down = async url => { if (url.startsWith('https://endpoint/')) throw new TypeError('fetch failed'); return {ok: true}; };
   assert.match((await check(md, 'https://endpoint/exec', down)).at(-1), /no sharing info \(no answer\)/);
+});
+
+test('keeps the endpoint query and encodes the ids', async () => {
+  let asked;
+  const spy = async url => { asked = new URL(url); return {ok: true, status: 200, json: async () => sharing}; };
+  await check(md, 'https://endpoint/exec?v=1', spy);
+  assert.equal(asked.searchParams.get('v'), '1');
+  assert.equal(asked.searchParams.get('ids').split(',').length, 6);
 });

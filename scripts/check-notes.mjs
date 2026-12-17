@@ -24,7 +24,8 @@ const GOOGLE = /(^|\.)google(usercontent)?\.com$/;
 export function googleId(url) {
   const u = new URL(url);
   if (!GOOGLE.test(u.hostname)) return null;
-  return (u.pathname.match(/\/d\/([\w-]{10,})/) || [])[1] || u.searchParams.get('id') || '';
+  const id = (u.pathname.match(/\/d\/([\w-]{10,})/) || [])[1] || u.searchParams.get('id') || '';
+  return /^[\w-]{10,}$/.test(id) ? id : '';  // anything else is no Drive id ('' = malformed)
 }
 
 // Returns a list of error messages, empty when all links are fine.
@@ -45,7 +46,9 @@ export async function check(md, endpoint, fetchFn = fetch) {
   }
   if (!ids.size) return errors;
   if (!endpoint) return [...errors, 'NOTES_SHARING_URL is not set: cannot check Google sharing'];
-  const res = await fetchFn(endpoint + (endpoint.includes('?') ? '&' : '?') + 'ids=' + [...ids.keys()].join(',')).catch(() => null);
+  const url = new URL(endpoint);
+  url.searchParams.set('ids', [...ids.keys()].join(','));
+  const res = await fetchFn(url.href).catch(() => null);
   const sharing = res?.ok ? await res.json().catch(() => null) : null;
   if (!sharing || typeof sharing !== 'object' || Array.isArray(sharing))
     return [...errors, `notes Apps Script gave no sharing info (${res ? 'HTTP ' + res.status : 'no answer'}); is it deployed and NOTES_SHARING_URL right?`];
