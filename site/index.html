@@ -49,10 +49,10 @@ footer .bar{padding:18px clamp(16px,4vw,32px) 32px;font-size:11.5px;color:var(--
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
 .card{display:flex;flex-direction:column;gap:2px;padding:var(--space-3) var(--space-4);border:1px solid transparent;border-radius:28px;background:var(--color-surface);color:inherit}
-.card:hover{border-color:var(--color-accent-300)}
+.card:not([open]):hover{border-color:var(--color-accent-300)}
 .card-title{font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
 .card-meta{font-size:12px;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
-/* arrangement cards: native <details> accordion, chevron instead of the default marker */
+/* all cards: native <details> accordion, chevron instead of the default marker */
 /* padding sits on summary, not details, so the whole closed card is tappable */
 details.card{display:block;padding:0}
 summary{display:flex;flex-direction:column;gap:2px;position:relative;padding:var(--space-3) calc(var(--space-4) + 28px) var(--space-3) var(--space-4);cursor:pointer;list-style:none}
@@ -60,6 +60,7 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"";position:absolute;right:calc(var(--space-4) + 6px);top:50%;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-75%) rotate(45deg);transition:transform .2s}
 details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 .card-body{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:0 var(--space-4) var(--space-3)}
+.card-body iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
 .card-body img{width:100%;max-height:280px;object-fit:contain;background:var(--color-bg);border-radius:var(--radius-md)}
 .card-body .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:44px}
 .card-body svg{width:20px;height:20px;flex:none}
@@ -101,14 +102,13 @@ details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 const $ = id => document.getElementById(id);
 let all = [], failed = false;
 // German only, like the events app
-const T = {video: 'Video', videos: 'Videos', yt: 'Videos', notes: 'Noten', sign: 'Handzeichen', hasSign: 'Handzeichen', hasNotes: 'Noten',
+const T = {video: 'Video', videos: 'Videos', notes: 'Noten', sign: 'Handzeichen', hasSign: 'Handzeichen', hasNotes: 'Noten',
            none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'};
 const tr = k => T[k];
 
 // Extras for arrangement cards from arrangements.md, keyed by lowercased trimmed playlist title: {sign, notes}
 let extras = {};
 const ICON = {
-  yt: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#e62117"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg>',
   notes: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
 };
 
@@ -122,24 +122,28 @@ function link(cls, href) {
 }
 
 function card(p) {
-  const yt = 'https://www.youtube.com/playlist?list=' + encodeURIComponent(p.id);
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = p.title;
   const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + tr(p.count == 1 ? 'video' : 'videos');
-  if (p.kind !== 'arrangement') {
-    const a = link('card', yt);
-    a.append(h, m);
-    return a;
-  }
-  // arrangement: tap expands the card to show the hand sign, the playlist and the notes
-  const x = extras[p.title.trim().toLowerCase()] || {};
+  // every card expands to an embedded playlist player; arrangements also show the notes and the hand sign
+  const x = p.kind === 'arrangement' && extras[p.title.trim().toLowerCase()] || {};
   const hasNotes = /^https:\/\//i.test(x.notes);  // PDF or Google Sheets; https only, never javascript: links
   m.textContent = [m.textContent, x.sign && tr('hasSign'), hasNotes && tr('hasNotes')].filter(Boolean).join(', ');
   const d = document.createElement('details'); d.className = 'card';
   const s = document.createElement('summary'); s.append(h, m);
   const b = document.createElement('div'); b.className = 'card-body';
-  // buttons first, so they stay in view above a tall sign image
-  const v = link('btn', yt); v.innerHTML = ICON.yt; v.append(tr('yt'));
-  b.append(v);
+  const f = document.createElement('iframe');
+  f.title = p.title;
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';  // autoplay: lets the playlist go on to the next video
+  f.allowFullscreen = true;
+  // nocookie: fewer YouTube cookies, but opening a card already loads Google servers (they get the visitor's IP)
+  f.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(p.id);
+  // in the page only while open: nothing loads before opening, and closing stops the sound (reopening starts over)
+  // opening a card closes the others, so two players never play over each other
+  d.addEventListener('toggle', () => {
+    if (!d.open) return f.remove();
+    b.prepend(f);
+    document.querySelectorAll('details.card[open]').forEach(o => o !== d && (o.open = false));
+  });
   if (hasNotes) {
     const n = link('btn', x.notes); n.innerHTML = ICON.notes; n.append(tr('notes'));
     b.append(n);
@@ -172,7 +176,7 @@ function render() {
 // arrangements.md: Markdown table "| Arrangement | Sign | Notes |". Lines not starting with "|", the --- line
 // and the header row are ignored (by content, not position: a deleted header loses no rows).
 // Missing or broken file: no extras, the page works as before.
-// Same parsing in .github/workflows/pages.yml (index check): keep both in step.
+// Same parsing in scripts/check-arrangements.js and scripts/check-notes.mjs: keep all three in step.
 const extrasLoaded = fetch('arrangements.md')
   .then(r => r.ok ? r.text() : '')
   .then(t => {
