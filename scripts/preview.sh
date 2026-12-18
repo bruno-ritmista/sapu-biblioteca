@@ -42,5 +42,12 @@ EOF
 cp -r site/. "$out/biblioteca/"
 curl -fsSL "$url" -o "$out/biblioteca/data/playlists.json"
 
-echo "Preview: http://127.0.0.1:8765/  (library: http://127.0.0.1:8765/biblioteca/)  Ctrl+C stops it"
-python -m http.server 8765 --bind 127.0.0.1 -d "$out"
+# HOST=wifi serves it on this PC's Wi-Fi address instead, so phones on the same Wi-Fi can open it (use that URL on the PC too).
+# The default keeps it on this PC only.
+host=${HOST:-127.0.0.1}
+if [ "$host" = wifi ]; then
+  host=$(powershell -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'WLAN','Wi-Fi' -ErrorAction SilentlyContinue)[0].IPAddress" | tr -d '\r')
+  [ -n "$host" ] || { echo "No Wi-Fi IPv4 address found" >&2; exit 1; }
+fi
+echo "Preview: http://$host:8765/  (library: http://$host:8765/biblioteca/)  Ctrl+C stops it"
+python -m http.server 8765 --bind "$host" -d "$out"
