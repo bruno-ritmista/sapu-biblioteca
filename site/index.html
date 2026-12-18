@@ -24,6 +24,8 @@
 --space-2:8.8px;--space-3:13.2px;--space-4:17.6px;--space-6:26.4px;
 --radius-md:16px;--shadow-sm:0 1px 2px color-mix(in srgb,#2e2b25 14%,transparent)}
 *,*::before,*::after{box-sizing:border-box}
+/* always reserve the scrollbar, as app.sapucaiu.de does, so the header doesn't jump sideways between pages */
+html{overflow-y:scroll}
 body{margin:0;background:var(--color-bg);color:var(--color-text);font:400 15px/1.55 var(--font-body)}
 h1,h2{font-family:var(--font-heading);font-weight:400;line-height:1.12;letter-spacing:-.015em;margin:0 0 var(--space-2)}
 h2{font-size:20px}
@@ -32,15 +34,19 @@ a{color:var(--color-accent-700);text-decoration:none}
 /* header, footer and page width copied from app.sapucaiu.de (app.js renderHeader/renderFooter): keep in step */
 .bar{max-width:1060px;margin:0 auto;padding:12px clamp(16px,4vw,32px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 header{position:sticky;top:0;z-index:20;background:var(--color-bg);border-bottom:1px solid var(--color-divider)}
-.home{display:flex;align-items:center;gap:14px;flex:1;min-width:120px;padding:4px 6px 4px 0;border-radius:16px;color:var(--color-text)}
+.home{display:flex;align-items:center;gap:14px;flex:1;min-width:120px;padding:4px 6px 4px 0;border-radius:16px;color:var(--color-text);line-height:normal}
 .home:hover{background:var(--color-accent-100)}
 .home b{display:block;font:400 clamp(17px,2.4vw,21px)/1.1 var(--font-heading)}
 .home small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-700)}
 nav{display:flex;gap:4px;flex-wrap:wrap;width:100%}
 nav a{display:inline-flex;align-items:center;padding:8px 16px;min-height:38px;border-radius:999px;font:600 13px var(--font-body);background:var(--color-surface);color:var(--color-neutral-800)}
 nav a[aria-current]{background:var(--color-accent);color:#fff}
+/* name chip, same as the events app's: × opens its name picker */
+.chip{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;border:1px solid var(--color-divider);border-radius:999px;background:var(--color-surface);font:600 13px var(--font-body);color:var(--color-text)}
+.chip:hover{border-color:var(--color-accent);background:var(--color-accent-100)}
+.chip i{width:19px;height:19px;flex:none;border-radius:999px;display:grid;place-items:center;background:#ffdcb8;color:#6f3603;font:12px/1 var(--font-body)}
 footer{border-top:1px solid var(--color-divider)}
-footer .bar{padding:18px clamp(16px,4vw,32px) 32px;font-size:11.5px;color:var(--color-neutral-700)}
+footer .bar{min-height:76px;padding:18px clamp(16px,4vw,32px) 32px;font-size:11.5px;color:var(--color-neutral-700)}
 .wrap{max-width:1060px;margin:0 auto;padding:24px clamp(16px,4vw,32px) 72px}
 .tools{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:18px}
 .tools .input{margin:0;max-width:300px}
@@ -72,12 +78,13 @@ details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 </style>
 </head>
 <body>
-<!-- served at app.sapucaiu.de/biblioteca/: ../ is the events app (the installed app has no browser back button) -->
+<!-- served at app.sapucaiu.de/bibliothek/: ../ is the events app (the installed app has no browser back button) -->
 <header><div class="bar">
   <a class="home" href="../" title="Zu den Veranstaltungen">
     <img src="assets/logo.png" alt="Sapucaiu no Samba" width="38" height="38">
     <span><b>Sapucaiu no Samba</b><small>Berlin</small></span>
   </a>
+  <a class="chip" id="me" href="../#name" title="Anderen Namen wählen" hidden><span></span><i>×</i></a>
   <nav><a href="../">Alle Veranstaltungen</a><a href="./" aria-current="page">Bibliothek</a></nav>
 </div></header>
 <div class="wrap">
@@ -100,6 +107,9 @@ details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 <script>
 // Data file is written by the GitHub workflow (not committed). Shape: [{id,title,count,kind,published}]
 const $ = id => document.getElementById(id);
+// first name the events app saved (same origin); absent until it has been opened once
+const me = localStorage.getItem('sapucaiu:memberName');
+if (me) { $('me').firstChild.textContent = me; $('me').hidden = false; }
 let all = [], failed = false;
 // German only, like the events app
 const T = {video: 'Video', videos: 'Videos', notes: 'Noten', sign: 'Handzeichen', hasSign: 'Handzeichen', hasNotes: 'Noten',
