@@ -72,7 +72,7 @@ jobs:
           echo "Page shows $cards cards for $want playlists"
           [ "$cards" -eq "$want" ] || { echo "::error::Page shows $cards cards for $want playlists"; exit 1; }
 
-      # app.sapucaiu.de (Sapucaiu-no-Samba/sapucaiu) unpacks this into /biblioteca/ when it deploys.
+      # app.sapucaiu.de (Sapucaiu-no-Samba/sapucaiu) unpacks this into /bibliothek/ when it deploys.
       # Afterwards run "Deploy to GitHub Pages" in that repo to put it live.
       - name: Publish site bundle
         if: github.ref == 'refs/heads/main'
@@ -82,7 +82,7 @@ jobs:
         run: |
           tar -czf site.tar.gz -C site .
           gh release view site-bundle > /dev/null 2>&1 ||
-            gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/biblioteca/ is made from site.tar.gz."
+            gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/bibliothek/ is made from site.tar.gz."
           gh release upload site-bundle site.tar.gz --clobber
 
       # Only main is published; other branches and pull requests stop after the checks.
