@@ -100,9 +100,10 @@ jobs:
           artifact_name: ${{ needs.check.outputs.artifact }}
 
   # Its own job: only this needs a token that can write, and it runs no code from the branch's scripts/.
+  # After deploy: the events app takes the playlist data from the github.io copy, so the new page code
+  # goes out only once that copy is live (a failed or cancelled deploy publishes nothing).
   publish:
-    needs: check
-    if: github.ref == 'refs/heads/main'
+    needs: deploy
     runs-on: ubuntu-latest
     permissions:
       contents: write  # publish the site bundle as a release asset
