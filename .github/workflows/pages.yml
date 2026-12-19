@@ -124,6 +124,18 @@ jobs:
           tar -czf site.tar.gz --exclude=./data -C site .
           # fail, and publish nothing, if the playlists ever end up in the bundle
           if tar -tzf site.tar.gz | grep -qE '^\./data(/|$)'; then echo "::error::site.tar.gz contains data/"; exit 1; fi
-          gh release view site-bundle > /dev/null 2>&1 ||
+          # create the release only if it is missing; any other error (network, API) fails the step
+          if ! err=$(gh release view site-bundle 2>&1 > /dev/null); then
+            [ "$err" = "release not found" ] || { echo "$err"; exit 1; }
             gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/bibliothek/ is made from site.tar.gz plus data/playlists.json from the github.io copy."
-          gh release upload site-bundle site.tar.gz --clobber
+          fi
+          # upload under another name, then swap: a failed upload leaves the old site.tar.gz in place
+          # (--clobber replaces a site-next.tar.gz left by an earlier failed run)
+          cp site.tar.gz site-next.tar.gz
+          gh release upload site-bundle site-next.tar.gz --clobber
+          assets=$(gh api "repos/$GH_REPO/releases/tags/site-bundle" --jq '.assets[] | "\(.name) \(.id)"')
+          old=$(awk '$1 == "site.tar.gz" {print $2}' <<< "$assets")
+          new=$(awk '$1 == "site-next.tar.gz" {print $2}' <<< "$assets")
+          # ponytail: site.tar.gz is missing between these two calls (a moment, not an upload's length)
+          [ -z "$old" ] || gh api -X DELETE "repos/$GH_REPO/releases/assets/$old"
+          gh api -X PATCH "repos/$GH_REPO/releases/assets/$new" -f name=site.tar.gz > /dev/null
