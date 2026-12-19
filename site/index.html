@@ -108,7 +108,8 @@ details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 // Data file is written by the GitHub workflow (not committed). Shape: [{id,title,count,kind,published}]
 const $ = id => document.getElementById(id);
 // first name the events app saved (same origin); absent until it has been opened once
-const me = localStorage.getItem('sapucaiu:memberName');
+// localStorage throws when the browser blocks site data: the page must still work, just without the chip
+let me; try { me = localStorage.getItem('sapucaiu:memberName'); } catch {}
 if (me) { $('me').firstChild.textContent = me; $('me').hidden = false; }
 let all = [], failed = false;
 // German only, like the events app

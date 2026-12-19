@@ -2,6 +2,8 @@
 
 The page lists the channel's YouTube **playlists** in two sections, **Setlists** and **Arrangements**. It reads playlists only. Video titles, tags and descriptions are never used.
 
+Members open it inside the events app, at **app.sapucaiu.de/bibliothek/**. The workflow here also publishes a copy at bruno-ritmista.github.io/sapu-biblioteca/: the events app takes its playlist data from there, so that copy must stay online.
+
 The list is fixed at the moment you run the workflow. After you change a playlist on YouTube, the page stays as it was until you update it (see "How to update the page").
 
 ## Tags
@@ -39,12 +41,13 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 | Apps Script address (`/exec` URL) | GitHub secret `PLAYLISTS_URL` (repo Settings, Secrets and variables, Actions) | Not in the repo. Change it there if you redeploy the script as a new deployment. |
 | Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. |
 | Notes Apps Script address (`/exec` URL) | GitHub secret `NOTES_SHARING_URL` | Not in the repo. |
-| Publishing | Repo Settings, Pages, Source = **GitHub Actions** | |
+| Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
+| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
 | Look, texts, fonts | `site/index.html` and `site/assets/` | Copied from the Sapucaiu events app, with the author's agreement. |
 | Hand signs and notes links | `site/arrangements.md` and `site/assets/signs/` | Committed, so public. See "Hand signs and notes". |
-| Playlist data | `site/data/playlists.json` | Created by the workflow on every run. Never commit it: it holds the playlist links (it is in `.gitignore`). |
+| Playlist data | `site/data/playlists.json` | Created by the workflow on every run. Never commit it or put it in the release: it holds the playlist links (it is in `.gitignore`, and the workflow fails if it is in `site.tar.gz`). |
 
 ## How to update the page
 
@@ -54,9 +57,11 @@ Do this after you create, rename or delete a playlist, add or remove videos, or 
 2. Open the repo on GitHub (website or GitHub mobile app), tab **Actions**.
 3. Pick **Deploy page** in the list on the left.
 4. Tap **Run workflow**, choose branch `main`, tap the green **Run workflow** button.
-5. Wait about a minute until the run shows a green tick, then reload the page.
+5. Wait about a minute until the whole run shows a green tick (both jobs, **check** and **deploy**). The github.io copy is now up to date.
+6. Open the events app's repo (Sapucaiu-no-Samba/sapucaiu), tab **Actions**, run **Deploy to GitHub Pages** on `main` the same way.
+7. When that run shows a green tick, reload app.sapucaiu.de/bibliothek/.
 
-A push to `main` that changes anything inside `site/` also runs the workflow, so editing the page itself needs no extra step.
+A push to `main` that changes anything inside `site/` also runs the workflow (steps 2 to 5). Steps 6 and 7 are still needed for the events app to show the change.
 
 ## Checking a change with the real playlists before it goes live
 
@@ -95,7 +100,7 @@ Arrangement extras live in the repo, not on YouTube:
   **Arrangement** is the playlist title exactly as on YouTube (upper/lower case ignored). **Sign** is the image file name, exactly as the file is named: here upper/lower case **does** matter (`Oxum.png` is not `oxum.png`). **Notes** is an `https://` link to a Google Sheets document or a PDF, shared as **Anyone with the link: Viewer**. Never use Editor: the link is public, so anyone could change the notes. Leave a cell empty to show nothing for it.
 - Hand-sign images go in `site/assets/signs/` (PNG, JPG or SVG). Shrink photos to at most 800px on the longest side (about 300 KB) first: members open them on mobile data.
 
-To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the page updates by itself.
+To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the github.io copy updates by itself; for the events app, then do steps 6 and 7 of "How to update the page".
 
 **The YouTube playlists decide what is shown.** A row whose name matches no arrangement playlist is ignored. An arrangement playlist without a row still gets a card, with only the player. **If you rename a playlist on YouTube, rename its row too**, or the arrangement loses its sign and notes. Use titles, never playlist ids or links: this file is public.
 
