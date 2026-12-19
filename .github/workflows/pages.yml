@@ -123,7 +123,7 @@ jobs:
         run: |
           tar -czf site.tar.gz --exclude=./data -C site .
           # fail, and publish nothing, if the playlists ever end up in the bundle
-          if tar -tzf site.tar.gz | grep -q '^\./data'; then echo "::error::site.tar.gz contains data/"; exit 1; fi
+          if tar -tzf site.tar.gz | grep -qE '^\./data(/|$)'; then echo "::error::site.tar.gz contains data/"; exit 1; fi
           gh release view site-bundle > /dev/null 2>&1 ||
             gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/bibliothek/ is made from site.tar.gz plus data/playlists.json from the github.io copy."
           gh release upload site-bundle site.tar.gz --clobber
