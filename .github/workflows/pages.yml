@@ -26,7 +26,7 @@ jobs:
     outputs:
       artifact: github-pages-${{ github.run_attempt }}
     permissions:
-      contents: write  # publish the site bundle as a release asset (main only)
+      contents: read
       pages: read  # configure-pages
     steps:
       - uses: actions/checkout@v4
@@ -72,23 +72,6 @@ jobs:
           echo "Page shows $cards cards for $want playlists"
           [ "$cards" -eq "$want" ] || { echo "::error::Page shows $cards cards for $want playlists"; exit 1; }
 
-      # app.sapucaiu.de (Sapucaiu-no-Samba/sapucaiu) unpacks this into /bibliothek/ when it deploys.
-      # Afterwards run "Deploy to GitHub Pages" in that repo to put it live.
-      # Without data/: a release on this public repo is listed for everyone, and playlists.json holds the
-      # unlisted playlists. The events app takes data/playlists.json from the github.io copy (deploy job below).
-      - name: Publish site bundle
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          tar -czf site.tar.gz --exclude=./data -C site .
-          # fail, and publish nothing, if the playlists ever end up in the bundle
-          if tar -tzf site.tar.gz | grep -q '^\./data'; then echo "::error::site.tar.gz contains data/"; exit 1; fi
-          gh release view site-bundle > /dev/null 2>&1 ||
-            gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/bibliothek/ is made from site.tar.gz plus data/playlists.json from the github.io copy."
-          gh release upload site-bundle site.tar.gz --clobber
-
       # Only main is published; other branches and pull requests stop after the checks.
       - if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
@@ -115,3 +98,31 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: ${{ needs.check.outputs.artifact }}
+
+  # Its own job: only this needs a token that can write, and it runs no code from the branch's scripts/.
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # publish the site bundle as a release asset
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # gh below takes the token from GH_TOKEN
+
+      # app.sapucaiu.de (Sapucaiu-no-Samba/sapucaiu) unpacks this into /bibliothek/ when it deploys.
+      # Afterwards run "Deploy to GitHub Pages" in that repo to put it live.
+      # Without data/: a release on this public repo is listed for everyone, and playlists.json holds the
+      # unlisted playlists. The events app takes data/playlists.json from the github.io copy (deploy job above).
+      - name: Publish site bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tar -czf site.tar.gz --exclude=./data -C site .
+          # fail, and publish nothing, if the playlists ever end up in the bundle
+          if tar -tzf site.tar.gz | grep -q '^\./data'; then echo "::error::site.tar.gz contains data/"; exit 1; fi
+          gh release view site-bundle > /dev/null 2>&1 ||
+            gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/bibliothek/ is made from site.tar.gz plus data/playlists.json from the github.io copy."
+          gh release upload site-bundle site.tar.gz --clobber
