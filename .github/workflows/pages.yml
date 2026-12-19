@@ -98,3 +98,44 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: ${{ needs.check.outputs.artifact }}
+
+  # Its own job: only this needs a token that can write, and it runs no code from the branch's scripts/.
+  # After deploy: the events app takes the playlist data from the github.io copy, so the new page code
+  # goes out only once that copy is live (a failed or cancelled deploy publishes nothing).
+  publish:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # publish the site bundle as a release asset
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # gh below takes the token from GH_TOKEN
+
+      # app.sapucaiu.de (Sapucaiu-no-Samba/sapucaiu) unpacks this into /bibliothek/ when it deploys.
+      # Afterwards run "Deploy to GitHub Pages" in that repo to put it live.
+      # Without data/: a release on this public repo is listed for everyone, and playlists.json holds the
+      # unlisted playlists. The events app takes data/playlists.json from the github.io copy (deploy job above).
+      - name: Publish site bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tar -czf site.tar.gz --exclude=./data -C site .
+          # fail, and publish nothing, if the playlists ever end up in the bundle
+          if tar -tzf site.tar.gz | grep -qE '^\./data(/|$)'; then echo "::error::site.tar.gz contains data/"; exit 1; fi
+          # create the release only if it is missing; any other error (network, API) fails the step
+          if ! err=$(gh release view site-bundle 2>&1 > /dev/null); then
+            [ "$err" = "release not found" ] || { echo "$err"; exit 1; }
+            gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/bibliothek/ is made from site.tar.gz plus data/playlists.json from the github.io copy."
+          fi
+          # upload under another name, then swap: a failed upload leaves the old site.tar.gz in place
+          # (--clobber replaces a site-next.tar.gz left by an earlier failed run)
+          cp site.tar.gz site-next.tar.gz
+          gh release upload site-bundle site-next.tar.gz --clobber
+          assets=$(gh api "repos/$GH_REPO/releases/tags/site-bundle" --jq '.assets[] | "\(.name) \(.id)"')
+          old=$(awk '$1 == "site.tar.gz" {print $2}' <<< "$assets")
+          new=$(awk '$1 == "site-next.tar.gz" {print $2}' <<< "$assets")
+          # ponytail: site.tar.gz is missing between these two calls (a moment, not an upload's length)
+          [ -z "$old" ] || gh api -X DELETE "repos/$GH_REPO/releases/assets/$old"
+          gh api -X PATCH "repos/$GH_REPO/releases/assets/$new" -f name=site.tar.gz > /dev/null
