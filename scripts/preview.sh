@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local preview of app.sapucaiu.de with this library at /biblioteca/, built from the working trees
+# Local preview of app.sapucaiu.de with this library at /bibliothek/, built from the working trees
 # the same way the two deploys do it (deploy.yml in Sapucaiu-no-Samba/sapucaiu, pages.yml here).
 #
 #   bash scripts/preview.sh [--wifi] [path to the sapucaiu checkout, default ../sapucaiu]
@@ -18,7 +18,7 @@ url=$(sed -n -E 's/^[[:space:]]*(export[[:space:]]+)?PLAYLISTS_URL[[:space:]]*=[
 
 out=.preview
 rm -rf "$out"
-mkdir -p "$out/biblioteca/data"
+mkdir -p "$out/bibliothek/data"
 
 # events app: its tracked and new files as they are in the checkout (never gitignored ones: the server
 # lists folders, and with --wifi the whole Wi-Fi can read them), config.js from the live site (public, like on every visit)
@@ -45,17 +45,17 @@ window.fetch = (input, init = {}) => {
 EOF
 
 # library: this repo's site/ plus fresh playlists, checked like pages.yml checks them
-cp -r site/. "$out/biblioteca/"
-curl -fsSL "$url" -o "$out/biblioteca/data/playlists.json"
+cp -r site/. "$out/bibliothek/"
+curl -fsSL "$url" -o "$out/bibliothek/data/playlists.json"
 python -c 'import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 assert isinstance(d, list) and d and all(isinstance(p.get(k), str) for p in d for k in ("id", "title", "kind", "published"))' \
-  "$out/biblioteca/data/playlists.json" || { echo "playlists.json from PLAYLISTS_URL is not a list of playlists" >&2; exit 1; }
+  "$out/bibliothek/data/playlists.json" || { echo "playlists.json from PLAYLISTS_URL is not a list of playlists" >&2; exit 1; }
 
 host=127.0.0.1
 if [ -n "$wifi" ]; then
   host=$(powershell -NoProfile -Command 'Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias "WLAN*","Wi-Fi*" -AddressState Preferred -ErrorAction SilentlyContinue | Where-Object IPAddress -notlike "169.254.*" | Select-Object -First 1 -ExpandProperty IPAddress' | tr -d '\r')
   [ -n "$host" ] || { echo "No Wi-Fi IPv4 address found" >&2; exit 1; }
 fi
-echo "Preview: http://$host:8765/  (library: http://$host:8765/biblioteca/)  Ctrl+C stops it"
+echo "Preview: http://$host:8765/  (library: http://$host:8765/bibliothek/)  Ctrl+C stops it"
 python -m http.server 8765 --bind "$host" -d "$out"
