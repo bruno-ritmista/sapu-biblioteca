@@ -3,7 +3,8 @@ const { test, expect } = require('@playwright/test');
 const { playlists, NOTES, LONG_TITLE, openLibrary } = require('./fixtures');
 
 const search = page => page.getByLabel('Suchen');
-const filter = page => page.getByLabel('Bereich');
+// the suggestions the search box offers (its <datalist>)
+const suggestions = page => search(page).evaluate(i => [...i.list.options].map(o => o.value));
 const cards = page => page.locator('details.card');
 const titles = page => page.locator('details.card .card-title');
 // a card by section and exact title ("Break Oxum" is both a setlist and an arrangement)
@@ -15,14 +16,21 @@ const players = page => page.locator('iframe');
 test.describe('A. search', () => {
   test.beforeEach(({ page }) => openLibrary(page));
 
-  test('1. empty shows all, one character already filters', async ({ page }) => {
+  test('1. empty and under 3 characters show all, the 3rd character filters', async ({ page }) => {
     await expect(cards(page)).toHaveCount(playlists.length);
-    await search(page).fill('q');
+    for (const q of ['q', 'qu', '  qu  ']) {
+      await search(page).fill(q);
+      await expect(cards(page)).toHaveCount(playlists.length);
+    }
+    await search(page).fill('quo');
     await expect(titles(page)).toHaveText(['<b>bold</b> & "quotes"']);
+    await search(page).press('Backspace');  // back to 2 characters: everything again
+    await expect(search(page)).toHaveValue('qu');
+    await expect(cards(page)).toHaveCount(playlists.length);
   });
 
   test('2. short term, mid-word substring and full title match', async ({ page }) => {
-    await search(page).fill('xu');
+    await search(page).fill('xum');
     await expect(titles(page)).toHaveText(['Break Oxum', 'Break Oxum']);  // setlist and arrangement
     await search(page).fill('nsich');
     await expect(titles(page)).toHaveText(['Break Unsicher']);
@@ -31,8 +39,9 @@ test.describe('A. search', () => {
   });
 
   test('3. case-insensitive, umlauts', async ({ page }) => {
-    await search(page).fill('SETLIST');
-    await expect(titles(page)).toHaveCount(3);
+    await search(page).fill('SETLIST');  // the section's name: all setlists, also "Break Oxum"
+    await expect(page.locator('section:visible h2')).toHaveText(['Setlists']);
+    await expect(titles(page)).toHaveCount(4);
     await search(page).fill('über');  // title has "Über"
     await expect(titles(page)).toHaveText(['Ärger Über Öl']);
     await search(page).fill('ÄRGER');
@@ -59,7 +68,7 @@ test.describe('A. search', () => {
   test('6. regex and HTML characters are plain text', async ({ page }) => {
     await search(page).fill('(a+b) .* [x]');
     await expect(titles(page)).toHaveText(['Break (a+b) .* [x]']);
-    await search(page).fill('.*');
+    await search(page).fill('.* [');
     await expect(titles(page)).toHaveText(['Break (a+b) .* [x]']);
     await search(page).fill('<b>');
     await expect(titles(page)).toHaveText(['<b>bold</b> & "quotes"']);
@@ -79,17 +88,18 @@ test.describe('A. search', () => {
     await expect(cards(page)).toHaveCount(playlists.length);
   });
 
-  test('8. search and section filter combine', async ({ page }) => {
-    await search(page).fill('break');
-    await filter(page).selectOption({ label: 'Arrangements' });
+  test('8. start of a section name shows the whole section, plus title matches', async ({ page }) => {
+    const extra = { id: 'PLtestO2', title: 'Barra Warm-up', count: 1, kind: 'other', published: '2025-01-01T10:00:00Z' };
+    await openLibrary(page, { playlists: [...playlists, extra] });
+    await search(page).fill('arr');
+    await expect(page.locator('#arrangement details.card')).toHaveCount(8);
+    await expect(page.locator('#other .card-title')).toHaveText(['Barra Warm-up']);  // "arr" in the title
     await expect(page.locator('#setlist')).toBeHidden();
-    await expect(titles(page)).toHaveCount(4);  // Break (a+b), Oxum, Skript, Unsicher
-    await filter(page).selectOption({ label: 'Setlists' });
-    await expect(search(page)).toHaveValue('break');
-    await expect(titles(page)).toHaveText(['Break Oxum']);
-    await search(page).fill('');
-    await expect(page.locator('#setlist details.card')).toHaveCount(4);
-    await expect(page.locator('#arrangement')).toBeHidden();
+    await search(page).fill('rang');  // inside the name, not its start: titles only
+    await expect(titles(page)).toHaveText([LONG_TITLE]);  // "Langes Arrangement ..."
+    await search(page).fill('Andere');
+    await expect(page.locator('section:visible h2')).toHaveText(['Andere']);
+    await expect(titles(page)).toHaveCount(2);
   });
 });
 
@@ -236,13 +246,28 @@ test.describe('found in the repo', () => {
     await expect(missing.locator('img')).toHaveCount(0);
   });
 
-  test('21. section filter offers only sections with playlists', async ({ page }) => {
+  test('21. search suggests only sections with playlists, none if only one', async ({ page, browser }) => {
     await openLibrary(page, { playlists: playlists.filter(p => p.kind !== 'other') });
-    await expect(filter(page).locator('option')).toHaveText(['Alle', 'Setlists', 'Arrangements']);
-    await filter(page).selectOption({ label: 'Arrangements' });
+    await expect(cards(page)).toHaveCount(playlists.length - 1);
+    expect(await suggestions(page)).toEqual(['Setlists', 'Arrangements']);
+
+    const p2 = await (await browser.newContext()).newPage();
+    await openLibrary(p2, { playlists: playlists.filter(p => p.kind === 'arrangement') });
+    await expect(p2.locator('details.card')).toHaveCount(8);
+    expect(await suggestions(p2)).toEqual([]);
+  });
+
+  test('21. picking a suggestion is the same as typing it', async ({ page }) => {
+    await openLibrary(page);
+    await expect(cards(page)).toHaveCount(playlists.length);
+    expect(await suggestions(page)).toEqual(['Setlists', 'Arrangements', 'Andere']);
+    // the browser's suggestion popup can't be clicked: set the value the way picking does, with an input event
+    await search(page).evaluate(i => {
+      i.value = i.list.options[1].value;
+      i.dispatchEvent(new InputEvent('input', { inputType: 'insertReplacementText', bubbles: true }));
+    });
     await expect(page.locator('section:visible h2')).toHaveText(['Arrangements']);
-    await filter(page).selectOption({ label: 'Alle' });
-    await expect(page.locator('section:visible h2')).toHaveText(['Setlists', 'Arrangements']);
+    await expect(titles(page)).toHaveCount(8);
   });
 
   for (const [name, response] of [
