@@ -13,3 +13,8 @@ credentials*
 site/data/
 # local preview build (scripts/preview.sh)
 .preview/
+
+# browser tests (npm run test:e2e)
+node_modules/
+test-results/
+playwright-report/
