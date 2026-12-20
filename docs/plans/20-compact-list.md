@@ -174,3 +174,44 @@ None of these need a decision from the owner, but they're easy to miss:
   which row is open.
 - The real-data preview (`scripts/preview.sh`, see #14) looks right with real setlist and "Andere"
   titles too. They weren't available during triage.
+
+## Implementation status (2026-12-20)
+
+**Implemented, all decisions 1-7.** Not yet merged or published. Changed: `site/index.html`,
+`site/arrangements.md` (header and explanation only, no short titles filled in),
+`scripts/check-arrangements.js`, `scripts/check-notes.test.mjs`, `docs/usage.md`.
+`scripts/check-notes.mjs` needed no change: it reads the first three cells and ignores the rest.
+
+### Checked
+
+With the real playlists (23) in a desktop browser set to each screen size:
+
+| Check | Result |
+|---|---|
+| 390 × 664 | rows 45px / 58px, tap area at least 44px, **11** whole rows visible when scrolled to the arrangements |
+| 320px wide | titles wrap, icons keep their size, no sideways scrolling |
+| 1280 × 800 | 3 columns, **21** whole rows on the first screen; opening a row doesn't stretch its neighbours |
+| Titles | "Grande Rio 26 - Mangue", "Break Finger Mund-Ecke (Viradouro 01)"; a short title from the table shows exactly as written |
+| Search | "2026", "26" and "Break" find the matching rows |
+| Open row | player, notes and hand sign on the light background, same left edge as the title; opening another row closes it |
+| Icons | only for what exists, also for a test row without a playlist; the hidden text reads e.g. "Videos, Handzeichen, Noten" |
+| Scripts | 3 and 4 cells pass, 2 and 5 cells fail; unit tests pass; the workflow's "Check page renders" count matches (23 of 23) |
+
+Not checked: a real phone, a real screen reader, the page inside the events app (`scripts/preview.sh`; the
+same real data was used, but only the library page was served), and the sharing of the notes links
+(runs in the pull request).
+
+### Deviations and additions
+
+- **21 instead of ≈23 rows on the first desktop screen.** The estimate came from mock-ups with fake data.
+- **Rows reach about 9px outside the page column** on both sides, so titles line up with the section
+  headings while the open row's background still has padding.
+- **Hover tint only for devices with a mouse.** On a phone it would stay on the row tapped last. It uses the
+  orange tint the header already uses, so a hovered row doesn't look like an open one.
+- **New error in `check-arrangements.js`: a Notes cell containing a space.** With 3 cells now valid, deleting
+  the `|` between Notes and Short title would otherwise go unnoticed and break the link.
+
+### For the #18 plan
+
+This one was implemented first. #18 has to keep matching both the shown and the full title (see `render()`
+in `site/index.html`) when it adds section names.

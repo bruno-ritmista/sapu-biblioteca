@@ -32,8 +32,8 @@ fs.readFileSync(MD, 'utf8').split('\n').forEach((l, i) => {
   }
   if (/^[\s|:-]+$/.test(l)) return;  // the --- line
   const cells = l.trim().replace(/\|$/, '').split('|').slice(1).map(c => c.trim());
-  if (cells.length !== 3)
-    return say('error', n, `Row has ${cells.length} cells, needs 3 (Arrangement | Sign | Notes). Leave a cell empty, never delete its "|"; names must not contain "|".`);
+  if (cells.length !== 3 && cells.length !== 4)
+    return say('error', n, `Row has ${cells.length} cells, needs 3 or 4 (Arrangement | Sign | Notes | optional Short title). Leave a cell empty, never delete its "|"; names must not contain "|".`);
   const [name, sign, notes] = cells;
   if (name.toLowerCase() === 'arrangement') return;  // header row
   if (!name) return say('error', n, 'Arrangement is empty: the page ignores this row.');
@@ -41,6 +41,8 @@ fs.readFileSync(MD, 'utf8').split('\n').forEach((l, i) => {
     say('error', n, `Sign "${sign}" is not a file in ${SIGNS}/ (upper/lower case must match).`);
   if (notes && !/^https:\/\//i.test(notes))
     say('error', n, `Notes "${notes}" does not start with https://: the page shows no Notes button.`);
+  else if (/\s/.test(notes))  // a deleted "|" leaves 3 cells, which is valid: catch it here
+    say('error', n, `Notes "${notes}" contains a space: not a link. Is the "|" before the Short title missing?`);
   const key = name.toLowerCase();
   if (seen.has(key)) say('warning', n, `"${name}" is also on line ${seen.get(key)}: the page uses only this last row.`);
   seen.set(key, n);
