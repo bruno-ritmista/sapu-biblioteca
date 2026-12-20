@@ -211,7 +211,12 @@ same real data was used, but only the library page was served), and the sharing 
 - **New error in `check-arrangements.js`: a Notes cell containing a space.** With 3 cells now valid, deleting
   the `|` between Notes and Short title would otherwise go unnoticed and break the link.
 
-### For the #18 plan
+### Merged with #18 (search suggestions) and the browser tests
 
-This one was implemented first. #18 has to keep matching both the shown and the full title (see `render()`
-in `site/index.html`) when it adds section names.
+#18 (#24) and the Playwright tests (#21) reached `main` first, so this branch adapted (decision 6): a row
+is found by its section name (as in #18), its shown title or its full title. The filter dropdown is gone.
+
+Browser tests (`npm run test:e2e`): test 19 now checks the icons and their screen-reader words instead of
+the subtitle line, and test 22 too. New test 25 covers the shortened titles, the Short title column (3 and 4
+cells mixed) and search by full title; it fails when the page shows the full titles again.
+**19 of 25 pass.** The other 6 already fail on `main` (they still expect the old filter): issue #26.
