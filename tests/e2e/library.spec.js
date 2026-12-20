@@ -246,18 +246,16 @@ test.describe('found in the repo', () => {
     await expect(missing.locator('img')).toHaveCount(0);
   });
 
-  test('21. search suggests only sections with playlists, none if only one', async ({ page, browser }) => {
+  test('21a. search suggests only sections with playlists, none if only one', async ({ page }) => {
     await openLibrary(page, { playlists: playlists.filter(p => p.kind !== 'other') });
     await expect(cards(page)).toHaveCount(playlists.length - 1);
     expect(await suggestions(page)).toEqual(['Setlists', 'Arrangements']);
-
-    const p2 = await (await browser.newContext()).newPage();
-    await openLibrary(p2, { playlists: playlists.filter(p => p.kind === 'arrangement') });
-    await expect(p2.locator('details.card')).toHaveCount(8);
-    expect(await suggestions(p2)).toEqual([]);
+    await openLibrary(page, { playlists: playlists.filter(p => p.kind === 'arrangement') });  // later routes win
+    await expect(cards(page)).toHaveCount(8);
+    expect(await suggestions(page)).toEqual([]);
   });
 
-  test('21. picking a suggestion is the same as typing it', async ({ page }) => {
+  test('21b. picking a suggestion is the same as typing it', async ({ page }) => {
     await openLibrary(page);
     await expect(cards(page)).toHaveCount(playlists.length);
     expect(await suggestions(page)).toEqual(['Setlists', 'Arrangements', 'Andere']);
