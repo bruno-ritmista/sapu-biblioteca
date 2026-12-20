@@ -3,6 +3,8 @@
 Issues: #18 "Search bar could be smaller" and #19 "Smaller filter button" (absorbed by #18).
 Parent: #16 "Reduce screen area needed for library".
 
+**Status (2026-12-20): implemented, manual check of the native suggestion list still open.** See [Implementation progress](#implementation-progress).
+
 This plan records **what** to build and **why**, as agreed with the owner during triage.
 It deliberately leaves the **how** (code structure, functions, exact CSS) to the implementer.
 
@@ -148,3 +150,44 @@ These are general platform facts, **not yet checked on a real phone**. Please ch
 - "arr" shows all arrangements plus any titles containing "arr".
 - Clearing the box shows everything.
 - With real data, check that searching "Andere" doesn't produce surprising results.
+
+## Implementation progress
+
+Done in `site/index.html` and `docs/usage.md`:
+
+- [x] Filter dropdown removed, search box alone on one 44px row (decision 1)
+- [x] Suggestions from the section headings, only for sections with entries, none if only one section has entries (decision 2)
+- [x] Match on title (anywhere) or section name (start) (decision 3)
+- [x] Filtering from 3 characters; cards are rebuilt only when the applied query changes (decision 4)
+- [x] `<datalist>`, native clear button, placeholder `Suchen … (z. B. Setlists)` (decisions 5 to 7)
+- [x] `docs/usage.md` (new section "Search") and the comments in `site/index.html`
+
+### Deviations and additions
+
+- **Maximum width 400px instead of 300px.** At 300px the box would not fill the row on a phone (358px available at
+  390px), but decision 1 wants a full-width search. 400px fills the row on phones and still limits it on desktop, without a
+  separate phone rule.
+- **`autocomplete="off"`** on the search box, so browsers don't mix in earlier searches (decision 2: no search history).
+
+### Checked
+
+In desktop Chrome, with the 23 real playlists unless noted:
+
+| Check | Result |
+|---|---|
+| Phone widths 320, 360, 390, 430px | one 44px row; first card at y=240 instead of 293 (53px saved) |
+| Desktop, 1280px | same layout, box 400px wide |
+| Suggestions offered | Setlists, Arrangements, Andere; made-up data: empty section left out, single section gives none |
+| "Setlists" / "arr" / "Andere" in the box | 2 setlists / 17 arrangements / 4 others, nothing else |
+| "arr" with a setlist titled "Carro …" (made-up data) | arrangements plus that setlist |
+| Typing 1 and 2 characters | cards are not rebuilt, an open card stays open with its player |
+| 3rd character, then back to 2 | filters, then everything is back |
+| Clearing the box, no match, data missing | everything is back, "Nichts gefunden.", error message |
+| "Andere" with real data | no title contains it, so no surprises |
+| One card per playlist (the check in `pages.yml`), `scripts/*.test.mjs` | 23 of 23, pass |
+
+### Still to check by hand
+
+- [ ] **Picking a suggestion from the browser's own list.** The automated browser could not operate the native list. Only its
+  contents, and the result of having the section name in the box, were checked.
+- [ ] iPhone (Safari), and Android if possible: how the suggestions appear, and the native clear (×). See "Known limits".
