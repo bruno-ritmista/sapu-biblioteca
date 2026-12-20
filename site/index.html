@@ -164,7 +164,8 @@ function card(p) {
 
 const sectionName = s => s.firstElementChild.textContent;
 // under 3 characters counts as empty: one or two letters match nearly everything
-const typedQuery = () => { const q = $('q').value.trim().toLowerCase(); return q.length < 3 ? '' : q; };
+// except two digits: a short year ("25" finds "... 2025 ...")
+const typedQuery = () => { const q = $('q').value.trim().toLowerCase(); return q.length > 2 || /^\d\d$/.test(q) ? q : ''; };
 let shownQuery;  // the query the cards on the page were built for
 
 // shows a card if its title contains the query or its section's name starts with it ("arr": all arrangements)

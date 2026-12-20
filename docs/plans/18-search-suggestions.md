@@ -81,6 +81,7 @@ don't rebuild the card list. That matters because rebuilding closes open cards a
 character. Going back from 3 characters to 2 must still bring back the full list once.
 
 Trade-off accepted: a title can no longer be found by a 1–2 character term alone.
+Exception (#23): exactly two digits filter, so a short year like "25" finds titles with "2025".
 
 ### 5. First increment uses the browser's built-in suggestion list (`<datalist>`)
 
