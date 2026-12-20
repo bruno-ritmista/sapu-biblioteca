@@ -28,12 +28,21 @@ Example: `#show #setlist` goes to Setlists.
 
 Each playlist is one row in a list (called "card" in the rest of this page and in the code).
 
-- **Title**: the playlist title, shortened automatically so more rows fit on a phone. Years get 2 digits (`2026` becomes `26`), and "Break" is dropped right after "School Year - ": `Grande Rio 2026 - Break Mangue` shows as `Grande Rio 26 - Mangue`. For arrangements you can write your own short title instead (see "Hand signs and notes"). The search box finds both the shown and the full title, and sorting uses the full title.
+- **Title**: the playlist title, shortened automatically so more rows fit on a phone. Years get 2 digits (`2026` becomes `26`), and "Break" is dropped right after "School Year - ": `Grande Rio 2026 - Break Mangue` shows as `Grande Rio 26 - Mangue`. For arrangements you can write your own short title instead (see "Hand signs and notes"). The search box finds both the shown and the full title (see "Search"), and sorting uses the full title.
 - **Icons** at the right show what the row holds: **videos**, **hand sign**, **notes**. Only what exists gets an icon. They are not buttons: tapping anywhere on the row opens it.
 - Clicking any card expands it and shows the playlist in a YouTube player inside the page (next/previous and the video list are in the player itself). Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
 - **Arrangements** cards also show, below the player, a **Notes** button (the music sheets, PDF or Google Sheets) and the conductor's **hand sign** (image). Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
 
 Only **public and unlisted** playlists are listed. Private playlists never appear. Thumbnails and dates are not shown.
+
+## Search
+
+The search box starts filtering at the 3rd character; with fewer, the page shows everything. Upper/lower case does not matter. It shows a playlist if the text
+
+- appears anywhere in its **title** (as shown, or the full playlist title), or
+- is the start of its **section's name**: `arr` shows all Arrangements, plus any other playlist with "arr" in its title.
+
+The box suggests the names of the sections that have playlists (Setlists, Arrangements, Andere). Picking one is the same as typing it. How the suggestions look depends on the browser, and some show them only after typing starts. Clear the box to see everything again.
 
 ## Settings: where each one lives
 
@@ -85,6 +94,10 @@ Every run does these checks, in this order:
 | **Check page renders**: the page, opened in a hidden browser, shows one card per playlist | fails | fails, nothing is published |
 
 On `main` a failed table or notes check shows as a warning on the run page: a bad row only loses its sign or notes, so the page still goes online. Fix it, then push again.
+
+## Testing the page in a browser
+
+Browser tests in `tests/e2e/` open the page in a hidden Chromium and click through it with made-up playlists. Run them with `npm run test:e2e` before you push a change to `site/`. Setup, commands and troubleshooting: `docs/testing.md`.
 
 ## Hand signs and notes
 

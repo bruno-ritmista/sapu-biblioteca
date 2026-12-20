@@ -48,11 +48,9 @@ nav a[aria-current]{background:var(--color-accent);color:#fff}
 footer{border-top:1px solid var(--color-divider)}
 footer .bar{min-height:76px;padding:18px clamp(16px,4vw,32px) 32px;font-size:11.5px;color:var(--color-neutral-700)}
 .wrap{max-width:1060px;margin:0 auto;padding:24px clamp(16px,4vw,32px) 72px}
-.tools{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:18px}
-.tools .input{margin:0;max-width:300px}
 /* rows reach a little outside the page column, so their titles line up with the headings */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:0 14px;align-items:start;margin:0 calc(-1*var(--space-2))}
-.input{width:100%;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:var(--space-6)}
+.input{display:block;width:100%;max-width:400px;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:18px}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
 /* cards are list rows: native <details> accordion, chevron instead of the default marker */
@@ -78,7 +76,6 @@ details[open] summary::after{transform:translateY(25%) rotate(225deg)}
 .card-body svg{width:20px;height:20px;flex:none}
 .btn{min-height:36px;padding:4px 16px;font:600 14px var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;cursor:pointer}
 .btn:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
-#filter{width:auto;padding-right:10px} /* narrow: just fits the longest option */
 .msg{text-align:center;padding:var(--space-6);color:color-mix(in srgb,var(--color-text) 55%,transparent)}
 [hidden]{display:none}
 </style>
@@ -94,17 +91,11 @@ details[open] summary::after{transform:translateY(25%) rotate(225deg)}
   <nav><a href="https://app.sapucaiu.de/">Alle Veranstaltungen</a><a href="./" aria-current="page">Bibliothek</a></nav>
 </div></header>
 <div class="wrap">
-  <div class="tools">
-  <select class="input" id="filter" aria-label="Bereich">
-    <option value="all">Alle</option>
-    <option value="setlist">Setlists</option>
-    <option value="arrangement">Arrangements</option>
-    <option value="other">Andere</option>
-  </select>
-  <input class="input" id="q" type="search" placeholder="Suchen …" aria-label="Suchen">
-  </div>
+  <!-- autocomplete off: suggest only the section names, never earlier searches -->
+  <input class="input" id="q" type="search" list="sections" autocomplete="off" placeholder="Suchen … (z. B. Setlists)" aria-label="Suchen">
+  <datalist id="sections"></datalist>
   <div class="msg" id="msg" hidden></div>
-  <!-- one name per section: the data's `kind` is the section id and the option value -->
+  <!-- one name per section: the data's `kind` is the section id; the heading is also what the search box suggests and matches -->
   <section id="setlist" hidden><h2>Setlists</h2><div class="grid"></div></section>
   <section id="arrangement" hidden><h2>Arrangements</h2><div class="grid"></div></section>
   <section id="other" hidden><h2>Andere</h2><div class="grid"></div></section>
@@ -187,18 +178,26 @@ function card(p) {
   return d;
 }
 
+const sectionName = s => s.firstElementChild.textContent;
+// under 3 characters counts as empty: one or two letters match nearly everything
+const typedQuery = () => { const q = $('q').value.trim().toLowerCase(); return q.length < 3 ? '' : q; };
+let shownQuery;  // the query the cards on the page were built for
+
+// shows a card if its title contains the query or its section's name starts with it ("arr": all arrangements)
 function render() {
-  const query = $('q').value.toLowerCase().trim();
-  const filter = $('filter').value;
-  // full title too: "2026" and "Break" must find rows that show "26" or no "Break"
-  const hit = all.filter(p => [shown(p), p.title].some(t => t.toLowerCase().includes(query)) && (filter === 'all' || p.kind === filter));
+  const query = shownQuery = typedQuery();
+  let hits = 0;
   for (const s of document.querySelectorAll('section')) {
-    const list = hit.filter(p => p.kind === s.id);
+    const wholeSection = sectionName(s).toLowerCase().startsWith(query);
+    // full title too: "2026" and "Break" must find rows that show "26" or no "Break"
+    const list = all.filter(p => p.kind === s.id
+      && (wholeSection || [shown(p), p.title].some(t => t.toLowerCase().includes(query))));
+    hits += list.length;
     s.hidden = !list.length;
     s.lastElementChild.replaceChildren(...list.map(card));
   }
-  $('msg').hidden = hit.length > 0 || !(all.length || failed);
-  if (!hit.length) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
+  $('msg').hidden = hits > 0 || !(all.length || failed);
+  if (!hits) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
 }
 
 // arrangements.md: Markdown table "| Arrangement | Sign | Notes | Short title |"
@@ -225,13 +224,14 @@ fetch('data/playlists.json')
       : a.kind === 'setlist' ? b.published.localeCompare(a.published)  // setlists: newest first
       : a.title.localeCompare(b.title, 'de'));                          // arrangements, andere: A-Z
     all = d;
-    // drop filter options for empty sections (removed, not hidden: iOS Safari ignores hidden options)
-    for (const o of [...$('filter').options]) if (o.value !== 'all' && !d.some(p => p.kind === o.value)) o.remove();
+    // suggest only sections that have entries; a single one needs no suggestion
+    const used = [...document.querySelectorAll('section')].filter(s => d.some(p => p.kind === s.id));
+    if (used.length > 1) $('sections').append(...used.map(s => new Option('', sectionName(s))));
     render();
   })
   .catch(() => { failed = true; render(); });
-$('q').addEventListener('input', render);
-$('filter').addEventListener('change', render);
+// rebuilding closes open cards and stops a playing video: only when the query really changed
+$('q').addEventListener('input', () => { if (typedQuery() !== shownQuery) render(); });
 </script>
 </body>
 </html>
