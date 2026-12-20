@@ -94,11 +94,14 @@ test.describe('A. search', () => {
 });
 
 test.describe('B. cards and C. player', () => {
-  test.beforeEach(({ page }) => openLibrary(page));
+  let yt;  // YouTube requests, recorded from before the page loads
+  test.beforeEach(({ page }) => {
+    yt = [];
+    page.on('request', r => r.url().includes('youtube') && yt.push(r.url()));
+    return openLibrary(page);
+  });
 
   test('9 + 12 + 13. open shows the player, close removes it, reopen starts fresh', async ({ page }) => {
-    const loads = [];
-    page.on('request', r => r.url().includes('youtube-nocookie.com') && loads.push(r.url()));
     const c = card(page, 'arrangement', 'Desenho Mangue');
     await expect(players(page)).toHaveCount(0);
     await toggle(c);
@@ -111,10 +114,10 @@ test.describe('B. cards and C. player', () => {
     await toggle(c);
     await expect(c).not.toHaveAttribute('open');
     await expect(players(page)).toHaveCount(0);  // removing the iframe is what stops the sound
-    await expect.poll(() => loads.length).toBe(1);
+    await expect.poll(() => yt.length).toBe(1);
     await toggle(c);
     await expect(players(page)).toHaveCount(1);
-    await expect.poll(() => loads.length).toBe(2);  // player loaded again: the video starts over
+    await expect.poll(() => yt.length).toBe(2);  // player loaded again: the video starts over
   });
 
   test('10. opening a card closes the others; rapid toggling stays consistent', async ({ page }) => {
@@ -147,8 +150,6 @@ test.describe('B. cards and C. player', () => {
   });
 
   test('14. YouTube is contacted only after a card is opened', async ({ page }) => {
-    const yt = [];
-    page.on('request', r => r.url().includes('youtube') && yt.push(r.url()));
     await expect(cards(page)).toHaveCount(playlists.length);
     await page.waitForLoadState('networkidle');
     expect(yt).toEqual([]);
