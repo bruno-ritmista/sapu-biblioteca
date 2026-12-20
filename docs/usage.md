@@ -93,6 +93,10 @@ Every run does these checks, in this order:
 
 On `main` a failed table or notes check shows as a warning on the run page: a bad row only loses its sign or notes, so the page still goes online. Fix it, then push again.
 
+## Testing the page in a browser
+
+Browser tests in `tests/e2e/` open the page in a hidden Chromium and click through it with made-up playlists. Run them with `npm run test:e2e` before you push a change to `site/`. Setup, commands and troubleshooting: `docs/testing.md`.
+
 ## Hand signs and notes
 
 Arrangement extras live in the repo, not on YouTube:

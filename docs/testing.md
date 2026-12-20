@@ -1,0 +1,93 @@
+# Browser tests: setup and how to run them
+
+The library page (`site/index.html`) has automated browser tests. They open the page in a hidden Chromium, click through it like a member would, and check what appears. They replace part of the manual check on the PC. They do **not** replace a look on a real phone (`scripts/preview.sh --wifi`).
+
+The tests run on your computer only. The GitHub workflow does not run them (yet).
+
+## What is tested
+
+| Area | Examples |
+|---|---|
+| Search box | short and long terms, mid-word, upper/lower case, umlauts, spaces, `(`, `.*`, `<b>` as plain text, "Nichts gefunden." |
+| Section filter | only sections with playlists are offered, combined with search |
+| Cards | open, close, several in a row (only one stays open), search while a card is open |
+| Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open |
+| Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
+| Hand signs | the image loads only when the card is opened; a missing file shows nothing broken |
+| Order and subtitles | setlists newest first, others A-Z; "1 Video", "2 Videos, Handzeichen, Noten" |
+| Errors | playlist file missing, empty or broken; `arrangements.md` missing |
+| Header | links to the events app, the name chip, a browser that blocks site data |
+
+Not tested: whether the video really plays inside YouTube's player, the events app, other browsers and phones. Those stay manual for now.
+
+## How it works
+
+| Piece | Where | What it does |
+|---|---|---|
+| Playwright | `package.json` (version pinned), installed into `node_modules/` | The test tool. It starts the browser and runs the tests. |
+| Chromium for Playwright | `%LOCALAPPDATA%\ms-playwright\` | A browser build that Playwright controls. Separate from your normal Chrome, which it never touches. |
+| Local web server | started by the tests: `python -m http.server` on port **8766**, serving `site/` | Serves the page while the tests run, stops afterwards. Python's own module: nothing to install. |
+| Settings | `playwright.config.js` | Port, browser, where the tests are. |
+| Tests | `tests/e2e/library.spec.js` | One `test(...)` per check, numbered like the plan in `docs/playwright-tests-increment-1.md`. |
+| Test data | `tests/e2e/fixtures.js` | Made-up playlists and a made-up arrangements table. |
+
+The tests never use the real playlists, and they never contact YouTube, Google or app.sapucaiu.de: the tests answer those requests themselves with a stub page. So they need no `.env`, no `PLAYLISTS_URL` and no internet once installed. `site/data/` is not used.
+
+Port 8766, not 8765: `scripts/preview.sh` uses 8765, so the preview and the tests can run at the same time.
+
+## Install: once, not every time
+
+You need **Node.js 20 or newer** (`node -v`) and **Python** (`python --version`; already used by `scripts/preview.sh`).
+
+| Step | Command (in the repo folder) | How often | Size |
+|---|---|---|---|
+| Playwright | `npm ci` | once per folder: each git worktree has its own `node_modules/`. Again after `package.json` changes. | about 20 MB |
+| Browser | `npx playwright install chromium` | once per computer, per Playwright version. Again only after the Playwright version in `package.json` changes. | about 1 GB |
+
+Running the tests installs nothing and downloads nothing.
+
+## Run
+
+| What | Command |
+|---|---|
+| All tests | `npm run test:e2e` (about 30 seconds) |
+| Some tests, by name | `npx playwright test -g "search"` |
+| Watch it step by step | `npx playwright test --ui` |
+| See the browser window | `npx playwright test --headed` |
+| Check for flaky tests | `npx playwright test --repeat-each=3` |
+| Details of the last run | `npx playwright show-report` |
+
+A passing run ends with `24 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+
+Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
+
+## Changing the tests
+
+- **The page changed on purpose** (new text, new layout): update the test that fails, in the same pull request. Never change a test only to make it pass without understanding why it failed.
+- **New feature**: add a `test(...)` in `library.spec.js`. Use `openLibrary(page)` from `fixtures.js`, which serves the made-up data and stubs outside sites. Find elements by what a member sees (`getByRole`, `getByLabel('Suchen')`, `getByText`), not by CSS classes, so a style change doesn't break the test.
+- **New test data**: add it to `fixtures.js`. Made-up titles and ids only (`PLtest...`): the repo is public.
+- **Check that a new test can fail**: break the page briefly (for example delete a line in `site/index.html`), run the test, see it fail, then undo with `git checkout -- site/index.html`.
+
+## Effect on other projects on this computer
+
+The setup is local to this repo, except for the browser download:
+
+- **Nothing is installed globally.** No `npm install -g`, no change to Node, Python, PATH or your normal Chrome. Other projects keep their own Node packages and their own Python `.venv`.
+- **It is not part of a Python `.venv`.** Playwright here is a Node package in this repo's `node_modules/`. Python is used only for its built-in web server, which needs no packages.
+- **The browser folder `%LOCALAPPDATA%\ms-playwright\` is shared** by every Playwright installation on the computer (Node or Python). Each version gets its own subfolder (for example `chromium-1260`), so a project with another Playwright version downloads its own browser next to this one and keeps using it. Neither overwrites the other.
+- **Automatic cleanup**: Playwright records which project uses which browser version (in `ms-playwright\.links\`). When `npx playwright install` runs and a browser version is no longer used by any project still on disk, it deletes that version. This only removes browsers nobody needs. If another project then needs one again, its own `playwright install` downloads it again.
+- **Full isolation**, if ever needed: set `PLAYWRIGHT_BROWSERS_PATH=0` when installing and running. The browser then goes into this repo's `node_modules/` instead of the shared folder, at the cost of 1 GB per folder.
+
+## Remove it
+
+Delete `node_modules/` in this repo. To free the browser space as well, run `npx playwright uninstall` here first: it removes the browser versions that no other project uses. Avoid `npx playwright uninstall --all`, which removes the browsers of every project.
+
+## When something goes wrong
+
+| Message | Fix |
+|---|---|
+| `Executable doesn't exist at ...ms-playwright...` | Run `npx playwright install chromium`. Happens after a Playwright version change. |
+| `Cannot find module '@playwright/test'` | Run `npm ci` in this folder (needed once per worktree). |
+| `http://127.0.0.1:8766/ is already used` | Another test run or program is on port 8766. Close it, or change the port in `playwright.config.js` (`baseURL`, `command` and `url`). |
+| `Timed out waiting ... from config.webServer` | The web server didn't start. Check `python --version` works in the same terminal. |
+| A test fails only sometimes | Run with `--repeat-each=5` and look at the trace. Wait for what the page shows (`await expect(...)`), never add fixed sleeps. |
