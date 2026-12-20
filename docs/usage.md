@@ -26,12 +26,21 @@ Example: `#show #setlist` goes to Setlists.
 
 ## What the page shows for each playlist
 
-- **Title**: the playlist title. The search box filters on it.
+- **Title**: the playlist title. The search box filters on it, see "Search".
 - **Video count**: updates when you add or remove videos and run the workflow. On **Arrangements** cards the same line also lists what the card holds, e.g. `2 videos, hand sign, notes`.
 - Clicking any card expands it and shows the playlist in a YouTube player inside the page (next/previous and the video list are in the player itself). Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
 - **Arrangements** cards also show, below the player, a **Notes** button (the music sheets, PDF or Google Sheets) and the conductor's **hand sign** (image). Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
 
 Only **public and unlisted** playlists are listed. Private playlists never appear. Thumbnails and dates are not shown.
+
+## Search
+
+The search box starts filtering at the 3rd character; with fewer, the page shows everything. Upper/lower case does not matter. It shows a playlist if the text
+
+- appears anywhere in its **title**, or
+- is the start of its **section's name**: `arr` shows all Arrangements, plus any other playlist with "arr" in its title.
+
+The box suggests the names of the sections that have playlists (Setlists, Arrangements, Andere). Picking one is the same as typing it. How the suggestions look depends on the browser, and some show them only after typing starts. Clear the box to see everything again.
 
 ## Settings: where each one lives
 
