@@ -1,10 +1,14 @@
 <!-- Optional context: Follows #… / Related: #… / Found in the review of #… -->
 
-Observed behavior:
-<!-- What happens now. Steps, screen size or device if it matters. -->
+Current situation:
+<!-- What is there now. For a bug: what happens, steps, screen size or device if it matters. -->
 
-Desired behavior:
-<!-- What should happen instead. -->
+Desired outcome:
+<!-- What should be there instead. -->
+
+Acceptance criteria:
+<!-- Optional. Things the implementing session can check off. Delete if none. -->
+- [ ]
 
 Potential solutions:
 <!-- Optional. Delete if none. -->
