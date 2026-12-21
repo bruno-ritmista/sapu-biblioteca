@@ -268,6 +268,14 @@ test.describe('found in the repo', () => {
     await expect(titles(page)).toHaveCount(8);
   });
 
+  test('#23. two digits search a short year, two letters still show all', async ({ page }) => {
+    await openLibrary(page, { playlists: [...playlists, { id: 'PLtestY1', title: 'Break Karneval 2025', count: 1, kind: 'arrangement', published: '2025-01-01T10:00:00Z' }] });
+    await search(page).fill('25');
+    await expect(titles(page)).toHaveText(['Break Karneval 2025']);
+    await search(page).fill('ka');
+    await expect(cards(page)).toHaveCount(playlists.length + 1);
+  });
+
   for (const [name, response] of [
     ['404', { status: 404, body: '' }],
     ['empty list', { status: 200, contentType: 'application/json', body: '[]' }],
