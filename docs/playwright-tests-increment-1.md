@@ -55,6 +55,8 @@ Assert the German texts as written in `site/index.html` (`Nichts gefunden.`, `Di
 
 ### Requested
 
+> Since #24 the section filter is gone and the search starts at the 3rd character: #30 changed tests 1, 2, 3, 6, 8 and split 21 into 21a/21b to match. `docs/testing.md` lists what is tested now.
+
 **A. Search (the search box)**
 
 1. Empty box shows every playlist; typing one character already filters.
