@@ -58,7 +58,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `25 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `27 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 
