@@ -8,8 +8,8 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 
 | Area | Examples |
 |---|---|
-| Search box | short and long terms, mid-word, upper/lower case, umlauts, spaces, `(`, `.*`, `<b>` as plain text, "Nichts gefunden." |
-| Section filter | only sections with playlists are offered, combined with search |
+| Search box | nothing filters below 3 characters, short and long terms, mid-word, upper/lower case, umlauts, spaces, `(`, `.*`, `<b>` as plain text, "Nichts gefunden." |
+| Section search | the start of a section name (`arr`) shows the whole section plus title matches; the box suggests only sections with playlists, none if there is only one; picking a suggestion is the same as typing it |
 | Cards | open, close, several in a row (only one stays open), search while a card is open |
 | Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open |
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
