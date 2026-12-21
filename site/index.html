@@ -17,7 +17,7 @@
 
 :root{
 --color-bg:#f9f3e7;--color-surface:#f0e6d3;--color-text:#1e2418;
---color-accent:#ed7f07;--color-accent-100:#fff1e0;--color-accent-300:#ffc084;--color-accent-600:#c66505;--color-accent-700:#9c4d04;
+--color-accent:#ed7f07;--color-accent-100:#fff1e0;--color-accent-600:#c66505;--color-accent-700:#9c4d04;
 --color-neutral-700:#645c50;--color-neutral-800:#474238;
 --color-divider:color-mix(in srgb,#1e2418 16%,transparent);
 --font-heading:"Caprasimo",system-ui,sans-serif;--font-body:"Figtree",system-ui,sans-serif;
@@ -48,22 +48,28 @@ nav a[aria-current]{background:var(--color-accent);color:#fff}
 footer{border-top:1px solid var(--color-divider)}
 footer .bar{min-height:76px;padding:18px clamp(16px,4vw,32px) 32px;font-size:11.5px;color:var(--color-neutral-700)}
 .wrap{max-width:1060px;margin:0 auto;padding:24px clamp(16px,4vw,32px) 72px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
+/* rows reach a little outside the page column, so their titles line up with the headings */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:0 14px;align-items:start;margin:0 calc(-1*var(--space-2))}
 .input{display:block;width:100%;max-width:400px;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:18px}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
-.card{display:flex;flex-direction:column;gap:2px;padding:var(--space-3) var(--space-4);border:1px solid transparent;border-radius:28px;background:var(--color-surface);color:inherit}
-.card:not([open]):hover{border-color:var(--color-accent-300)}
-.card-title{font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
-.card-meta{font-size:12px;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
-/* all cards: native <details> accordion, chevron instead of the default marker */
-/* padding sits on summary, not details, so the whole closed card is tappable */
-details.card{display:block;padding:0}
-summary{display:flex;flex-direction:column;gap:2px;position:relative;padding:var(--space-3) calc(var(--space-4) + 28px) var(--space-3) var(--space-4);cursor:pointer;list-style:none}
+/* cards are list rows: native <details> accordion, chevron instead of the default marker */
+/* each row draws its own divider: rows side by side can have different heights */
+.card{border-bottom:1px solid var(--color-divider)}
+.card[open]{border-color:transparent;border-radius:var(--radius-md);background:var(--color-surface)}
+/* only with a mouse: on a phone the tint would stay on the row tapped last */
+@media(hover:hover){.card:not([open]):hover{background:var(--color-accent-100)}}
+.card-title{flex:1;min-width:0;font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+/* padding sits on summary, not details, so the whole closed row is tappable */
+summary{display:flex;align-items:center;gap:var(--space-2);min-height:44px;padding:8px var(--space-2);cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";position:absolute;right:calc(var(--space-4) + 6px);top:50%;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-75%) rotate(45deg);transition:transform .2s}
-details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
-.card-body{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:0 var(--space-4) var(--space-3)}
+summary::after{content:"";flex:none;width:9px;height:9px;margin:0 3px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-25%) rotate(45deg);transition:transform .2s}
+details[open] summary::after{transform:translateY(25%) rotate(225deg)}
+/* what the row holds; never shrinks, a long title wraps instead */
+.has{flex:none;display:flex;gap:5px;color:var(--color-neutral-700)}
+.has svg{width:16px;height:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* screen readers only */
+.card-body{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:0 var(--space-2) var(--space-3)}
 .card-body iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
 .card-body img{width:100%;max-height:280px;object-fit:contain;background:var(--color-bg);border-radius:var(--radius-md)}
 .card-body .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:44px}
@@ -104,14 +110,22 @@ let me; try { me = localStorage.getItem('sapucaiu:memberName'); } catch {}
 if (me) { $('me').firstChild.textContent = me; $('me').hidden = false; }
 let all = [], failed = false;
 // German only, like the events app
-const T = {video: 'Video', videos: 'Videos', notes: 'Noten', sign: 'Handzeichen', hasSign: 'Handzeichen', hasNotes: 'Noten',
+const T = {videos: 'Videos', notes: 'Noten', sign: 'Handzeichen',
            none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'};
 const tr = k => T[k];
 
-// Extras for arrangement cards from arrangements.md, keyed by lowercased trimmed playlist title: {sign, notes}
+// Extras for arrangement cards from arrangements.md, keyed by lowercased trimmed playlist title: {sign, notes, short}
 let extras = {};
+const extra = p => p.kind === 'arrangement' && extras[p.title.trim().toLowerCase()] || {};
+// Title as shown: the short title from arrangements.md, else the playlist title with 2-digit years and
+// without "Break" right after "School Year - ". Sorting, player and image texts keep the full title.
+const shown = p => extra(p).short
+  || p.title.replace(/(\b(?:19|20)\d\d - )Break /g, '$1').replace(/\b(?:19|20)(\d\d)\b/g, '$1');
+const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 const ICON = {
-  notes: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
+  videos: svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 8.5v7l6-3.5z"/>'),
+  sign: svg('<path d="M18 11V6a2 2 0 0 0-4 0v4V4a2 2 0 0 0-4 0v6V6a2 2 0 0 0-4 0v8l-1.8-1.8a2 2 0 0 0-2.8 2.8L5 19c1.7 2 3.6 3 6 3h3a8 8 0 0 0 8-8V9a2 2 0 0 0-4 0v2"/>'),
+  notes: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')
 };
 
 function link(cls, href) {
@@ -124,12 +138,14 @@ function link(cls, href) {
 }
 
 function card(p) {
-  const h = document.createElement('div'); h.className = 'card-title'; h.textContent = p.title;
-  const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + tr(p.count == 1 ? 'video' : 'videos');
+  const h = document.createElement('div'); h.className = 'card-title'; h.textContent = shown(p);
   // every card expands to an embedded playlist player; arrangements also show the notes and the hand sign
-  const x = p.kind === 'arrangement' && extras[p.title.trim().toLowerCase()] || {};
+  const x = extra(p);
   const hasNotes = /^https:\/\//i.test(x.notes);  // PDF or Google Sheets; https only, never javascript: links
-  m.textContent = [m.textContent, x.sign && tr('hasSign'), hasNotes && tr('hasNotes')].filter(Boolean).join(', ');
+  // icons only show what the row holds (the whole row is the button); screen readers get the words
+  const has = [p.id && 'videos', x.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
+  const m = document.createElement('span'); m.className = 'has';
+  m.innerHTML = '<span class="sr">' + has.map(tr).join(', ') + '</span>' + has.map(k => ICON[k]).join('');
   const d = document.createElement('details'); d.className = 'card';
   const s = document.createElement('summary'); s.append(h, m);
   const b = document.createElement('div'); b.className = 'card-body';
@@ -174,7 +190,9 @@ function render() {
   let hits = 0;
   for (const s of document.querySelectorAll('section')) {
     const wholeSection = sectionName(s).toLowerCase().startsWith(query);
-    const list = all.filter(p => p.kind === s.id && (wholeSection || p.title.toLowerCase().includes(query)));
+    // full title too: "2026" and "Break" must find rows that show "26" or no "Break"
+    const list = all.filter(p => p.kind === s.id
+      && (wholeSection || [shown(p), p.title].some(t => t.toLowerCase().includes(query))));
     hits += list.length;
     s.hidden = !list.length;
     s.lastElementChild.replaceChildren(...list.map(card));
@@ -183,7 +201,8 @@ function render() {
   if (!hits) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
 }
 
-// arrangements.md: Markdown table "| Arrangement | Sign | Notes |". Lines not starting with "|", the --- line
+// arrangements.md: Markdown table "| Arrangement | Sign | Notes | Short title |"
+// (Short title optional: rows may have 3 cells). Lines not starting with "|", the --- line
 // and the header row are ignored (by content, not position: a deleted header loses no rows).
 // Missing or broken file: no extras, the page works as before.
 // Same parsing in scripts/check-arrangements.js and scripts/check-notes.mjs: keep all three in step.
@@ -191,9 +210,9 @@ const extrasLoaded = fetch('arrangements.md')
   .then(r => r.ok ? r.text() : '')
   .then(t => {
     for (const row of t.split('\n').filter(l => l.trim().startsWith('|') && !/^[\s|:-]+$/.test(l))) {
-      const [name, sign, notes] = row.split('|').slice(1).map(c => c.trim());
+      const [name, sign, notes, short] = row.split('|').slice(1).map(c => c.trim());
       if (name && name.toLowerCase() !== 'arrangement')
-        extras[name.toLowerCase()] = {sign: sign && 'assets/signs/' + encodeURIComponent(sign), notes};
+        extras[name.toLowerCase()] = {sign: sign && 'assets/signs/' + encodeURIComponent(sign), notes, short};
     }
   })
   .catch(() => {});

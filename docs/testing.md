@@ -14,7 +14,8 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 | Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open |
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
 | Hand signs | the image loads only when the card is opened; a missing file shows nothing broken |
-| Order and subtitles | setlists newest first, others A-Z; "1 Video", "2 Videos, Handzeichen, Noten" |
+| Order and row icons | setlists newest first, others A-Z; icons and screen-reader words "Videos, Handzeichen, Noten" |
+| Titles | 2-digit years, "Break" dropped after "School Year - ", the Short title column, search and player keep the full title |
 | Errors | playlist file missing, empty or broken; `arrangements.md` missing |
 | Header | links to the events app, the name chip, a browser that blocks site data |
 
@@ -57,7 +58,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `25 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `27 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 
