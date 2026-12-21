@@ -8,8 +8,8 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 
 | Area | Examples |
 |---|---|
-| Search box | short and long terms, mid-word, upper/lower case, umlauts, spaces, `(`, `.*`, `<b>` as plain text, "Nichts gefunden." |
-| Section filter | only sections with playlists are offered, combined with search |
+| Search box | nothing filters below 3 characters, short and long terms, mid-word, upper/lower case, umlauts, spaces, `(`, `.*`, `<b>` as plain text, "Nichts gefunden." |
+| Section search | the start of a section name (`arr`) shows the whole section plus title matches; the box suggests only sections with playlists, none if there is only one; picking a suggestion is the same as typing it |
 | Cards | open, close, several in a row (only one stays open), search while a card is open |
 | Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open |
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
@@ -57,7 +57,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `24 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `25 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 
