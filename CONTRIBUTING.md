@@ -32,3 +32,15 @@ Work almost always starts from an issue. Issue bodies follow `.github/ISSUE_TEMP
 ## Merge and deploy
 
 The owner merges and deploys, never the AI. The AI may say which deploy steps will be needed after the merge, by pointing to "How to update the page" in `docs/usage.md` instead of repeating the steps.
+
+## After the merge
+
+Once the pull request is merged (`gh pr view <number> --json state` shows `MERGED`), the AI deletes its local work tree and branch:
+
+```sh
+git worktree remove <work tree folder>
+git branch -D <branch>
+git fetch --prune
+```
+
+`-D`, not `-d`: after a squash merge, git does not see the branch as merged. Only delete after `MERGED` is confirmed. GitHub deletes the remote branch on merge.
