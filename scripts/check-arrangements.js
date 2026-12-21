@@ -16,7 +16,7 @@ const signs = fs.readdirSync(SIGNS);  // exact names: upper/lower case counts, a
 let titles = null;
 try {
   titles = new Set(JSON.parse(fs.readFileSync('site/data/playlists.json', 'utf8'))
-    .filter(p => p.kind === 'arrangement').map(p => p.title.trim().toLowerCase()));
+    .filter(p => ['break', 'desenho', 'show'].includes(p.kind)).map(p => p.title.trim().toLowerCase()));
 } catch {
   console.log('::notice::No site/data/playlists.json: names not checked against the YouTube playlists');
 }
