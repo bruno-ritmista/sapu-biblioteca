@@ -209,7 +209,7 @@ test.describe('found in the repo', () => {
       ['Setlist Sommerfest', 'Setlist Karneval', 'Setlist Probe Herbst', 'Break Oxum']);
     await expect(page.locator('#break .card-title')).toHaveText([
       'Ärger Über Öl', 'Break (a+b) .* [x]', 'Break Oxum', 'Break Skript', 'Break Unsicher', LONG_TITLE]);
-    await expect(page.locator('section:visible h2')).toHaveText(['Setlists', 'Break', 'Desenho', 'Show', 'Andere']);
+    await expect(page.locator('section:visible h2')).toHaveText(['Setlists', 'Breaks', 'Desenhos', 'Shows+Solos', 'Andere']);
   });
 
   test('19. icons: what the row holds, extras only on arrangements, words for screen readers', async ({ page }) => {
@@ -254,7 +254,7 @@ test.describe('found in the repo', () => {
   test('21a. search suggests only sections with playlists, none if only one', async ({ page }) => {
     await openLibrary(page, { playlists: playlists.filter(p => p.kind !== 'other') });
     await expect(cards(page)).toHaveCount(playlists.length - 1);
-    expect(await suggestions(page)).toEqual(['Setlists', 'Break', 'Desenho', 'Show']);
+    expect(await suggestions(page)).toEqual(['Setlists', 'Breaks', 'Desenhos', 'Shows+Solos']);
     await openLibrary(page, { playlists: playlists.filter(p => p.kind === 'break') });  // later routes win
     await expect(cards(page)).toHaveCount(6);
     expect(await suggestions(page)).toEqual([]);
@@ -263,13 +263,13 @@ test.describe('found in the repo', () => {
   test('21b. picking a suggestion is the same as typing it', async ({ page }) => {
     await openLibrary(page);
     await expect(cards(page)).toHaveCount(playlists.length);
-    expect(await suggestions(page)).toEqual(['Setlists', 'Break', 'Desenho', 'Show', 'Andere']);
+    expect(await suggestions(page)).toEqual(['Setlists', 'Breaks', 'Desenhos', 'Shows+Solos', 'Andere']);
     // the browser's suggestion popup can't be clicked: set the value the way picking does, with an input event
     await search(page).evaluate(i => {
-      i.value = i.list.options[2].value;  // "Desenho": "Break" would also find titles containing it
+      i.value = i.list.options[2].value;  // "Desenhos": "Break" would also find titles containing it
       i.dispatchEvent(new InputEvent('input', { inputType: 'insertReplacementText', bubbles: true }));
     });
-    await expect(page.locator('section:visible h2')).toHaveText(['Desenho']);
+    await expect(page.locator('section:visible h2')).toHaveText(['Desenhos']);
     await expect(titles(page)).toHaveCount(1);
   });
 

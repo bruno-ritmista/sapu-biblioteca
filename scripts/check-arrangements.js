@@ -47,6 +47,6 @@ fs.readFileSync(MD, 'utf8').split('\n').forEach((l, i) => {
   if (seen.has(key)) say('warning', n, `"${name}" is also on line ${seen.get(key)}: the page uses only this last row.`);
   seen.set(key, n);
   if (titles && !titles.has(key))
-    say('warning', n, `No arrangement playlist named "${name}": the page ignores this row. Check the spelling and the playlist's #break, #desenho or #show tag.`);
+    say('warning', n, `No arrangement playlist named "${name}": the page ignores this row. Check the spelling and the playlist's #break, #desenho, #show or #solo tag.`);
 });
 process.exit(errors ? 1 : 0);

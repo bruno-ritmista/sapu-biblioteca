@@ -97,9 +97,9 @@ details[open] summary::after{transform:translateY(25%) rotate(225deg)}
   <div class="msg" id="msg" hidden></div>
   <!-- one name per section: the data's `kind` is the section id; the heading is also what the search box suggests and matches -->
   <section id="setlist" hidden><h2>Setlists</h2><div class="grid"></div></section>
-  <section id="break" hidden><h2>Break</h2><div class="grid"></div></section>
-  <section id="desenho" hidden><h2>Desenho</h2><div class="grid"></div></section>
-  <section id="show" hidden><h2>Show</h2><div class="grid"></div></section>
+  <section id="break" hidden><h2>Breaks</h2><div class="grid"></div></section>
+  <section id="desenho" hidden><h2>Desenhos</h2><div class="grid"></div></section>
+  <section id="show" hidden><h2>Shows+Solos</h2><div class="grid"></div></section>
   <section id="other" hidden><h2>Andere</h2><div class="grid"></div></section>
 </div>
 <footer><div class="bar">Sapucaiu no Samba · Berlin</div></footer>
@@ -142,7 +142,7 @@ function link(cls, href) {
 
 function card(p) {
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = shown(p);
-  // every card expands to an embedded playlist player; Break, Desenho and Show also show the notes and the hand sign
+  // every card expands to an embedded playlist player; Breaks, Desenhos and Shows+Solos also show the notes and the hand sign
   const x = extra(p);
   const hasNotes = /^https:\/\//i.test(x.notes);  // PDF or Google Sheets; https only, never javascript: links
   // icons only show what the row holds (the whole row is the button); screen readers get the words
@@ -187,7 +187,7 @@ const sectionName = s => s.firstElementChild.textContent;
 const typedQuery = () => { const q = $('q').value.trim().toLowerCase(); return q.length > 2 || /^\d\d$/.test(q) ? q : ''; };
 let shownQuery;  // the query the cards on the page were built for
 
-// shows a card if its title contains the query or its section's name starts with it ("bre": all Break)
+// shows a card if its title contains the query or its section's name starts with it ("bre": all Breaks)
 function render() {
   const query = shownQuery = typedQuery();
   let hits = 0;

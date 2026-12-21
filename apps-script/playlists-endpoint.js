@@ -25,11 +25,11 @@ function doGet() {
         id: p.id,
         title: p.snippet.title,
         count: p.contentDetails.itemCount,
-        // priority when tags conflict: setlist > break > desenho > show > other
+        // priority when tags conflict: setlist > break > desenho > show/solo > other
         kind: /#setlist\b/i.test(d) ? 'setlist'
           : /#break\b/i.test(d) ? 'break'
           : /#desenho\b/i.test(d) ? 'desenho'
-          : /#show\b/i.test(d) ? 'show' : 'other',
+          : /#(show|solo)\b/i.test(d) ? 'show' : 'other',
         published: p.snippet.publishedAt // sorting only
       });
     });
