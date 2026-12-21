@@ -219,4 +219,4 @@ is found by its section name (as in #18), its shown title or its full title. The
 Browser tests (`npm run test:e2e`): test 19 now checks the icons and their screen-reader words instead of
 the subtitle line, and test 22 too. New test 25 covers the shortened titles, the Short title column (3 and 4
 cells mixed) and search by full title; it fails when the page shows the full titles again.
-**19 of 25 pass.** The other 6 already fail on `main` (they still expect the old filter): issue #26.
+**27 of 27 pass** after merging `main` again (#29, #30): main's short-year test (#23) now expects the 2-digit year the list shows. Gaps only checked by hand: #31.
