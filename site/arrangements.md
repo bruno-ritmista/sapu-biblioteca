@@ -5,11 +5,12 @@ One row per arrangement. The page reads this table, see "Hand signs and notes" i
 - **Arrangement**: the playlist title exactly as on YouTube (upper/lower case ignored). The YouTube playlists decide what the page shows: a row without a matching arrangement playlist is ignored.
 - **Sign**: file name of the hand-sign image in `site/assets/signs/`, e.g. `viradouro-2001.png`. Upper/lower case must match the file. Empty: no image.
 - **Notes**: link to the notes (Google Sheets or PDF), starting with `https://`, shared as "Anyone with the link: Viewer" (never Editor: this file is public). Empty: no Notes button.
+- **Short title** (optional): shown on the page exactly as written, instead of the automatically shortened title ("Grande Rio 2026 - Break Mangue" becomes "Grande Rio 26 - Mangue"). Empty or left out: the automatic one.
 
-Leave a cell empty, never delete the `|` around it. Columns don't need to line up. Names must not contain `|`.
+Leave a cell empty, never delete the `|` around it (only the last cell, Short title, may be left out completely). Columns don't need to line up. Names must not contain `|`.
 
-| Arrangement | Sign | Notes |
-|---|---|---|
+| Arrangement | Sign | Notes | Short title |
+|---|---|---|---|
 | Break Finger Mund-Ecke (Viradouro 2001) | | |
 | Break zwei kleine Finger (Império Serrano 2010) | zwei-kleine-finger.png |  |
 | Grande Rio 2025 - Break Pororoca | Pororoca.png | https://drive.google.com/file/d/1iquTawddLqvjv_NmHZD-8F_XLWfnmJmh/view?usp=drive_link |

@@ -26,8 +26,10 @@ Example: `#show #setlist` goes to Setlists.
 
 ## What the page shows for each playlist
 
-- **Title**: the playlist title. The search box filters on it, see "Search".
-- **Video count**: updates when you add or remove videos and run the workflow. On **Arrangements** cards the same line also lists what the card holds, e.g. `2 videos, hand sign, notes`.
+Each playlist is one row in a list (called "card" in the rest of this page and in the code).
+
+- **Title**: the playlist title, shortened automatically so more rows fit on a phone. Years get 2 digits (`2026` becomes `26`), and "Break" is dropped right after "School Year - ": `Grande Rio 2026 - Break Mangue` shows as `Grande Rio 26 - Mangue`. For arrangements you can write your own short title instead (see "Hand signs and notes"). The search box finds both the shown and the full title (see "Search"), and sorting uses the full title.
+- **Icons** at the right show what the row holds: **videos**, **hand sign**, **notes**. Only what exists gets an icon. They are not buttons: tapping anywhere on the row opens it.
 - Clicking any card expands it and shows the playlist in a YouTube player inside the page (next/previous and the video list are in the player itself). Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
 - **Arrangements** cards also show, below the player, a **Notes** button (the music sheets, PDF or Google Sheets) and the conductor's **hand sign** (image). Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
 
@@ -37,7 +39,7 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 
 The search box starts filtering at the 3rd character; with fewer, the page shows everything. Upper/lower case does not matter. It shows a playlist if the text
 
-- appears anywhere in its **title**, or
+- appears anywhere in its **title** (as shown, or the full playlist title), or
 - is the start of its **section's name**: `arr` shows all Arrangements, plus any other playlist with "arr" in its title.
 
 The box suggests the names of the sections that have playlists (Setlists, Arrangements, Andere). Picking one is the same as typing it. How the suggestions look depends on the browser, and some show them only after typing starts. Clear the box to see everything again.
@@ -104,13 +106,13 @@ Arrangement extras live in the repo, not on YouTube:
 - `site/arrangements.md` is a table with one row per arrangement:
 
   ```
-  | Arrangement | Sign | Notes |
-  |---|---|---|
-  | Break Finger Mund-Ecke (Viradouro 2001) | viradouro-2001.png | https://docs.google.com/spreadsheets/d/... |
+  | Arrangement | Sign | Notes | Short title |
+  |---|---|---|---|
+  | Break Finger Mund-Ecke (Viradouro 2001) | viradouro-2001.png | https://docs.google.com/spreadsheets/d/... | Finger Mund-Ecke |
   | Mocidade Bateria Show Biber | | https://example.com/biber.pdf |
   ```
 
-  **Arrangement** is the playlist title exactly as on YouTube (upper/lower case ignored). **Sign** is the image file name, exactly as the file is named: here upper/lower case **does** matter (`Oxum.png` is not `oxum.png`). **Notes** is an `https://` link to a Google Sheets document or a PDF, shared as **Anyone with the link: Viewer**. Never use Editor: the link is public, so anyone could change the notes. Leave a cell empty to show nothing for it.
+  **Arrangement** is the playlist title exactly as on YouTube (upper/lower case ignored). **Sign** is the image file name, exactly as the file is named: here upper/lower case **does** matter (`Oxum.png` is not `oxum.png`). **Notes** is an `https://` link to a Google Sheets document or a PDF, shared as **Anyone with the link: Viewer**. Never use Editor: the link is public, so anyone could change the notes. **Short title** is optional: if filled in, the page shows it exactly as written; if it is empty or left out, the page shortens the playlist title itself. Leave a cell empty to show nothing for it.
 - Hand-sign images go in `site/assets/signs/` (PNG, JPG or SVG). Shrink photos to at most 800px on the longest side (about 300 KB) first: members open them on mobile data.
 
 To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the github.io copy updates by itself; for the events app, then do steps 6 and 7 of "How to update the page".
@@ -121,9 +123,9 @@ To add or change one: drop the image into `site/assets/signs/`, edit `site/arran
 
 | Problem | Level |
 |---|---|
-| Row without the first `\|`, row without exactly 3 cells (deleted `\|`, `\|` in a name), empty Arrangement | **error** |
+| Row without the first `\|`, row without 3 or 4 cells (deleted `\|`, `\|` in a name), empty Arrangement | **error** |
 | Sign that is not a file in `site/assets/signs/` (upper/lower case counts) | **error** |
-| Notes that do not start with `https://` | **error** |
+| Notes that do not start with `https://`, or contain a space (deleted `\|` before the Short title) | **error** |
 | Same Arrangement in two rows (only the last one is used) | warning |
 | Arrangement that matches no arrangement playlist | warning |
 
@@ -131,7 +133,7 @@ To add or change one: drop the image into `site/assets/signs/`, edit `site/arran
 
 When each check fails or only warns: see "Checking a change with the real playlists before it goes live".
 
-If `arrangements.md` is missing or broken, the page still works, just without signs and notes.
+If `arrangements.md` is missing or broken, the page still works, just without signs, notes and your own short titles.
 
 ## If the Apps Script code changes
 

@@ -5,16 +5,16 @@ import { check } from './check-notes.mjs';
 
 const md = `| Arrangement | Sign | Notes |
 |---|---|---|
-| A | | https://drive.google.com/file/d/AAAAAAAAAAAA/view?usp=drive_link |
+| A | | https://drive.google.com/file/d/AAAAAAAAAAAA/view?usp=drive_link | Short A |
 | B | | https://docs.google.com/spreadsheets/d/BBBBBBBBBBBB/edit#gid=1 |
 | C | | https://drive.google.com/open?id=CCCCCCCCCCCC |
 | D | | https://drive.google.com/file/d/DDDDDDDDDDDD/view |
 | E | | https://drive.google.com/file/d/EEEEEEEEEEEE/view |
-| F | | http://example.com/f.pdf |
+| F | | http://example.com/f.pdf | |
 | G | | https://drive.google.com/drive/folders |
 | H | | https://example.com/ok.pdf |
 | I | | https://example.com/gone.pdf |
-| J | x.png | |
+| J | x.png | | Short J |
 | K | | https://drive.google.com/file/d/AAAAAAAAAAAA/view |
 | L | | https://drive.usercontent.google.com/download?id=LLLLLLLLLLLL |
 | M | | https://lh3.googleusercontent.com/somepicture |
