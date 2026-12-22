@@ -9,20 +9,23 @@ const playlists = [
   { id: 'PLtestS3', title: 'Setlist Probe Herbst', count: 5, kind: 'setlist', published: '2025-10-05T10:00:00Z' },
   // same title as an arrangement row: must not get its extras
   { id: 'PLtestS4', title: 'Break Oxum', count: 6, kind: 'setlist', published: '2024-01-01T10:00:00Z' },
-  { id: 'PLtestA1', title: 'Break Oxum', count: 2, kind: 'arrangement', published: '2025-01-01T10:00:00Z' },
-  { id: 'PLtestA2', title: 'Desenho Mangue', count: 3, kind: 'arrangement', published: '2025-01-01T10:00:00Z' },
-  { id: 'PLtestA3', title: 'Show Fehlt', count: 4, kind: 'arrangement', published: '2025-01-01T10:00:00Z' },
-  { id: 'PLtestA4', title: 'Break Unsicher', count: 1, kind: 'arrangement', published: '2025-01-01T10:00:00Z' },
-  { id: 'PLtestA5', title: 'Break Skript', count: 2, kind: 'arrangement', published: '2025-01-01T10:00:00Z' },
-  { id: 'PLtestA6', title: 'Ärger Über Öl', count: 2, kind: 'arrangement', published: '2025-01-01T10:00:00Z' },
-  { id: 'PLtestA7', title: 'Break (a+b) .* [x]', count: 3, kind: 'arrangement', published: '2025-01-01T10:00:00Z' },
-  { id: 'PLtestA8', title: LONG_TITLE, count: 2, kind: 'arrangement', published: '2025-01-01T10:00:00Z' },
+  { id: 'PLtestA1', title: 'Break Oxum', count: 2, kind: 'break', published: '2025-01-01T10:00:00Z' },
+  { id: 'PLtestA2', title: 'Desenho Mangue', count: 3, kind: 'desenho', published: '2025-01-01T10:00:00Z' },
+  { id: 'PLtestA3', title: 'Show Fehlt', count: 4, kind: 'show', published: '2025-01-01T10:00:00Z' },
+  { id: 'PLtestA4', title: 'Break Unsicher', count: 1, kind: 'break', published: '2025-01-01T10:00:00Z' },
+  { id: 'PLtestA5', title: 'Break Skript', count: 2, kind: 'break', published: '2025-01-01T10:00:00Z' },
+  { id: 'PLtestA6', title: 'Ärger Über Öl', count: 2, kind: 'desenho', published: '2025-01-01T10:00:00Z' },
+  { id: 'PLtestA7', title: 'Break (a+b) .* [x]', count: 3, kind: 'break', published: '2025-01-01T10:00:00Z' },
+  { id: 'PLtestA8', title: LONG_TITLE, count: 2, kind: 'show', published: '2025-01-01T10:00:00Z' },
+  // a #solo playlist: the Apps Script gives it kind 'show' too
+  { id: 'PLtestA9', title: 'Solo Tamborim', count: 2, kind: 'show', published: '2025-01-01T10:00:00Z' },
   { id: 'PLtestO1', title: '<b>bold</b> & "quotes"', count: 7, kind: 'other', published: '2025-01-01T10:00:00Z' },
 ];
 
 const NOTES = {
   oxum: 'https://docs.google.com/spreadsheets/d/test-oxum',
   mangue: 'https://example.com/mangue.pdf',
+  solo: 'https://example.com/solo.pdf',
 };
 
 // Sign Oxum.png exists in site/assets/signs/; does-not-exist.png does not.
@@ -34,6 +37,8 @@ const arrangements = `# Arrangements
 | Break Oxum | Oxum.png | ${NOTES.oxum} |
 | DESENHO MANGUE | | ${NOTES.mangue} |
 | Show Fehlt | does-not-exist.png | |
+| Ärger Über Öl | Oxum.png | |
+| Solo Tamborim | Oxum.png | ${NOTES.solo} |
 | Break Unsicher | | http://example.com/insecure.pdf |
 | Break Skript | | javascript:alert(1) |
 `;
