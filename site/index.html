@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ed7f07">
-<title>Biblioteca dos Sapus</title>
+<title>Bibliothek · Sapucaiu no Samba</title>
 <link rel="icon" href="assets/icon-192.png">
 <style>
 /* Styling copied from app.sapucaiu.de (friend's app, with his agreement), reduced to what this page uses. */
@@ -17,88 +17,115 @@
 
 :root{
 --color-bg:#f9f3e7;--color-surface:#f0e6d3;--color-text:#1e2418;
---color-accent:#ed7f07;--color-accent-600:#c66505;--color-accent-700:#9c4d04;
+--color-accent:#ed7f07;--color-accent-100:#fff1e0;--color-accent-600:#c66505;--color-accent-700:#9c4d04;
+--color-neutral-700:#645c50;--color-neutral-800:#474238;
 --color-divider:color-mix(in srgb,#1e2418 16%,transparent);
 --font-heading:"Caprasimo",system-ui,sans-serif;--font-body:"Figtree",system-ui,sans-serif;
 --space-2:8.8px;--space-3:13.2px;--space-4:17.6px;--space-6:26.4px;
 --radius-md:16px;--shadow-sm:0 1px 2px color-mix(in srgb,#2e2b25 14%,transparent)}
 *,*::before,*::after{box-sizing:border-box}
+/* always reserve the scrollbar, as app.sapucaiu.de does, so the header doesn't jump sideways between pages */
+html{overflow-y:scroll}
 body{margin:0;background:var(--color-bg);color:var(--color-text);font:400 15px/1.55 var(--font-body)}
 h1,h2{font-family:var(--font-heading);font-weight:400;line-height:1.12;letter-spacing:-.015em;margin:0 0 var(--space-2)}
-h1{font-size:26px}h2{font-size:32px}
+h2{font-size:20px}
 a{color:var(--color-accent-700);text-decoration:none}
 :focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
-.wrap{max-width:640px;margin:0 auto;padding:var(--space-4) var(--space-4) 48px}
-header{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-6)}
-header h1{margin:0}
-header img{width:52px;height:52px;border-radius:50%}
-.input{width:100%;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:var(--space-6)}
+/* header, footer and page width copied from app.sapucaiu.de (app.js renderHeader/renderFooter): keep in step */
+.bar{max-width:1060px;margin:0 auto;padding:12px clamp(16px,4vw,32px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{position:sticky;top:0;z-index:20;background:var(--color-bg);border-bottom:1px solid var(--color-divider)}
+.home{display:flex;align-items:center;gap:14px;flex:1;min-width:120px;padding:4px 6px 4px 0;border-radius:16px;color:var(--color-text);line-height:normal}
+.home:hover{background:var(--color-accent-100)}
+.home b{display:block;font:400 clamp(17px,2.4vw,21px)/1.1 var(--font-heading)}
+.home small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--color-neutral-700)}
+nav{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+nav a{display:inline-flex;align-items:center;padding:8px 16px;min-height:38px;border-radius:999px;font:600 13px var(--font-body);background:var(--color-surface);color:var(--color-neutral-800)}
+nav a[aria-current]{background:var(--color-accent);color:#fff}
+/* name chip, same as the events app's: × opens its name picker */
+.chip{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;border:1px solid var(--color-divider);border-radius:999px;background:var(--color-surface);font:600 13px var(--font-body);color:var(--color-text)}
+.chip:hover{border-color:var(--color-accent);background:var(--color-accent-100)}
+.chip i{width:19px;height:19px;flex:none;border-radius:999px;display:grid;place-items:center;background:#ffdcb8;color:#6f3603;font:12px/1 var(--font-body)}
+footer{border-top:1px solid var(--color-divider)}
+footer .bar{min-height:76px;padding:18px clamp(16px,4vw,32px) 32px;font-size:11.5px;color:var(--color-neutral-700)}
+.wrap{max-width:1060px;margin:0 auto;padding:24px clamp(16px,4vw,32px) 72px}
+/* rows reach a little outside the page column, so their titles line up with the headings */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:0 14px;align-items:start;margin:0 calc(-1*var(--space-2))}
+.input{display:block;width:100%;max-width:400px;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:18px}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
-.card{display:flex;flex-direction:column;gap:2px;padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3);border-radius:32px;background:var(--color-surface);box-shadow:var(--shadow-sm);color:inherit}
-.card:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
-.card-title{font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
-.card-meta{font-size:12px;color:color-mix(in srgb,var(--color-text) 55%,transparent)}
-/* arrangement cards: native <details> accordion, chevron instead of the default marker */
-/* padding sits on summary, not details, so the whole closed card is tappable */
-details.card{display:block;padding:0}
-summary{display:flex;flex-direction:column;gap:2px;position:relative;padding:var(--space-3) calc(var(--space-4) + 28px) var(--space-3) var(--space-4);cursor:pointer;list-style:none}
+/* cards are list rows: native <details> accordion, chevron instead of the default marker */
+/* each row draws its own divider: rows side by side can have different heights */
+.card{border-bottom:1px solid var(--color-divider)}
+.card[open]{border-color:transparent;border-radius:var(--radius-md);background:var(--color-surface)}
+/* only with a mouse: on a phone the tint would stay on the row tapped last */
+@media(hover:hover){.card:not([open]):hover{background:var(--color-accent-100)}}
+.card-title{flex:1;min-width:0;font-family:var(--font-heading);font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+/* padding sits on summary, not details, so the whole closed row is tappable */
+summary{display:flex;align-items:center;gap:var(--space-2);min-height:44px;padding:8px var(--space-2);cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";position:absolute;right:calc(var(--space-4) + 6px);top:50%;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-75%) rotate(45deg);transition:transform .2s}
-details[open] summary::after{transform:translateY(-25%) rotate(225deg)}
-.card-body{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:0 var(--space-4) var(--space-3)}
+summary::after{content:"";flex:none;width:9px;height:9px;margin:0 3px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-25%) rotate(45deg);transition:transform .2s}
+details[open] summary::after{transform:translateY(25%) rotate(225deg)}
+/* what the row holds; never shrinks, a long title wraps instead */
+.has{flex:none;display:flex;gap:5px;color:var(--color-neutral-700)}
+.has svg{width:16px;height:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* screen readers only */
+.card-body{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:0 var(--space-2) var(--space-3)}
+.card-body iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
 .card-body img{width:100%;max-height:280px;object-fit:contain;background:var(--color-bg);border-radius:var(--radius-md)}
 .card-body .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:44px}
 .card-body svg{width:20px;height:20px;flex:none}
 .btn{min-height:36px;padding:4px 16px;font:600 14px var(--font-body);color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;cursor:pointer}
 .btn:hover{background:color-mix(in srgb,var(--color-surface) 85%,var(--color-accent))}
-#filter{width:auto;padding-right:10px;margin-bottom:var(--space-3)} /* narrow: just fits the longest option */
-#lang{margin-left:auto}
 .msg{text-align:center;padding:var(--space-6);color:color-mix(in srgb,var(--color-text) 55%,transparent)}
 [hidden]{display:none}
 </style>
 </head>
 <body>
+<!-- links to the events app (the installed app has no browser back button); absolute, so they also work from the github.io copy -->
+<header><div class="bar">
+  <a class="home" href="https://app.sapucaiu.de/" title="Zu den Veranstaltungen">
+    <img src="assets/logo.png" alt="Sapucaiu no Samba" width="38" height="38">
+    <span><b>Sapucaiu no Samba</b><small>Berlin</small></span>
+  </a>
+  <a class="chip" id="me" href="https://app.sapucaiu.de/#name" title="Anderen Namen wählen" hidden><span></span><i>×</i></a>
+  <nav><a href="https://app.sapucaiu.de/">Alle Veranstaltungen</a><a href="./" aria-current="page">Bibliothek</a></nav>
+</div></header>
 <div class="wrap">
-  <header>
-    <img src="assets/logo.png" alt="">
-    <h1>Biblioteca dos Sapus</h1>
-    <button class="btn" id="lang" type="button"></button>
-  </header>
-  <select class="input" id="filter">
-    <option value="all" data-i18n="all"></option>
-    <option value="setlist" data-i18n="setlist"></option>
-    <option value="arrangement" data-i18n="arrangement"></option>
-    <option value="other" data-i18n="other"></option>
-  </select>
-  <input class="input" id="q" type="search">
+  <!-- autocomplete off: suggest only the section names, never earlier searches -->
+  <input class="input" id="q" type="search" list="sections" autocomplete="off" placeholder="Suchen … (z. B. Setlists)" aria-label="Suchen">
+  <datalist id="sections"></datalist>
   <div class="msg" id="msg" hidden></div>
-  <!-- one name per section: the data's `kind` is the section id, the option value and the text key -->
-  <section id="setlist" hidden><h2 data-i18n="setlist"></h2><div></div></section>
-  <section id="arrangement" hidden><h2 data-i18n="arrangement"></h2><div></div></section>
-  <section id="other" hidden><h2 data-i18n="other"></h2><div></div></section>
+  <!-- one name per section: the data's `kind` is the section id; the heading is also what the search box suggests and matches -->
+  <section id="setlist" hidden><h2>Setlists</h2><div class="grid"></div></section>
+  <section id="arrangement" hidden><h2>Arrangements</h2><div class="grid"></div></section>
+  <section id="other" hidden><h2>Andere</h2><div class="grid"></div></section>
 </div>
+<footer><div class="bar">Sapucaiu no Samba · Berlin</div></footer>
 <script>
 // Data file is written by the GitHub workflow (not committed). Shape: [{id,title,count,kind,published}]
 const $ = id => document.getElementById(id);
+// first name the events app saved (same origin); absent until it has been opened once
+// localStorage throws when the browser blocks site data: the page must still work, just without the chip
+let me; try { me = localStorage.getItem('sapucaiu:memberName'); } catch {}
+if (me) { $('me').firstChild.textContent = me; $('me').hidden = false; }
 let all = [], failed = false;
-const T = {
-  de: {setlist: 'Setlists', arrangement: 'Arrangements', other: 'Andere', all: 'Alle', filter: 'Bereich', search: 'Suchen …', btn: 'EN',
-       video: 'Video', videos: 'Videos', yt: 'Videos', notes: 'Noten', sign: 'Handzeichen', hasSign: 'Handzeichen', hasNotes: 'Noten', none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'},
-  en: {setlist: 'Set lists', arrangement: 'Arrangements', other: 'Other', all: 'All', filter: 'Section', search: 'Search …', btn: 'DE',
-       video: 'video', videos: 'videos', yt: 'Videos', notes: 'Notes', sign: 'Hand sign', hasSign: 'hand sign', hasNotes: 'notes', none: 'Nothing found.', fail: 'The list could not be loaded.'}
-};
-// No stored choice: German browsers get German, everyone else English
-let lang = navigator.language.startsWith('de') ? 'de' : 'en';
-// localStorage throws when the browser blocks site data: the page must still work
-try { const s = localStorage.getItem('lang'); if (s === 'de' || s === 'en') lang = s; } catch {}
-const tr = k => T[lang][k];
+// German only, like the events app
+const T = {videos: 'Videos', notes: 'Noten', sign: 'Handzeichen',
+           none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'};
+const tr = k => T[k];
 
-// Extras for arrangement cards from arrangements.md, keyed by lowercased trimmed playlist title: {sign, notes}
+// Extras for arrangement cards from arrangements.md, keyed by lowercased trimmed playlist title: {sign, notes, short}
 let extras = {};
+const extra = p => p.kind === 'arrangement' && extras[p.title.trim().toLowerCase()] || {};
+// Title as shown: the short title from arrangements.md, else the playlist title with 2-digit years and
+// without "Break" right after "School Year - ". Sorting, player and image texts keep the full title.
+const shown = p => extra(p).short
+  || p.title.replace(/(\b(?:19|20)\d\d - )Break /g, '$1').replace(/\b(?:19|20)(\d\d)\b/g, '$1');
+const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 const ICON = {
-  yt: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#e62117"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg>',
-  notes: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
+  videos: svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 8.5v7l6-3.5z"/>'),
+  sign: svg('<path d="M18 11V6a2 2 0 0 0-4 0v4V4a2 2 0 0 0-4 0v6V6a2 2 0 0 0-4 0v8l-1.8-1.8a2 2 0 0 0-2.8 2.8L5 19c1.7 2 3.6 3 6 3h3a8 8 0 0 0 8-8V9a2 2 0 0 0-4 0v2"/>'),
+  notes: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')
 };
 
 function link(cls, href) {
@@ -111,24 +138,30 @@ function link(cls, href) {
 }
 
 function card(p) {
-  const yt = 'https://www.youtube.com/playlist?list=' + encodeURIComponent(p.id);
-  const h = document.createElement('div'); h.className = 'card-title'; h.textContent = p.title;
-  const m = document.createElement('div'); m.className = 'card-meta'; m.textContent = p.count + ' ' + tr(p.count == 1 ? 'video' : 'videos');
-  if (p.kind !== 'arrangement') {
-    const a = link('card', yt);
-    a.append(h, m);
-    return a;
-  }
-  // arrangement: tap expands the card to show the hand sign, the playlist and the notes
-  const x = extras[p.title.trim().toLowerCase()] || {};
+  const h = document.createElement('div'); h.className = 'card-title'; h.textContent = shown(p);
+  // every card expands to an embedded playlist player; arrangements also show the notes and the hand sign
+  const x = extra(p);
   const hasNotes = /^https:\/\//i.test(x.notes);  // PDF or Google Sheets; https only, never javascript: links
-  m.textContent = [m.textContent, x.sign && tr('hasSign'), hasNotes && tr('hasNotes')].filter(Boolean).join(', ');
+  // icons only show what the row holds (the whole row is the button); screen readers get the words
+  const has = [p.id && 'videos', x.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
+  const m = document.createElement('span'); m.className = 'has';
+  m.innerHTML = '<span class="sr">' + has.map(tr).join(', ') + '</span>' + has.map(k => ICON[k]).join('');
   const d = document.createElement('details'); d.className = 'card';
   const s = document.createElement('summary'); s.append(h, m);
   const b = document.createElement('div'); b.className = 'card-body';
-  // buttons first, so they stay in view above a tall sign image
-  const v = link('btn', yt); v.innerHTML = ICON.yt; v.append(tr('yt'));
-  b.append(v);
+  const f = document.createElement('iframe');
+  f.title = p.title;
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';  // autoplay: lets the playlist go on to the next video
+  f.allowFullscreen = true;
+  // nocookie: fewer YouTube cookies, but opening a card already loads Google servers (they get the visitor's IP)
+  f.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(p.id);
+  // in the page only while open: nothing loads before opening, and closing stops the sound (reopening starts over)
+  // opening a card closes the others, so two players never play over each other
+  d.addEventListener('toggle', () => {
+    if (!d.open) return f.remove();
+    b.prepend(f);
+    document.querySelectorAll('details.card[open]').forEach(o => o !== d && (o.open = false));
+  });
   if (hasNotes) {
     const n = link('btn', x.notes); n.innerHTML = ICON.notes; n.append(tr('notes'));
     b.append(n);
@@ -145,31 +178,31 @@ function card(p) {
   return d;
 }
 
+const sectionName = s => s.firstElementChild.textContent;
+// under 3 characters counts as empty: one or two letters match nearly everything
+// except two digits: a short year ("25" finds "... 2025 ...")
+const typedQuery = () => { const q = $('q').value.trim().toLowerCase(); return q.length > 2 || /^\d\d$/.test(q) ? q : ''; };
+let shownQuery;  // the query the cards on the page were built for
+
+// shows a card if its title contains the query or its section's name starts with it ("arr": all arrangements)
 function render() {
-  const query = $('q').value.toLowerCase().trim();
-  const filter = $('filter').value;
-  const hit = all.filter(p => p.title.toLowerCase().includes(query) && (filter === 'all' || p.kind === filter));
+  const query = shownQuery = typedQuery();
+  let hits = 0;
   for (const s of document.querySelectorAll('section')) {
-    const list = hit.filter(p => p.kind === s.id);
+    const wholeSection = sectionName(s).toLowerCase().startsWith(query);
+    // full title too: "2026" and "Break" must find rows that show "26" or no "Break"
+    const list = all.filter(p => p.kind === s.id
+      && (wholeSection || [shown(p), p.title].some(t => t.toLowerCase().includes(query))));
+    hits += list.length;
     s.hidden = !list.length;
     s.lastElementChild.replaceChildren(...list.map(card));
   }
-  $('msg').hidden = hit.length > 0 || !(all.length || failed);
-  if (!hit.length) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
+  $('msg').hidden = hits > 0 || !(all.length || failed);
+  if (!hits) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
 }
 
-function setLang(l) {
-  lang = l;
-  document.documentElement.lang = l;
-  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = tr(e.dataset.i18n));
-  $('filter').setAttribute('aria-label', tr('filter'));
-  $('q').setAttribute('aria-label', tr('search'));
-  $('q').placeholder = tr('search');
-  $('lang').textContent = tr('btn');
-  render();
-}
-
-// arrangements.md: Markdown table "| Arrangement | Sign | Notes |". Lines not starting with "|", the --- line
+// arrangements.md: Markdown table "| Arrangement | Sign | Notes | Short title |"
+// (Short title optional: rows may have 3 cells). Lines not starting with "|", the --- line
 // and the header row are ignored (by content, not position: a deleted header loses no rows).
 // Missing or broken file: no extras, the page works as before.
 // Same parsing in scripts/check-arrangements.js and scripts/check-notes.mjs: keep all three in step.
@@ -177,9 +210,9 @@ const extrasLoaded = fetch('arrangements.md')
   .then(r => r.ok ? r.text() : '')
   .then(t => {
     for (const row of t.split('\n').filter(l => l.trim().startsWith('|') && !/^[\s|:-]+$/.test(l))) {
-      const [name, sign, notes] = row.split('|').slice(1).map(c => c.trim());
+      const [name, sign, notes, short] = row.split('|').slice(1).map(c => c.trim());
       if (name && name.toLowerCase() !== 'arrangement')
-        extras[name.toLowerCase()] = {sign: sign && 'assets/signs/' + encodeURIComponent(sign), notes};
+        extras[name.toLowerCase()] = {sign: sign && 'assets/signs/' + encodeURIComponent(sign), notes, short};
     }
   })
   .catch(() => {});
@@ -192,19 +225,14 @@ fetch('data/playlists.json')
       : a.kind === 'setlist' ? b.published.localeCompare(a.published)  // setlists: newest first
       : a.title.localeCompare(b.title, 'de'));                          // arrangements, andere: A-Z
     all = d;
-    // drop filter options for empty sections (removed, not hidden: iOS Safari ignores hidden options)
-    for (const o of [...$('filter').options]) if (o.value !== 'all' && !d.some(p => p.kind === o.value)) o.remove();
+    // suggest only sections that have entries; a single one needs no suggestion
+    const used = [...document.querySelectorAll('section')].filter(s => d.some(p => p.kind === s.id));
+    if (used.length > 1) $('sections').append(...used.map(s => new Option('', sectionName(s))));
     render();
   })
   .catch(() => { failed = true; render(); });
-$('q').addEventListener('input', render);
-$('filter').addEventListener('change', render);
-$('lang').addEventListener('click', () => {
-  const l = lang === 'de' ? 'en' : 'de';
-  try { localStorage.setItem('lang', l); } catch {}  // store only a real choice, not the default
-  setLang(l);
-});
-setLang(lang);
+// rebuilding closes open cards and stops a playing video: only when the query really changed
+$('q').addEventListener('input', () => { if (typedQuery() !== shownQuery) render(); });
 </script>
 </body>
 </html>
