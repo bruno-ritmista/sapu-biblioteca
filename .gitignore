@@ -1,5 +1,6 @@
 # plans contain personal details and an admin PIN: local only
 docs/plans/
+docs/plan/
 # media, models, secrets
 *.mp4
 *.mov
