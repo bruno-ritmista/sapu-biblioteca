@@ -312,13 +312,16 @@ test.describe('found in the repo', () => {
         p('PLtestT2', 'Break Finger Teste (Escola 2001)'),  // "Break" is part of the name: kept
         p('PLtestT3', 'Escola 2025 - Break Sol'),
         p('PLtestT4', 'Escola 2025 - Break Sol', 'setlist'),  // same title, not an arrangement: no Short title
+        p('PLtestT5', 'Escola 2024 - Break Chuva'),
+        p('PLtestT6', 'Desfile 1800 - Break Mar'),  // 4 digits but not a year: kept, and so is "Break"
       ],
-      // 4 and 3 cells mixed; the Short title is shown exactly as written
+      // 4 and 3 cells mixed; the Short title is shown exactly as written, an empty one means automatic
       arrangements: '| Arrangement | Sign | Notes | Short title |\n|---|---|---|---|\n'
-        + '| Escola 2025 - Break Sol | | | Sol 2025 |\n| Grande Teste 2026 - Break Lua | | |\n',
+        + '| Escola 2025 - Break Sol | | | Sol 2025 |\n| Grande Teste 2026 - Break Lua | Oxum.png | |\n'
+        + '| Escola 2024 - Break Chuva | | | |\n',
     });
-    await expect(page.locator('#arrangement .card-title')).toHaveText(  // still sorted by the full title
-      ['Break Finger Teste (Escola 01)', 'Sol 2025', 'Grande Teste 26 - Lua']);
+    await expect(page.locator('#arrangement .card-title')).toHaveText([  // still sorted by the full title
+      'Break Finger Teste (Escola 01)', 'Desfile 1800 - Break Mar', 'Escola 24 - Chuva', 'Sol 2025', 'Grande Teste 26 - Lua']);
     await expect(page.locator('#setlist .card-title')).toHaveText(['Escola 25 - Sol']);
     await search(page).fill('2026');
     await expect(titles(page)).toHaveText(['Grande Teste 26 - Lua']);
@@ -330,6 +333,33 @@ test.describe('found in the repo', () => {
     const c = card(page, 'arrangement', 'Grande Teste 26 - Lua');
     await toggle(c);
     await expect(c.locator('iframe')).toHaveAttribute('title', 'Grande Teste 2026 - Break Lua');
+    await expect(c.locator('img')).toHaveAttribute('alt', 'Handzeichen: Grande Teste 2026 - Break Lua');
+  });
+
+  test('#31. row layout: 44px rows, no sideways scroll on a phone, opening a row leaves its neighbours alone', async ({ page }) => {
+    const box = l => l.evaluate(e => e.getBoundingClientRect().toJSON());
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openLibrary(page);
+      await expect(cards(page)).toHaveCount(playlists.length);
+      const heights = await page.locator('details.card summary').evaluateAll(s => s.map(e => e.offsetHeight));
+      expect(Math.min(...heights), `${width}px`).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width);
+      // the long title wraps onto several lines; its icon keeps its size
+      const long = card(page, 'arrangement', LONG_TITLE);
+      expect((await box(long.locator('.card-title'))).height).toBeGreaterThan(3 * 17 * 1.2);
+      const icon = await box(long.locator('summary svg'));
+      expect([icon.width, icon.height]).toEqual([16, 16]);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openLibrary(page);
+    const [a, b] = [0, 1].map(i => page.locator('#arrangement details.card').nth(i));
+    const before = await box(b);
+    expect((await box(a)).top).toBe(before.top);  // side by side, or the check below proves nothing
+    await toggle(a);
+    await expect(a.locator('iframe')).toBeVisible();
+    expect((await box(a)).height).toBeGreaterThan(before.height);
+    expect((await box(b)).height).toBe(before.height);
   });
 
   test('23. header links go to the events app', async ({ page }) => {
