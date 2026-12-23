@@ -10,7 +10,7 @@ Work almost always starts from an issue. Issue bodies follow `.github/ISSUE_TEMP
 
 ## Plans
 
-- A handover plan is written before implementation, in its own session, and saved in `docs/plan/`. Its content is free-form.
+- A handover plan is written before implementation, in its own session, and saved in `docs/plans/`. Its content is free-form.
 - A fresh session then implements the plan, and updates the plan with implementation status and any deviation.
 - Plans are local only. They can hold sensitive details, so never commit them, and never link or quote them in issues or pull requests.
 
