@@ -73,7 +73,7 @@ Do this after you create, rename or delete a playlist, add or remove videos, or 
 2. Open the repo on GitHub (website or GitHub mobile app), tab **Actions**.
 3. Pick **Deploy page** in the list on the left.
 4. Tap **Run workflow**, choose branch `main`, tap the green **Run workflow** button.
-5. Wait about a minute until the whole run shows a green tick (four jobs: **check**, **deploy**, **publish** and **deploy-app**). The github.io copy is now up to date.
+5. Wait until the whole run shows a green tick (four jobs: **check**, **deploy**, **publish** and **deploy-app**). This takes a minute, or up to about 12 when **deploy-app** has to wait until github.io stops serving the old playlists from its cache. The github.io copy is now up to date.
 6. The last job, **deploy-app**, has started **Deploy to GitHub Pages** in the events app's repo (Sapucaiu-no-Samba/sapucaiu, tab **Actions**). When that run shows a green tick too, reload app.sapucaiu.de/bibliothek/.
 
 A push to `main` that changes anything inside `site/` also runs the workflow, so steps 2 to 4 are not needed.
@@ -167,7 +167,8 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. Check the secret and open the `/exec` address in a private window: it should show JSON. |
 | The run fails at "Check page renders" | The page shows fewer cards than there are playlists with the real data, or the error "could not be loaded". A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first (see "Checking a change with the real playlists"). |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
-| The run fails at "deploy-app" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
+| The run fails at "deploy-app", step "Wait until github.io serves the new playlists" | github.io still served the old playlists after 15 minutes. The events app still shows its old library. Start **Deploy page** again. |
+| The run fails at "deploy-app", step "Start the events app's deploy" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
 | The run fails at "Test the check scripts" | A change in `scripts/` broke a check script. Nothing is published. Run `node --test scripts/*.test.mjs` on your computer to see which test fails. |
 | "Check notes links" fails | The run page lists each bad link. In Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |

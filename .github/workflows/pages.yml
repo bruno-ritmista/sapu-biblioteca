@@ -25,6 +25,7 @@ jobs:
     # the artifact this job uploaded, not one named after its own attempt
     outputs:
       artifact: github-pages-${{ github.run_attempt }}
+      playlists-sha: ${{ steps.playlists.outputs.sha }}  # deploy-app waits until github.io serves this file
     permissions:
       contents: read
       pages: read  # configure-pages
@@ -32,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Fetch playlists from Apps Script
+        id: playlists
         env:
           PLAYLISTS_URL: ${{ secrets.PLAYLISTS_URL }}
         run: |
@@ -42,6 +44,7 @@ jobs:
           jq -e 'type == "array" and length > 0
             and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
             site/data/playlists.json > /dev/null
+          echo "sha=$(sha256sum site/data/playlists.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       # Table and notes checks: fail a pull request or another branch; on main only warn, the page
       # is published either way (a bad row just loses its extras). Problems are listed on the run page.
@@ -144,10 +147,24 @@ jobs:
   # After publish: that deploy reads the github.io copy and the release, so both must be up to date.
   # Runs no code from this repo: APP_DEPLOY_TOKEN can start workflows in the events app's repo.
   deploy-app:
-    needs: publish
+    needs: [check, publish]  # check: only for its output
     runs-on: ubuntu-latest
     permissions: {}
     steps:
+      # github.io may serve a cached old playlists.json for 10 minutes, and the events app would publish it.
+      # A query string does not get around that cache, so wait until the plain address has the new file.
+      # ponytail: sees only the cache nearest this runner; if old lists still go live, sleep 10 minutes instead
+      - name: Wait until github.io serves the new playlists
+        env:
+          WANT: ${{ needs.check.outputs.playlists-sha }}
+          URL: https://bruno-ritmista.github.io/sapu-biblioteca/data/playlists.json  # the address the events app reads
+        run: |
+          end=$((SECONDS + 900))
+          until [ "$(curl -fsSL --max-time 20 "$URL" | sha256sum | cut -d' ' -f1)" = "$WANT" ]; do
+            [ $SECONDS -lt $end ] || { echo "::error::github.io still serves old playlists after 15 minutes. Events app deploy not started. Start Deploy page again."; exit 1; }
+            sleep 15
+          done
+
       - name: Start the events app's deploy
         env:
           GH_TOKEN: ${{ secrets.APP_DEPLOY_TOKEN }}
