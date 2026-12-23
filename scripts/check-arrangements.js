@@ -3,9 +3,9 @@
 // warning: probably a mistake, the page still works.
 // The name check needs site/data/playlists.json (fetched by the workflows); skipped without it.
 // Parses the table the same way as site/index.html: keep both in step.
-// Run from the repo root: node scripts/check-arrangements.js
+// Run from the repo root: node scripts/check-arrangements.js [file], default site/arrangements.md
 const fs = require('fs');
-const MD = 'site/arrangements.md', SIGNS = 'site/assets/signs';
+const MD = process.argv[2] || 'site/arrangements.md', SIGNS = 'site/assets/signs';
 let errors = 0;
 const say = (level, line, msg) => {
   if (level === 'error') errors++;
@@ -16,7 +16,7 @@ const signs = fs.readdirSync(SIGNS);  // exact names: upper/lower case counts, a
 let titles = null;
 try {
   titles = new Set(JSON.parse(fs.readFileSync('site/data/playlists.json', 'utf8'))
-    .filter(p => p.kind === 'arrangement').map(p => p.title.trim().toLowerCase()));
+    .filter(p => ['break', 'desenho', 'show'].includes(p.kind)).map(p => p.title.trim().toLowerCase()));
 } catch {
   console.log('::notice::No site/data/playlists.json: names not checked against the YouTube playlists');
 }
@@ -47,6 +47,6 @@ fs.readFileSync(MD, 'utf8').split('\n').forEach((l, i) => {
   if (seen.has(key)) say('warning', n, `"${name}" is also on line ${seen.get(key)}: the page uses only this last row.`);
   seen.set(key, n);
   if (titles && !titles.has(key))
-    say('warning', n, `No arrangement playlist named "${name}": the page ignores this row. Check the spelling and the playlist's #break, #desenho or #show tag.`);
+    say('warning', n, `No arrangement playlist named "${name}": the page ignores this row. Check the spelling and the playlist's #break, #desenho, #show or #solo tag.`);
 });
 process.exit(errors ? 1 : 0);
