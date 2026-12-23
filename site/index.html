@@ -225,6 +225,9 @@ fetch('data/playlists.json')
   .then(d => extrasLoaded.then(() => d))
   .then(d => {
     if (!Array.isArray(d) || !d.length) return Promise.reject();
+    // a kind without a section (cached data or an Apps Script version older or newer than this page): show it under Andere, never drop it
+    const kinds = [...document.querySelectorAll('section')].map(s => s.id);
+    for (const p of d) if (!kinds.includes(p.kind)) p.kind = 'other';
     d.sort((a, b) => a.kind !== b.kind ? a.kind.localeCompare(b.kind)
       : a.kind === 'setlist' ? b.published.localeCompare(a.published)  // setlists: newest first
       : a.title.localeCompare(b.title, 'de'));                          // all other sections: A-Z

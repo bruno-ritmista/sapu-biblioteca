@@ -322,6 +322,16 @@ test.describe('found in the repo', () => {
     });
   }
 
+  test('22. playlists of an unknown kind are listed under Andere, not dropped', async ({ page }) => {
+    const old = { id: 'PLtestX1', title: 'Alter Break', count: 1, kind: 'arrangement', published: '2025-01-01T10:00:00Z' };
+    await openLibrary(page, { playlists: [...playlists, old] });
+    await expect(cards(page)).toHaveCount(playlists.length + 1);
+    await expect(card(page, 'other', 'Alter Break')).toBeVisible();
+    expect(await suggestions(page)).toContain('Andere');
+    await search(page).fill('alter');
+    await expect(titles(page)).toHaveText(['Alter Break']);
+  });
+
   test('22. no arrangements.md: list works without extras', async ({ page }) => {
     await openLibrary(page, { arrangements: null });
     await expect(cards(page)).toHaveCount(playlists.length);
