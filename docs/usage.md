@@ -53,7 +53,8 @@ The box suggests the names of the sections that have playlists (Setlists, Arrang
 | Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. |
 | Notes Apps Script address (`/exec` URL) | GitHub secret `NOTES_SHARING_URL` | Not in the repo. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
-| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. |
+| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. The workflow's last job, **deploy-app**, starts that deploy. |
+| Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
 | Look, texts, fonts | `site/index.html` and `site/assets/` | Copied from the Sapucaiu events app, with the author's agreement. |
@@ -68,11 +69,24 @@ Do this after you create, rename or delete a playlist, add or remove videos, or 
 2. Open the repo on GitHub (website or GitHub mobile app), tab **Actions**.
 3. Pick **Deploy page** in the list on the left.
 4. Tap **Run workflow**, choose branch `main`, tap the green **Run workflow** button.
-5. Wait about a minute until the whole run shows a green tick (both jobs, **check** and **deploy**). The github.io copy is now up to date.
-6. Open the events app's repo (Sapucaiu-no-Samba/sapucaiu), tab **Actions**, run **Deploy to GitHub Pages** on `main` the same way.
-7. When that run shows a green tick, reload app.sapucaiu.de/bibliothek/.
+5. Wait about a minute until the whole run shows a green tick (four jobs: **check**, **deploy**, **publish** and **deploy-app**). The github.io copy is now up to date.
+6. The last job, **deploy-app**, has started **Deploy to GitHub Pages** in the events app's repo (Sapucaiu-no-Samba/sapucaiu, tab **Actions**). When that run shows a green tick too, reload app.sapucaiu.de/bibliothek/.
 
-A push to `main` that changes anything inside `site/` also runs the workflow (steps 2 to 5). Steps 6 and 7 are still needed for the events app to show the change.
+A push to `main` that changes anything inside `site/` also runs the workflow, so steps 2 to 4 are not needed.
+
+## Renewing the events app token
+
+`APP_DEPLOY_TOKEN` lets the workflow start the events app's deploy. It is a fine-grained GitHub token that can only manage workflow runs in that one repo; it cannot read or change its secrets or change its code. When it expires:
+
+1. GitHub, your profile's **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**. Open the token and **Regenerate** it, or generate a new one:
+   - Resource owner: **Sapucaiu-no-Samba** (not your own account)
+   - Repository access: **Only select repositories**, `sapucaiu`
+   - Permissions, Repositories: **Actions: Read and write**, nothing else
+   - Expiration: the longest allowed. Put the date in your calendar.
+2. If the token shows as pending, an owner of the organization must approve it first (organization Settings, Personal access tokens, Pending requests).
+3. In this repo: Settings, Secrets and variables, Actions, put the new token in `APP_DEPLOY_TOKEN`.
+
+Never use a classic token instead: it would give write access to every repo you can reach.
 
 ## Checking a change with the real playlists before it goes live
 
@@ -115,7 +129,7 @@ Arrangement extras live in the repo, not on YouTube:
   **Arrangement** is the playlist title exactly as on YouTube (upper/lower case ignored). **Sign** is the image file name, exactly as the file is named: here upper/lower case **does** matter (`Oxum.png` is not `oxum.png`). **Notes** is an `https://` link to a Google Sheets document or a PDF, shared as **Anyone with the link: Viewer**. Never use Editor: the link is public, so anyone could change the notes. **Short title** is optional: if filled in, the page shows it exactly as written; if it is empty or left out, the page shortens the playlist title itself. Leave a cell empty to show nothing for it.
 - Hand-sign images go in `site/assets/signs/` (PNG, JPG or SVG). Shrink photos to at most 800px on the longest side (about 300 KB) first: members open them on mobile data.
 
-To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the github.io copy updates by itself; for the events app, then do steps 6 and 7 of "How to update the page".
+To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the github.io copy and the events app update by themselves.
 
 **The YouTube playlists decide what is shown.** A row whose name matches no arrangement playlist is ignored. An arrangement playlist without a row still gets a card, with only the player. **If you rename a playlist on YouTube, rename its row too**, or the arrangement loses its sign and notes. Use titles, never playlist ids or links: this file is public.
 
@@ -149,6 +163,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. Check the secret and open the `/exec` address in a private window: it should show JSON. |
 | The run fails at "Check page renders" | The page shows fewer cards than there are playlists with the real data, or the error "could not be loaded". A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first (see "Checking a change with the real playlists"). |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
+| The run fails at "deploy-app" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
 | The run fails at "Test the check scripts" | A change in `scripts/` broke a check script. Nothing is published. Run `node --test scripts/*.test.mjs` on your computer to see which test fails. |
 | "Check notes links" fails | The run page lists each bad link. In Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
