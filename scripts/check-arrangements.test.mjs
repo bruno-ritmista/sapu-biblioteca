@@ -1,4 +1,5 @@
-// node --test scripts/check-arrangements.test.mjs (from the repo root: the checker reads site/assets/signs)
+// node --test scripts/check-arrangements.test.mjs (from the repo root)
+// Sign cells stay empty: the checker looks them up in the live site/assets/signs, and renaming an image must not fail this test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -16,7 +17,7 @@ const run = md => {
 
 const valid = `| Arrangement | Sign | Notes | Short title |
 |---|---|---|---|
-| Three cells | Oxum.png | https://example.com/a.pdf |
+| Three cells | | https://example.com/a.pdf |
 | Four cells | | https://example.com/b.pdf | Short |
 `;
 
@@ -26,7 +27,7 @@ test('3 or 4 cells pass', () => {
 
 test('2 or 5 cells, and Notes with a space, are errors', () => {
   const md = valid
-    + '| Two cells | Oxum.png |\n'                               // line 5
+    + '| Two cells | |\n'                                       // line 5
     + '| Five cells | | | Short | extra |\n'                     // line 6
     + '| Lost pipe | | https://example.com/c.pdf Short title |\n';  // line 7: "|" before the Short title deleted
   assert.deepEqual(run(md), { status: 1, errors: [5, 6, 7] });
