@@ -15,11 +15,14 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
 | Hand signs | the image loads only when the card is opened; a missing file shows nothing broken |
 | Order and row icons | setlists newest first, others A-Z; icons and screen-reader words "Videos, Handzeichen, Noten" |
-| Titles | 2-digit years, "Break" dropped after "School Year - ", the Short title column, search and player keep the full title |
+| Row layout | rows at least 44px tall; at 390px and 320px wide no sideways scrolling, a long title wraps and the icons keep their size; on desktop, opening a row leaves its neighbours' height unchanged |
+| Titles | 2-digit years, "Break" dropped after "School Year - ", a 4-digit number that is not a year kept, the Short title column (empty: shortened automatically), search, player and hand-sign text keep the full title |
 | Errors | playlist file missing, empty or broken; `arrangements.md` missing |
 | Header | links to the events app, the name chip, a browser that blocks site data |
 
 Not tested: whether the video really plays inside YouTube's player, the events app, other browsers and phones. Those stay manual for now.
+
+The table checker `scripts/check-arrangements.js` has its own tests, next to the notes checker's: `node --test scripts/*.test.mjs`. The publishing workflow runs them.
 
 ## How it works
 
@@ -58,7 +61,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `27 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `28 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 
