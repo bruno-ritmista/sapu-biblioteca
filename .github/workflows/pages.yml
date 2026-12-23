@@ -31,6 +31,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Not read by this page any more: the events app's deploy still downloads data/playlists.json from
+      # the github.io copy, and leaves the whole library out if it is missing.
       - name: Fetch playlists from Apps Script
         env:
           PLAYLISTS_URL: ${{ secrets.PLAYLISTS_URL }}
@@ -38,27 +40,32 @@ jobs:
           mkdir -p site/data
           curl -fsSL "$PLAYLISTS_URL" -o site/data/playlists.json
           # fail (and publish nothing) unless it is a non-empty JSON array whose items
-          # have every string field the page reads (one bad item would break the whole list)
+          # have every string field that deploy checks
           jq -e 'type == "array" and length > 0
             and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
             site/data/playlists.json > /dev/null
 
-      # Table and notes checks: fail a pull request or another branch; on main only warn, the page
-      # is published either way (a bad row just loses its extras). Problems are listed on the run page.
-      - name: Check arrangements index
-        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
-        run: node scripts/check-arrangements.js
+      # What a visitor gets, asked with the address and public key in the page itself.
+      # Outside site/: it must not be published. The repo is public, so the log shows counts only.
+      - name: Fetch published entries
+        run: |
+          get() { sed -n "s/^const $1 = '\(.*\)';.*/\1/p" site/index.html; }
+          curl -fsS --retry 3 -H "apikey: $(get SUPABASE_KEY)" \
+            "$(get SUPABASE_URL)/rest/v1/library_entries?select=id,notes_url" -o "$RUNNER_TEMP/entries.json"
+          jq -e 'type == "array" and length > 0' "$RUNNER_TEMP/entries.json" > /dev/null
+          echo "$(jq length "$RUNNER_TEMP/entries.json") published entries"
 
       - name: Test the check scripts
         run: node --test scripts/*.test.mjs
 
+      # Fails a pull request or another branch; on main only warns: the page is published either way
       - name: Check notes links
         continue-on-error: ${{ github.ref == 'refs/heads/main' }}
         env:
           NOTES_SHARING_URL: ${{ secrets.NOTES_SHARING_URL }}
-        run: node scripts/check-notes.mjs site/arrangements.md
+        run: node scripts/check-notes.mjs "$RUNNER_TEMP/entries.json"
 
-      # Opens the page in headless Chrome with the real data: it must show one card per playlist.
+      # Opens the page in headless Chrome with the real data: it must show one card per published entry.
       # Catches a page that breaks on real data (it would show "could not be loaded" or nothing).
       # The repo is public, so the log shows counts only, never the data.
       - name: Check page renders
@@ -68,9 +75,9 @@ jobs:
           for i in $(seq 20); do curl -sf localhost:8000/ > /dev/null && break; sleep 0.5; done
           cards=$(google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=10000 \
             --dump-dom http://localhost:8000/ 2> /dev/null | { grep -o 'class="card"' || true; } | wc -l)  # no card: 0, not exit
-          want=$(jq length site/data/playlists.json)
-          echo "Page shows $cards cards for $want playlists"
-          [ "$cards" -eq "$want" ] || { echo "::error::Page shows $cards cards for $want playlists"; exit 1; }
+          want=$(jq length "$RUNNER_TEMP/entries.json")
+          echo "Page shows $cards cards for $want entries"
+          [ "$cards" -eq "$want" ] || { echo "::error::Page shows $cards cards for $want entries"; exit 1; }
 
       # Only main is published; other branches and pull requests stop after the checks.
       - if: github.ref == 'refs/heads/main'

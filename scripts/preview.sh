@@ -4,7 +4,7 @@
 #
 #   bash scripts/preview.sh [--wifi] [path to the sapucaiu checkout, default ../sapucaiu]
 #
-# Needs .env in this repo's root (gitignored) with the line  PLAYLISTS_URL=<Apps Script URL>
+# The library shows the live published entries (public, read-only).
 # Serves http://127.0.0.1:8765/ until Ctrl+C. Rerun after any change in either repo.
 # --wifi serves it on this PC's Wi-Fi address instead, so phones on the same Wi-Fi can open it
 # (use that URL on the PC too). The default keeps it on this PC only.
@@ -13,12 +13,10 @@ wifi=; [ "${1:-}" = --wifi ] && { wifi=1; shift; }
 root=$(cd "$(dirname "$0")/.." && pwd)
 app=$(cd "${1:-$root/../sapucaiu}" && pwd)
 cd "$root"
-url=$(sed -n -E 's/^[[:space:]]*(export[[:space:]]+)?PLAYLISTS_URL[[:space:]]*=[[:space:]]*//p' .env 2>/dev/null | tr -d "\r\"'" | head -n 1 || true)
-[ -n "$url" ] || { echo "Missing PLAYLISTS_URL=<Apps Script URL> in .env" >&2; exit 1; }
 
 out=.preview
 rm -rf "$out"
-mkdir -p "$out/bibliothek/data"
+mkdir -p "$out/bibliothek"
 
 # events app: its tracked and new files as they are in the checkout (never gitignored ones: the server
 # lists folders, and with --wifi the whole Wi-Fi can read them), config.js from the live site (public, like on every visit)
@@ -44,13 +42,8 @@ window.fetch = (input, init = {}) => {
 };
 EOF
 
-# library: this repo's site/ plus fresh playlists, checked like pages.yml checks them
+# library: this repo's site/
 cp -r site/. "$out/bibliothek/"
-curl -fsSL "$url" -o "$out/bibliothek/data/playlists.json"
-python -c 'import json, sys
-d = json.load(open(sys.argv[1], encoding="utf-8"))
-assert isinstance(d, list) and d and all(isinstance(p.get(k), str) for p in d for k in ("id", "title", "kind", "published"))' \
-  "$out/bibliothek/data/playlists.json" || { echo "playlists.json from PLAYLISTS_URL is not a list of playlists" >&2; exit 1; }
 
 host=127.0.0.1
 if [ -n "$wifi" ]; then

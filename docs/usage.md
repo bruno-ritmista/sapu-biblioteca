@@ -1,167 +1,185 @@
-# Usage: tags, settings and how to update the page
+# Usage: the library's table, settings and how to update the page
 
-The page lists the channel's YouTube **playlists** in five sections: **Auftritte Setlists**, **Breaks**, **Desenhos**, **Shows + Solos** and **Andere**. Breaks, Desenhos and Shows + Solos together are called **arrangements** below. It reads playlists only. Video titles, tags and descriptions are never used.
+Everything the page lists comes from **one table**, `library_entries`, in a Supabase database. You edit it in the browser like a spreadsheet, and a change is live as soon as someone reloads the page. No workflow run, no commit.
 
-Members open it inside the events app, at **app.sapucaiu.de/bibliothek/**. The workflow here also publishes a copy at bruno-ritmista.github.io/sapu-biblioteca/: the events app takes its playlist data from there, so that copy must stay online.
+Members open the page inside the events app, at **app.sapucaiu.de/bibliothek/**. A copy is also published at bruno-ritmista.github.io/sapu-biblioteca/.
 
-The list is fixed at the moment you run the workflow. After you change a playlist on YouTube, the page stays as it was until you update it (see "How to update the page").
+New videos and playlists on the YouTube channel arrive in the table by themselves, as drafts that members can't see. You fill in the details once and publish them.
 
-## Tags
+## Opening the table
 
-Tags go in the **playlist description** on YouTube (Studio, Playlists, open the playlist, Description). They are not case-sensitive and can be anywhere in the text. A tag must be complete: `#show` counts, `#showcase` does not.
+supabase.com, **Sign in**, open the library's project, **Table Editor** in the menu on the left, table **library_entries**. Double-click a cell to change it.
 
-| Tag in description | Section on the page | Order |
+To find something, use **Filter** above the table, e.g. `status` equals `draft` for everything that still waits for you.
+
+## The columns
+
+One row is one **entry**: a YouTube playlist, a single video, or an arrangement that has no video yet.
+
+You fill in these:
+
+| Column | What goes in | Empty means |
 |---|---|---|
-| `#setlist` | **Auftritte Setlists** | newest first |
-| `#break` | **Breaks** | A-Z |
-| `#desenho` | **Desenhos** | A-Z |
-| `#show` or `#solo` | **Shows + Solos** | A-Z |
-| no tag, or only unknown tags | **Andere** | A-Z |
+| `status` | `draft`: waits for you, members can't see it. `published`: on the page. `hidden`: you decided not to show it | |
+| `type` | The section: `setlist` (Auftritte Setlists), `break` (Breaks), `desenho` (Desenhos), `show` (Shows + Solos), `other` (Andere) | can't be published |
+| `school` | The samba school, picked from the table `library_schools` | no school |
+| `year` | e.g. `2026` | no year |
+| `instruments` | Only for videos made for specific instruments, as a list: `["Tamborim"]` or `["Surdo 1a","Surdo 2a"]`. Allowed: Tamborim, Caixa, Repinique, Surdo 1a, Surdo 2a, Surdo 3a, Agogô, Chocalho, Cuíca, Timbal, Leiten | `[]`: the whole bateria |
+| `display_name` | Your own, shorter name. Shown exactly as written | the YouTube title, shortened by the page |
+| `display_name_en`, `display_name_pt` | English and Brazilian Portuguese name. The search finds them; the page doesn't show them yet | no translation |
+| `sign` | File name of the hand-sign image, exactly as in the storage (`Oxum.png` is not `oxum.png`) | no hand sign |
+| `notes_url` | Link to the notes (Google Sheets or PDF), starting with `https://`, shared as **Anyone with the link: Viewer**. Never Editor: anyone could change the notes | no Notes button |
 
-If a description has tags for several sections, the highest priority wins:
+These come from YouTube. Don't edit them, the next sync overwrites them: `youtube_title`, `youtube_published`, `on_youtube` (false: deleted or private on YouTube). `youtube_id` is what connects a row to its video; only touch it to add a video later (below).
 
-1. Auftritte Setlists
-2. Breaks
-3. Desenhos
-4. Shows + Solos
-5. Andere
+The table refuses what the page couldn't show: an entry without any name, a published entry without a type, a published entry with no video, sign or notes, an unknown instrument, a notes link that isn't `https://`. It then shows an error and keeps the old value. Fix the cell and save again.
 
-Example: `#show #setlist` goes to Auftritte Setlists.
+## Everyday tasks
 
-## What the page shows for each playlist
+**Publish a new video or playlist.** Upload it on YouTube as public or unlisted. It appears in the table as a draft within an hour. Set `type` and whatever else fits, then set `status` to `published`.
 
-Each playlist is one row in a list (called "card" in the rest of this page and in the code).
+**Get it right away.** Open your bookmarked refresh address (the Apps Script address with `?sync=1` at the end), on the phone or PC. It answers with a line like "64 on YouTube, 3 drafts waiting". Then reload the table. Keep this address to yourself.
 
-- **Title**: the playlist title, shortened automatically so more rows fit on a phone. Years get 2 digits (`2026` becomes `26`), and "Break" is dropped right after "School Year - ": `Grande Rio 2026 - Break Mangue` shows as `Grande Rio 26 - Mangue`. For arrangements you can write your own short title instead (see "Hand signs and notes"). The search box finds both the shown and the full title (see "Search"), and sorting uses the full title.
-- **Icons** at the right show what the row holds: **videos**, **hand sign**, **notes**. Only what exists gets an icon. They are not buttons: tapping anywhere on the row opens it.
-- Clicking any card expands it and shows the playlist in a YouTube player inside the page (next/previous and the video list are in the player itself). Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
-- **Breaks**, **Desenhos** and **Shows + Solos** cards also show, below the player, a **Notes** button (the music sheets, PDF or Google Sheets) and the conductor's **hand sign** (image). Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
+**Not for the page?** Set `status` to `hidden`. Don't delete the row: the next sync would bring it back as a draft.
 
-Only **public and unlisted** playlists are listed. Private playlists never appear. Thumbnails and dates are not shown.
+**Change or translate a name.** Fill in `display_name`, `display_name_en` or `display_name_pt`. Renaming the video on YouTube is safe too: the entry keeps all its details.
+
+**Take something off the page.** Set `status` to `hidden`. Set it back to `published` any time.
+
+**An arrangement without a video.** **Insert**, **Insert row**. Fill in `display_name`, `type`, and a `sign` or `notes_url`, set `status` to `published`, save. Leave all `youtube_...` columns as they are. With only a name it can be saved as a draft, as a reminder, but not published.
+
+**Its video arrives later.** The sync creates a separate draft for the video. Move its id over, in this order, because an id can exist only once:
+
+1. In the new draft, copy the `youtube_id`.
+2. Delete that draft row (tick it, **Delete**).
+3. Paste the id into `youtube_id` of the existing entry.
+
+The next sync fills in the title and date. If the paste is refused because the id already exists, a sync has recreated the draft in between: delete it again and repeat step 3.
+
+**Replace a one-video playlist by the video itself.** Copy the details over to the video's row, publish it, then set the playlist to `hidden`.
+
+**Add or rename a school.** Open the table **library_schools**. New school: insert a row. Rename: change the name there, and it changes on all its entries.
+
+**Add a hand sign.** Shrink the image to at most 800px on the longest side (about 300 KB) first: members open it on mobile data. Name it with plain letters, digits and `-` only (no umlauts, accents or spaces). Then **Storage** in the menu on the left, bucket **signs**, **Upload file**. Type the file name into `sign`. Keep the original on your PC: the images are not in the backup.
+
+## What the page shows for each entry
+
+Each entry is one row in a list (called "card" in the rest of this page and in the code).
+
+- **Title**: `display_name`, or the YouTube title, shortened automatically so more rows fit on a phone. Years get 2 digits (`2026` becomes `26`), and "Break" is dropped right after "School Year - ": `Grande Rio 2026 - Break Mangue` shows as `Grande Rio 26 - Mangue`.
+- **Order**: setlists newest first (without a date: last), all other sections A-Z by the full YouTube title.
+- **Icons** at the right show what the row holds: **videos**, **hand sign**, **notes**. They are not buttons: tapping anywhere on the row opens it.
+- Opening a card shows the YouTube player, the **Notes** button and the **hand sign**, whichever the entry has. Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
+
+If a video is deleted or made private on YouTube, its entry stays without a player if it has a hand sign or notes, and otherwise disappears from the page. The row stays in the table.
 
 ## Search
 
-The search box starts filtering at the 3rd character; with fewer, the page shows everything. Upper/lower case does not matter. It shows a playlist if the text
+The search box starts filtering at the 3rd character (or at two digits, a short year); with fewer, the page shows everything. Upper/lower case does not matter.
 
-- appears anywhere in its **title** (as shown, or the full playlist title), or
-- is the start of its **section's name**, or of a word in it: `des` shows all Desenhos, plus any other playlist with "des" in its title. Auftritte Setlists opens with `auf` or `set`, Shows + Solos with `sho` or `sol`.
+With several words, **every** word must match, in any order: `mangueira tamborim` shows only entries that match both. A word matches if it
 
-The box suggests the names of the sections that have playlists (Auftritte Setlists, Breaks, Desenhos, Shows + Solos, Andere). Picking one is the same as typing it. How the suggestions look depends on the browser, and some show them only after typing starts. Clear the box to see everything again.
+- appears anywhere in the title (as shown, or the full YouTube title), the English or Portuguese name, the school, the year or an instrument, or
+- is the start of the **section's name**, or of a word in it: `des` shows all Desenhos, `sol` all Shows + Solos.
+
+The box suggests the sections, schools and instruments in use. Picking one replaces the whole text, so combinations are typed. How the suggestions look depends on the browser. Clear the box to see everything again.
+
+## Backup
+
+Once a week the sync saves the whole table as a file in the channel account's Google Drive, folder **Library backups** (`library-2026-12-23.json`). To get back a single value, open the file and look it up.
+
+To restore everything, open **SQL Editor** in Supabase, paste the text below, replace `PASTE THE FILE HERE` with the whole content of the file, and press **Run**. This **replaces all entries** by those in the file. If anything goes wrong, nothing is changed.
+
+```sql
+begin;
+create temp table backup on commit drop as select $backup$
+PASTE THE FILE HERE
+$backup$::jsonb as rows;
+insert into library_schools (name)
+  select distinct r->>'school' from backup, jsonb_array_elements(rows) r where r->>'school' is not null
+  on conflict do nothing;
+delete from library_entries where true;
+insert into library_entries select e.* from backup, jsonb_populate_recordset(null::library_entries, rows) e;
+commit;
+```
 
 ## Settings: where each one lives
 
 | Setting | Where | Notes |
 |---|---|---|
-| Which playlists are listed | Apps Script (`apps-script/playlists-endpoint.js`), running under the **channel's Google account** | Only that login can see the channel's unlisted playlists. |
-| Apps Script address (`/exec` URL) | GitHub secret `PLAYLISTS_URL` (repo Settings, Secrets and variables, Actions) | Not in the repo. Change it there if you redeploy the script as a new deployment. |
-| Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. |
-| Notes Apps Script address (`/exec` URL) | GitHub secret `NOTES_SHARING_URL` | Not in the repo. |
+| Content | Supabase project, table `library_entries` | Structure and access rules: `supabase/library.sql` |
+| Hand-sign images | Supabase project, Storage, bucket `signs` | Public: anyone with an image's address can open it. |
+| Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries. The project's **secret** key must never be put anywhere here. |
+| YouTube sync, manual refresh, backup | Apps Script (`apps-script/library-sync.js`), running under the **channel's Google account**, every hour | Only that login can see the channel's unlisted videos. Setup steps are at the top of the file. |
+| Address, key and sync token for the script | Script Properties of that Apps Script project | The token is secret. The database only knows its hash. |
+| Playlist list for the events app's deploy | Apps Script (`apps-script/playlists-endpoint.js`), address in the GitHub secret `PLAYLISTS_URL` | The page doesn't use it any more, but the events app's deploy leaves the library out if `data/playlists.json` is missing from the github.io copy. |
+| Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
-| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. |
+| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public. |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
 | Look, texts, fonts | `site/index.html` and `site/assets/` | Copied from the Sapucaiu events app, with the author's agreement. |
-| Hand signs and notes links | `site/arrangements.md` and `site/assets/signs/` | Committed, so public. See "Hand signs and notes". |
-| Playlist data | `site/data/playlists.json` | Created by the workflow on every run. Never commit it or put it in the release: it holds the playlist links (it is in `.gitignore`, and the workflow fails if it is in `site.tar.gz`). |
 
 ## How to update the page
 
-Do this after you create, rename or delete a playlist, add or remove videos, or change a tag in a description.
+Only for changes to the page itself (`site/`). Content changes in the table need none of this.
 
-1. Make the change on YouTube.
-2. Open the repo on GitHub (website or GitHub mobile app), tab **Actions**.
-3. Pick **Deploy page** in the list on the left.
-4. Tap **Run workflow**, choose branch `main`, tap the green **Run workflow** button.
-5. Wait about a minute until the whole run shows a green tick (both jobs, **check** and **deploy**). The github.io copy is now up to date.
-6. Open the events app's repo (Sapucaiu-no-Samba/sapucaiu), tab **Actions**, run **Deploy to GitHub Pages** on `main` the same way.
-7. When that run shows a green tick, reload app.sapucaiu.de/bibliothek/.
+1. Push or merge the change to `main`. The workflow **Deploy page** then starts by itself. To start it by hand: repo on GitHub, tab **Actions**, **Deploy page**, **Run workflow**, branch `main`.
+2. Wait until the whole run shows a green tick. The github.io copy is now up to date.
+3. Open the events app's repo (Sapucaiu-no-Samba/sapucaiu), tab **Actions**, run **Deploy to GitHub Pages** on `main` the same way.
+4. When that run shows a green tick, reload app.sapucaiu.de/bibliothek/.
 
-A push to `main` that changes anything inside `site/` also runs the workflow (steps 2 to 5). Steps 6 and 7 are still needed for the events app to show the change.
+## Checking a change with the real content before it goes live
 
-## Checking a change with the real playlists before it goes live
-
-Testing on your computer uses made-up playlists. To test a change with the real ones, without publishing it:
+Testing on your computer uses made-up entries. To test a change with the real ones, without publishing it:
 
 - Open a pull request from your branch. The workflow runs on it by itself (for changes in `site/`, `scripts/` or the workflow), or
-- run the workflow as above, but choose your branch instead of `main`.
+- run the workflow by hand, but choose your branch instead of `main`.
 
-A green tick means the page works with the real data. Only `main` is published, so nothing goes online. The run log shows counts and problems only, never the playlists (the repo is public).
+A green tick means the page works with the real data. Only `main` is published, so nothing goes online. The run log shows counts and problems only, never titles or links (the repo is public).
 
 Every run does these checks, in this order:
 
 | Check | Pull request or other branch | `main` |
 |---|---|---|
 | **Fetch playlists**: the Apps Script answer is a non-empty, well-formed list | fails | fails, nothing is published |
-| **Check arrangements index**: the `arrangements.md` table (see "Hand signs and notes") | fails on an error | warns only, page is published |
+| **Fetch published entries**: the database answers with at least one entry | fails | fails, nothing is published |
 | **Test the check scripts**: the unit tests in `scripts/*.test.mjs` | fails | fails, nothing is published |
-| **Check notes links**: every Notes link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
-| **Check page renders**: the page, opened in a hidden browser, shows one card per playlist | fails | fails, nothing is published |
+| **Check notes links**: every published notes link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
+| **Check page renders**: the page, opened in a hidden browser, shows one card per published entry | fails | fails, nothing is published |
 
-On `main` a failed table or notes check shows as a warning on the run page: a bad row only loses its sign or notes, so the page still goes online. Fix it, then push again.
+A notes link that is shared wrongly is only found by the next run, not when you add it to the table.
 
 ## Testing the page in a browser
 
-Browser tests in `tests/e2e/` open the page in a hidden Chromium and click through it with made-up playlists. Run them with `npm run test:e2e` before you push a change to `site/`. Setup, commands and troubleshooting: `docs/testing.md`.
-
-## Hand signs and notes
-
-Arrangement extras live in the repo, not on YouTube:
-
-- `site/arrangements.md` is a table with one row per arrangement:
-
-  ```
-  | Arrangement | Sign | Notes | Short title |
-  |---|---|---|---|
-  | Break Finger Mund-Ecke (Viradouro 2001) | viradouro-2001.png | https://docs.google.com/spreadsheets/d/... | Finger Mund-Ecke |
-  | Mocidade Bateria Show Biber | | https://example.com/biber.pdf |
-  ```
-
-  **Arrangement** is the playlist title exactly as on YouTube (upper/lower case ignored). **Sign** is the image file name, exactly as the file is named: here upper/lower case **does** matter (`Oxum.png` is not `oxum.png`). **Notes** is an `https://` link to a Google Sheets document or a PDF, shared as **Anyone with the link: Viewer**. Never use Editor: the link is public, so anyone could change the notes. **Short title** is optional: if filled in, the page shows it exactly as written; if it is empty or left out, the page shortens the playlist title itself. Leave a cell empty to show nothing for it.
-- Hand-sign images go in `site/assets/signs/` (PNG, JPG or SVG). Shrink photos to at most 800px on the longest side (about 300 KB) first: members open them on mobile data.
-
-To add or change one: drop the image into `site/assets/signs/`, edit `site/arrangements.md` (the GitHub website or mobile app works), and push to `main`. The push runs the workflow, so the github.io copy updates by itself; for the events app, then do steps 6 and 7 of "How to update the page".
-
-**The YouTube playlists decide what is shown.** A row whose name matches no arrangement playlist is ignored. An arrangement playlist without a row still gets a card, with only the player. **If you rename a playlist on YouTube, rename its row too**, or the arrangement loses its sign and notes. Use titles, never playlist ids or links: this file is public.
-
-`scripts/check-arrangements.js` checks the table (run it locally with `node scripts/check-arrangements.js`):
-
-| Problem | Level |
-|---|---|
-| Row without the first `\|`, row without 3 or 4 cells (deleted `\|`, `\|` in a name), empty Arrangement | **error** |
-| Sign that is not a file in `site/assets/signs/` (upper/lower case counts) | **error** |
-| Notes that do not start with `https://`, or contain a space (deleted `\|` before the Short title) | **error** |
-| Same Arrangement in two rows (only the last one is used) | warning |
-| Arrangement that matches no arrangement playlist | warning |
-
-`scripts/check-notes.mjs` checks the Notes links (malformed, not reachable, or Google file shared as Commenter or Editor). The Google sharing is read through the notes Apps Script (`NOTES_SHARING_URL`), which runs under the account that owns the notes, so notes files must be openable by that account.
-
-When each check fails or only warns: see "Checking a change with the real playlists before it goes live".
-
-If `arrangements.md` is missing or broken, the page still works, just without signs, notes and your own short titles.
+Browser tests in `tests/e2e/` open the page in a hidden Chromium and click through it with made-up entries. Run them with `npm run test:e2e` before you push a change to `site/`. Setup, commands and troubleshooting: `docs/testing.md`.
 
 ## If the Apps Script code changes
 
-Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`playlists-endpoint.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the old code keeps running. Then run the workflow.
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js` and `playlists-endpoint.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
 
 ## When something looks wrong
 
 | Symptom | Likely cause and fix |
 |---|---|
-| Page is missing a new playlist | The workflow was not run after the change, or the playlist is private. |
-| A playlist is in the wrong section | The tag is missing, misspelled or incomplete (`#showcase` is not `#show`), or a higher-priority tag is also in the description. Fix it, then run the workflow. |
-| A playlist is missing | It may be private. Set it to unlisted or public, then run the workflow. |
-| The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. Check the secret and open the `/exec` address in a private window: it should show JSON. |
-| The run fails at "Check page renders" | The page shows fewer cards than there are playlists with the real data, or the error "could not be loaded". A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first (see "Checking a change with the real playlists"). |
+| "Die Liste konnte nicht geladen werden." | No internet, a Supabase outage, or the project is paused. Supabase pauses free projects that nobody uses for a week; the hourly sync normally prevents that. Open the project on supabase.com and press **Restore** or **Resume**. Then check why the sync stopped (next row). |
+| New videos don't arrive in the table | Open the refresh address. If it shows an error: open the script in Apps Script with the channel account, **Executions** shows why it failed. "Authorization" errors: run `librarySync` once by hand and approve the access. "invalid token": `SYNC_TOKEN` in the Script Properties doesn't match the database. Google also emails the channel account when an hourly run fails. |
+| A new video still doesn't arrive | It is private on YouTube (also: scheduled), or the playlist is empty. |
+| An entry is not on the page | `status` is not `published`, or its video is gone (`on_youtube` is false) and it has no sign or notes. |
+| The hand sign is missing on the page | The name in `sign` is not exactly the file name in the bucket `signs` (upper/lower case counts). |
+| The table refuses a change | Read the error: it names the rule, see "The columns". |
+| The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. |
+| The run fails at "Fetch published entries" | The project is paused or down, or the address or key in `site/index.html` is wrong. |
+| The run fails at "Check page renders" | A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first. |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
 | The run does not start | Only the repo owner can start it. |
-| The run fails at "Test the check scripts" | A change in `scripts/` broke a check script. Nothing is published. Run `node --test scripts/*.test.mjs` on your computer to see which test fails. |
-| "Check notes links" fails | The run page lists each bad link. In Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
-| Apps Script shows an authorization error | The channel account must keep its access and may need to approve the script again. Open the script and run it once. |
+| The run fails at "Test the check scripts" | A change in `scripts/` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/*.test.mjs` on your computer to see which one fails. |
+| "Check notes links" fails | The run page lists the id of each entry with a bad link. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
 
 ## Privacy
 
-Anyone who has the page link can see the playlists, and playlist links are inside the published page. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
+Anyone can read the published entries, with their YouTube and notes links: the page and this repo contain the database's address and public key. Drafts and hidden entries can't be read, and nothing can be changed that way. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
 
-The notes links and hand-sign images are in this public repo, so anyone can find them, even without the page link. Removing a link from `site/arrangements.md` does not hide it: it stays in the git history. To cut access to notes, change or stop the sharing in Google Drive.
+To cut access to notes, change or stop the sharing in Google Drive. Notes links and hand signs from before the database are still in this repo's public git history.
 
-Opening a card loads the YouTube player (youtube-nocookie.com), even before play is pressed. The visitor's browser then contacts Google servers, which get the visitor's IP address, and YouTube stores data in the browser (local storage). The nocookie player only sets fewer cookies; it does not keep visitor data away from Google. Closed cards load nothing from YouTube.
+Opening a card loads the YouTube player (youtube-nocookie.com), even before play is pressed. The visitor's browser then contacts Google servers, which get the visitor's IP address, and YouTube stores data in the browser (local storage). The nocookie player only sets fewer cookies; it does not keep visitor data away from Google. Closed cards load nothing from YouTube. The list itself and the hand signs come from Supabase, which gets the visitor's IP address too.
