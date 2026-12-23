@@ -1,6 +1,6 @@
 # Usage: tags, settings and how to update the page
 
-The page lists the channel's YouTube **playlists** in two sections, **Setlists** and **Arrangements**. It reads playlists only. Video titles, tags and descriptions are never used.
+The page lists the channel's YouTube **playlists** in five sections: **Auftritte Setlists**, **Breaks**, **Desenhos**, **Shows + Solos** and **Andere**. Breaks, Desenhos and Shows + Solos together are called **arrangements** below. It reads playlists only. Video titles, tags and descriptions are never used.
 
 Members open it inside the events app, at **app.sapucaiu.de/bibliothek/**. The workflow here also publishes a copy at bruno-ritmista.github.io/sapu-biblioteca/: the events app takes its playlist data from there, so that copy must stay online.
 
@@ -12,17 +12,21 @@ Tags go in the **playlist description** on YouTube (Studio, Playlists, open the 
 
 | Tag in description | Section on the page | Order |
 |---|---|---|
-| `#setlist` | **Setlists** | newest first |
-| `#break`, `#desenho` or `#show` | **Arrangements** | A-Z |
+| `#setlist` | **Auftritte Setlists** | newest first |
+| `#break` | **Breaks** | A-Z |
+| `#desenho` | **Desenhos** | A-Z |
+| `#show` or `#solo` | **Shows + Solos** | A-Z |
 | no tag, or only unknown tags | **Andere** | A-Z |
 
 If a description has tags for several sections, the highest priority wins:
 
-1. Setlists
-2. Arrangements
-3. Andere
+1. Auftritte Setlists
+2. Breaks
+3. Desenhos
+4. Shows + Solos
+5. Andere
 
-Example: `#show #setlist` goes to Setlists.
+Example: `#show #setlist` goes to Auftritte Setlists.
 
 ## What the page shows for each playlist
 
@@ -31,7 +35,7 @@ Each playlist is one row in a list (called "card" in the rest of this page and i
 - **Title**: the playlist title, shortened automatically so more rows fit on a phone. Years get 2 digits (`2026` becomes `26`), and "Break" is dropped right after "School Year - ": `Grande Rio 2026 - Break Mangue` shows as `Grande Rio 26 - Mangue`. For arrangements you can write your own short title instead (see "Hand signs and notes"). The search box finds both the shown and the full title (see "Search"), and sorting uses the full title.
 - **Icons** at the right show what the row holds: **videos**, **hand sign**, **notes**. Only what exists gets an icon. They are not buttons: tapping anywhere on the row opens it.
 - Clicking any card expands it and shows the playlist in a YouTube player inside the page (next/previous and the video list are in the player itself). Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
-- **Arrangements** cards also show, below the player, a **Notes** button (the music sheets, PDF or Google Sheets) and the conductor's **hand sign** (image). Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
+- **Breaks**, **Desenhos** and **Shows + Solos** cards also show, below the player, a **Notes** button (the music sheets, PDF or Google Sheets) and the conductor's **hand sign** (image). Anything not set up for that arrangement is simply left out (see "Hand signs and notes").
 
 Only **public and unlisted** playlists are listed. Private playlists never appear. Thumbnails and dates are not shown.
 
@@ -40,9 +44,9 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 The search box starts filtering at the 3rd character; with fewer, the page shows everything. Upper/lower case does not matter. It shows a playlist if the text
 
 - appears anywhere in its **title** (as shown, or the full playlist title), or
-- is the start of its **section's name**: `arr` shows all Arrangements, plus any other playlist with "arr" in its title.
+- is the start of its **section's name**, or of a word in it: `des` shows all Desenhos, plus any other playlist with "des" in its title. Auftritte Setlists opens with `auf` or `set`, Shows + Solos with `sho` or `sol`.
 
-The box suggests the names of the sections that have playlists (Setlists, Arrangements, Andere). Picking one is the same as typing it. How the suggestions look depends on the browser, and some show them only after typing starts. Clear the box to see everything again.
+The box suggests the names of the sections that have playlists (Auftritte Setlists, Breaks, Desenhos, Shows + Solos, Andere). Picking one is the same as typing it. How the suggestions look depends on the browser, and some show them only after typing starts. Clear the box to see everything again.
 
 ## Settings: where each one lives
 
