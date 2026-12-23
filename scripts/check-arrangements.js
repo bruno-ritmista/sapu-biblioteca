@@ -3,9 +3,9 @@
 // warning: probably a mistake, the page still works.
 // The name check needs site/data/playlists.json (fetched by the workflows); skipped without it.
 // Parses the table the same way as site/index.html: keep both in step.
-// Run from the repo root: node scripts/check-arrangements.js
+// Run from the repo root: node scripts/check-arrangements.js [file], default site/arrangements.md
 const fs = require('fs');
-const MD = 'site/arrangements.md', SIGNS = 'site/assets/signs';
+const MD = process.argv[2] || 'site/arrangements.md', SIGNS = 'site/assets/signs';
 let errors = 0;
 const say = (level, line, msg) => {
   if (level === 'error') errors++;
