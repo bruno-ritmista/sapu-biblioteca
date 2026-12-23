@@ -39,8 +39,11 @@ test.describe('A. search', () => {
   });
 
   test('3. case-insensitive, umlauts', async ({ page }) => {
-    await search(page).fill('SETLIST');  // the section's name: all setlists, also "Break Oxum"
-    await expect(page.locator('section:visible h2')).toHaveText(['Setlists']);
+    await search(page).fill('SETLIST');  // a word of the section's name: all setlists, also "Break Oxum"
+    await expect(page.locator('section:visible h2')).toHaveText(['Auftritte Setlists']);
+    await expect(titles(page)).toHaveCount(4);
+    await search(page).fill('auftr');  // the start of the name
+    await expect(page.locator('section:visible h2')).toHaveText(['Auftritte Setlists']);
     await expect(titles(page)).toHaveCount(4);
     await search(page).fill('über');  // title has "Über"
     await expect(titles(page)).toHaveText(['Ärger Über Öl']);
@@ -96,14 +99,14 @@ test.describe('A. search', () => {
     await expect(page.locator('#other .card-title')).toHaveText(['Desfile Warm-up']);  // "des" in the title
     await expect(page.locator('section:visible h2')).toHaveText(['Desenhos', 'Andere']);
     await search(page).fill('bre');  // all Breaks, plus the setlist "Break Oxum" by its title
-    await expect(page.locator('section:visible h2')).toHaveText(['Setlists', 'Breaks']);
+    await expect(page.locator('section:visible h2')).toHaveText(['Auftritte Setlists', 'Breaks']);
     await expect(page.locator('#break details.card')).toHaveCount(4);
     await expect(page.locator('#setlist .card-title')).toHaveText(['Break Oxum']);
     await search(page).fill('sho');
-    await expect(page.locator('section:visible h2')).toHaveText(['Shows+Solos']);
+    await expect(page.locator('section:visible h2')).toHaveText(['Shows + Solos']);
     await expect(page.locator('#show details.card')).toHaveCount(3);
-    await search(page).fill('solo');  // the second part of "Shows+Solos" opens it too
-    await expect(page.locator('section:visible h2')).toHaveText(['Shows+Solos']);
+    await search(page).fill('solo');  // the second word of "Shows + Solos" opens it too
+    await expect(page.locator('section:visible h2')).toHaveText(['Shows + Solos']);
     await expect(page.locator('#show details.card')).toHaveCount(3);
     await search(page).fill('enho');  // inside the name, not its start: titles only
     await expect(titles(page)).toHaveText(['Desenho Mangue']);
@@ -223,7 +226,7 @@ test.describe('found in the repo', () => {
       ['Break (a+b) .* [x]', 'Break Oxum', 'Break Skript', 'Break Unsicher']);
     await expect(page.locator('#desenho .card-title')).toHaveText(['Ärger Über Öl', 'Desenho Mangue']);  // Ä next to A
     await expect(page.locator('#show .card-title')).toHaveText([LONG_TITLE, 'Show Fehlt', 'Solo Tamborim']);
-    await expect(page.locator('section:visible h2')).toHaveText(['Setlists', 'Breaks', 'Desenhos', 'Shows+Solos', 'Andere']);
+    await expect(page.locator('section:visible h2')).toHaveText(['Auftritte Setlists', 'Breaks', 'Desenhos', 'Shows + Solos', 'Andere']);
   });
 
   test('19. icons: what the row holds, extras only on breaks, desenhos and shows, words for screen readers', async ({ page }) => {
@@ -277,7 +280,7 @@ test.describe('found in the repo', () => {
   test('21a. search suggests only sections with playlists, none if only one', async ({ page }) => {
     await openLibrary(page, { playlists: playlists.filter(p => p.kind !== 'other') });
     await expect(cards(page)).toHaveCount(playlists.length - 1);
-    expect(await suggestions(page)).toEqual(['Setlists', 'Breaks', 'Desenhos', 'Shows+Solos']);
+    expect(await suggestions(page)).toEqual(['Auftritte Setlists', 'Breaks', 'Desenhos', 'Shows + Solos']);
     await openLibrary(page, { playlists: playlists.filter(p => p.kind === 'show') });  // later routes win
     await expect(cards(page)).toHaveCount(3);
     expect(await suggestions(page)).toEqual([]);
@@ -286,9 +289,9 @@ test.describe('found in the repo', () => {
   test('21b. picking a suggestion is the same as typing it', async ({ page }) => {
     await openLibrary(page);
     await expect(cards(page)).toHaveCount(playlists.length);
-    expect(await suggestions(page)).toEqual(['Setlists', 'Breaks', 'Desenhos', 'Shows+Solos', 'Andere']);
+    expect(await suggestions(page)).toEqual(['Auftritte Setlists', 'Breaks', 'Desenhos', 'Shows + Solos', 'Andere']);
     // the full names match no title, so each shows its section only
-    for (const [n, name, count] of [[1, 'Breaks', 4], [2, 'Desenhos', 2], [3, 'Shows+Solos', 3]]) {
+    for (const [n, name, count] of [[1, 'Breaks', 4], [2, 'Desenhos', 2], [3, 'Shows + Solos', 3]]) {
       // the browser's suggestion popup can't be clicked: set the value the way picking does, with an input event
       await search(page).evaluate((i, n) => {
         i.value = i.list.options[n].value;
