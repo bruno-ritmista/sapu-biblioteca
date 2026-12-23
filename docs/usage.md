@@ -44,7 +44,7 @@ Only **public and unlisted** playlists are listed. Private playlists never appea
 The search box starts filtering at the 3rd character; with fewer, the page shows everything. Upper/lower case does not matter. It shows a playlist if the text
 
 - appears anywhere in its **title** (as shown, or the full playlist title), or
-- is the start of its **section's name**: `des` shows all Desenhos, plus any other playlist with "des" in its title.
+- is the start of its **section's name**: `des` shows all Desenhos, plus any other playlist with "des" in its title. Shows+Solos opens with `sho` or `sol`.
 
 The box suggests the names of the sections that have playlists (Setlists, Breaks, Desenhos, Shows+Solos, Andere). Picking one is the same as typing it. How the suggestions look depends on the browser, and some show them only after typing starts. Clear the box to see everything again.
 

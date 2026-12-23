@@ -102,6 +102,9 @@ test.describe('A. search', () => {
     await search(page).fill('sho');
     await expect(page.locator('section:visible h2')).toHaveText(['Shows+Solos']);
     await expect(page.locator('#show details.card')).toHaveCount(3);
+    await search(page).fill('solo');  // the second part of "Shows+Solos" opens it too
+    await expect(page.locator('section:visible h2')).toHaveText(['Shows+Solos']);
+    await expect(page.locator('#show details.card')).toHaveCount(3);
     await search(page).fill('enho');  // inside the name, not its start: titles only
     await expect(titles(page)).toHaveText(['Desenho Mangue']);
     await search(page).fill('Andere');

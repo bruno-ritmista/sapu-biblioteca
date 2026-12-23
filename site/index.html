@@ -191,7 +191,9 @@ function render() {
   const query = shownQuery = typedQuery();
   let hits = 0;
   for (const s of document.querySelectorAll('section')) {
-    const wholeSection = sectionName(s).toLowerCase().startsWith(query);
+    // each part of "Shows+Solos" counts as a name too: "solo" opens it
+    const name = sectionName(s).toLowerCase();
+    const wholeSection = [name, ...name.split('+')].some(n => n.startsWith(query));
     // full title too: "2026" and "Break" must find rows that show "26" or no "Break"
     const list = all.filter(p => p.kind === s.id
       && (wholeSection || [shown(p), p.title].some(t => t.toLowerCase().includes(query))));
