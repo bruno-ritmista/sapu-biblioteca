@@ -2,8 +2,8 @@
  * Admin bridge for scripts/youtube-check.mjs (Google Apps Script web app).
  *
  * Same Apps Script project and /exec URL as playlists-endpoint.js (channel account):
- * doGet there serves the page feed, doPost here reads and updates the channel's videos
- * and playlists. All rule logic is local; this file only checks the token and calls the API.
+ * doGet there serves the playlist list and starts the sync (library-sync.js), doPost here reads
+ * and updates the channel's videos and playlists. All rule logic is local; this file only checks the token and calls the API.
  *
  * Setup: Project Settings -> Script properties -> ADMIN_TOKEN = a long random string.
  * After every edit: Deploy -> Manage deployments -> edit the existing deployment -> New version

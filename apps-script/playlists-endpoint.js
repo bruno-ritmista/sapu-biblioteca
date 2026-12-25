@@ -8,7 +8,9 @@
  * Deploy -> New deployment -> Web app -> Execute as: Me, Access: Anyone.
  * After every edit: Deploy -> Manage deployments -> New version.
  */
-function doGet() {
+function doGet(e) {
+  // manual refresh of the library's database (library-sync.js): answers with counts only
+  if (e && e.parameter.sync) return ContentService.createTextOutput(librarySync());
   const out = [];
   let token;
   do {
@@ -25,9 +27,11 @@ function doGet() {
         id: p.id,
         title: p.snippet.title,
         count: p.contentDetails.itemCount,
-        // priority when tags conflict: setlist > arrangement > other
+        // priority when tags conflict: setlist > break > desenho > show/solo > other
         kind: /#setlist\b/i.test(d) ? 'setlist'
-          : /#(break|desenho|show)\b/i.test(d) ? 'arrangement' : 'other',
+          : /#break\b/i.test(d) ? 'break'
+          : /#desenho\b/i.test(d) ? 'desenho'
+          : /#(show|solo)\b/i.test(d) ? 'show' : 'other',
         published: p.snippet.publishedAt // sorting only
       });
     });

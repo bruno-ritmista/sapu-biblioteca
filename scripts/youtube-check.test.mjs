@@ -46,7 +46,8 @@ test('private passes the visibility rule, a missing part counts as unset', () =>
 });
 
 test('playlist kind tag regex: whole tag only, any case', () => {
-  assert.deepEqual(checkItem(playlist('p', [], {snippet: {description: 'x #SHOW'}}), rules.playlist), []);
+  for (const description of ['x #SHOW', '#solo'])
+    assert.deepEqual(checkItem(playlist('p', [], {snippet: {description}}), rules.playlist), []);
   assert.deepEqual(fields(checkItem(playlist('p', [], {snippet: {description: '#showcase'}}), rules.playlist)), ['snippet.description']);
 });
 
@@ -73,7 +74,7 @@ test('orphans, dead items and duplicate titles', () => {
   assert.deepEqual(out.filter(f => f.field === 'video').map(f => f.actual), ['"secret" is private', '"Deleted video" is deleted']);
   const dup = out.filter(f => f.field === 'title');
   assert.equal(dup.length, 1);
-  assert.match(dup[0].actual, /2 playlists/);  // the private one is not on the page
+  assert.match(dup[0].actual, /2 playlists/);  // the private one can't be in the library
 });
 
 test('buildUpdate sends the whole changed part, keeps untouched fields, omits cleared languages', () => {

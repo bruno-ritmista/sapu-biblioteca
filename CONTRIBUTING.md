@@ -10,7 +10,7 @@ Work almost always starts from an issue. Issue bodies follow `.github/ISSUE_TEMP
 
 ## Plans
 
-- A handover plan is written before implementation, in its own session, and saved in `docs/plan/`. Its content is free-form.
+- A handover plan is written before implementation, in its own session, and saved in `docs/plans/`. Its content is free-form.
 - A fresh session then implements the plan, and updates the plan with implementation status and any deviation.
 - Plans are local only. They can hold sensitive details, so never commit them, and never link or quote them in issues or pull requests.
 
@@ -35,12 +35,15 @@ The owner merges and deploys, never the AI. The AI may say which deploy steps wi
 
 ## After the merge
 
-Once the pull request is merged (`gh pr view <number> --json state` shows `MERGED`), the AI deletes its local work tree and branch:
+Once the pull request is merged (`gh pr view <number> --json state` shows `MERGED`), the AI first copies the plans from its work tree to the `main` work tree, then deletes its local work tree and branch:
 
 ```sh
+cp -n <work tree folder>/docs/plans/* <main work tree folder>/docs/plans/
 git worktree remove <work tree folder>
 git branch -D <branch>
 git fetch --prune
 ```
+
+Plans are ignored by git, so `git worktree remove` deletes them without a warning, and there is no other copy. Before removing the work tree, check that every plan in it has an identical copy in `main`. `-n` never overwrites: if `main` has a different plan with the same name, ask the owner.
 
 `-D`, not `-d`: after a squash merge, git does not see the branch as merged. Only delete after `MERGED` is confirmed. GitHub deletes the remote branch on merge.

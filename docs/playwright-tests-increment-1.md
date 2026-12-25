@@ -43,7 +43,7 @@ The repo is public: fixtures use made-up titles and ids (`PLtest001`, ...), neve
 Fixture content:
 
 - 3 setlists with different `published` dates, one with `count: 1`.
-- Arrangements: one with sign and notes, one with only notes, one with a sign file that does not exist, one with an `http://` (not https) notes link, one with umlauts and mixed case in the title, one with a title of 200+ characters.
+- Arrangements (since #33 split into Breaks, Desenhos and Shows+Solos, each with its own sign and notes cases): one with sign and notes, one with only notes, one with a sign file that does not exist, one with an `http://` (not https) notes link, one with umlauts and mixed case in the title, one with a title of 200+ characters.
 - 1 `other`.
 - A setlist whose title equals an arrangement row's title.
 - Titles that contain regex or HTML characters, e.g. `Break (a+b) .* [x]` and `<b>bold</b> & "quotes"`.
@@ -94,7 +94,7 @@ Not testable here: that the video really plays or stops inside YouTube's player.
 
 Each is cheap and covers behaviour the code comments call out as deliberate.
 
-18. **Order**: setlists newest first, arrangements and Andere A-Z in German collation. (`index.html` sort in the fetch chain.)
+18. **Order**: setlists newest first, Breaks, Desenhos, Shows+Solos and Andere A-Z in German collation. (`index.html` sort in the fetch chain.)
 19. **Subtitles**: `1 Video` vs `N Videos`; arrangement subtitle `2 Videos, Handzeichen, Noten`; setlist cards never get extras even if the title matches a row.
 20. **Hand sign**: the image `src` is set only on first open (closed cards cost no data); a missing file leaves no broken `<img>`.
 21. **Section filter**: dropdown lists only sections that have playlists; choosing one shows only that section.

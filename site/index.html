@@ -91,18 +91,23 @@ details[open] summary::after{transform:translateY(25%) rotate(225deg)}
   <nav><a href="https://app.sapucaiu.de/">Alle Veranstaltungen</a><a href="./" aria-current="page">Bibliothek</a></nav>
 </div></header>
 <div class="wrap">
-  <!-- autocomplete off: suggest only the section names, never earlier searches -->
-  <input class="input" id="q" type="search" list="sections" autocomplete="off" placeholder="Suchen … (z. B. Setlists)" aria-label="Suchen">
-  <datalist id="sections"></datalist>
+  <!-- autocomplete off: suggest only what is in the list below, never earlier searches -->
+  <input class="input" id="q" type="search" list="suggest" autocomplete="off" placeholder="🔍 Mangueira, Tamborim, 2026" aria-label="Suchen">
+  <datalist id="suggest"></datalist>
   <div class="msg" id="msg" hidden></div>
-  <!-- one name per section: the data's `kind` is the section id; the heading is also what the search box suggests and matches -->
-  <section id="setlist" hidden><h2>Setlists</h2><div class="grid"></div></section>
-  <section id="arrangement" hidden><h2>Arrangements</h2><div class="grid"></div></section>
+  <!-- one name per section: an entry's `type` is the section id; the heading is also what the search box suggests and matches -->
+  <section id="setlist" hidden><h2>Auftritte Setlists</h2><div class="grid"></div></section>
+  <section id="break" hidden><h2>Breaks</h2><div class="grid"></div></section>
+  <section id="desenho" hidden><h2>Desenhos</h2><div class="grid"></div></section>
+  <section id="show" hidden><h2>Shows + Solos</h2><div class="grid"></div></section>
   <section id="other" hidden><h2>Andere</h2><div class="grid"></div></section>
 </div>
 <footer><div class="bar">Sapucaiu no Samba · Berlin</div></footer>
 <script>
-// Data file is written by the GitHub workflow (not committed). Shape: [{id,title,count,kind,published}]
+// The content is the table library_entries (supabase/library.sql). Address and key are public by design:
+// the key only reads published entries. pages.yml reads both from these two lines: keep their form.
+const SUPABASE_URL = 'https://saudtvznstczprpjvjav.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_KqgoD9FRIL_nv6w76DSwbQ_HLUIi4DH';
 const $ = id => document.getElementById(id);
 // first name the events app saved (same origin); absent until it has been opened once
 // localStorage throws when the browser blocks site data: the page must still work, just without the chip
@@ -114,13 +119,11 @@ const T = {videos: 'Videos', notes: 'Noten', sign: 'Handzeichen',
            none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'};
 const tr = k => T[k];
 
-// Extras for arrangement cards from arrangements.md, keyed by lowercased trimmed playlist title: {sign, notes, short}
-let extras = {};
-const extra = p => p.kind === 'arrangement' && extras[p.title.trim().toLowerCase()] || {};
-// Title as shown: the short title from arrangements.md, else the playlist title with 2-digit years and
-// without "Break" right after "School Year - ". Sorting, player and image texts keep the full title.
-const shown = p => extra(p).short
-  || p.title.replace(/(\b(?:19|20)\d\d - )Break /g, '$1').replace(/\b(?:19|20)(\d\d)\b/g, '$1');
+// Full title: for sorting, player and image texts. An entry without a video only has its display name.
+const full = p => p.youtube_title || p.display_name;
+// Title as shown: the display name, else the YouTube title with 2-digit years and without "Break" right after "School Year - "
+const shown = p => p.display_name
+  || p.youtube_title.replace(/(\b(?:19|20)\d\d - )Break /g, '$1').replace(/\b(?:19|20)(\d\d)\b/g, '$1');
 const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 const ICON = {
   videos: svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 8.5v7l6-3.5z"/>'),
@@ -139,39 +142,41 @@ function link(cls, href) {
 
 function card(p) {
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = shown(p);
-  // every card expands to an embedded playlist player; arrangements also show the notes and the hand sign
-  const x = extra(p);
-  const hasNotes = /^https:\/\//i.test(x.notes);  // PDF or Google Sheets; https only, never javascript: links
+  // a card opens to its player, notes and hand sign: whatever the entry has
+  const video = p.youtube_id;  // none: no player
+  const hasNotes = /^https:\/\//i.test(p.notes_url);  // PDF or Google Sheets; https only, never javascript: links
   // icons only show what the row holds (the whole row is the button); screen readers get the words
-  const has = [p.id && 'videos', x.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
+  const has = [video && 'videos', p.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
   const m = document.createElement('span'); m.className = 'has';
   m.innerHTML = '<span class="sr">' + has.map(tr).join(', ') + '</span>' + has.map(k => ICON[k]).join('');
   const d = document.createElement('details'); d.className = 'card';
   const s = document.createElement('summary'); s.append(h, m);
   const b = document.createElement('div'); b.className = 'card-body';
   const f = document.createElement('iframe');
-  f.title = p.title;
+  f.title = full(p);
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';  // autoplay: lets the playlist go on to the next video
   f.allowFullscreen = true;
   // nocookie: fewer YouTube cookies, but opening a card already loads Google servers (they get the visitor's IP)
-  f.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(p.id);
+  // a video id has 11 characters, a playlist id more
+  if (video) f.src = 'https://www.youtube-nocookie.com/embed/'
+    + (video.length === 11 ? '' : 'videoseries?list=') + encodeURIComponent(video);
   // in the page only while open: nothing loads before opening, and closing stops the sound (reopening starts over)
   // opening a card closes the others, so two players never play over each other
   d.addEventListener('toggle', () => {
     if (!d.open) return f.remove();
-    b.prepend(f);
+    if (video) b.prepend(f);
     document.querySelectorAll('details.card[open]').forEach(o => o !== d && (o.open = false));
   });
   if (hasNotes) {
-    const n = link('btn', x.notes); n.innerHTML = ICON.notes; n.append(tr('notes'));
+    const n = link('btn', p.notes_url); n.innerHTML = ICON.notes; n.append(tr('notes'));
     b.append(n);
   }
-  if (x.sign) {
+  if (p.sign) {
     const img = document.createElement('img');
-    img.alt = tr('sign') + ': ' + p.title;
+    img.alt = tr('sign') + ': ' + full(p);
     img.onerror = () => img.remove();  // missing file: no broken image icon
     // load on first open only: closed cards cost no data (cards start closed, so the first toggle opens)
-    d.addEventListener('toggle', () => { img.src = x.sign; }, {once: true});
+    d.addEventListener('toggle', () => { img.src = SUPABASE_URL + '/storage/v1/object/public/signs/' + encodeURIComponent(p.sign); }, {once: true});
     b.append(img);
   }
   d.append(s, b);
@@ -184,15 +189,21 @@ const sectionName = s => s.firstElementChild.textContent;
 const typedQuery = () => { const q = $('q').value.trim().toLowerCase(); return q.length > 2 || /^\d\d$/.test(q) ? q : ''; };
 let shownQuery;  // the query the cards on the page were built for
 
-// shows a card if its title contains the query or its section's name starts with it ("arr": all arrangements)
+// shows a card if every typed word matches: "mangueira tamborim" needs both, in any order. A word matches if it is
+// part of a title or name (also a translated one), the school, the year or an instrument, or if the section's name
+// or a word of it starts with it ("des": all Desenhos, "solo": all "Shows + Solos")
 function render() {
-  const query = shownQuery = typedQuery();
+  const words = (shownQuery = typedQuery()).split(/\s+/);
   let hits = 0;
   for (const s of document.querySelectorAll('section')) {
-    const wholeSection = sectionName(s).toLowerCase().startsWith(query);
-    // full title too: "2026" and "Break" must find rows that show "26" or no "Break"
-    const list = all.filter(p => p.kind === s.id
-      && (wholeSection || [shown(p), p.title].some(t => t.toLowerCase().includes(query))));
+    const name = sectionName(s).toLowerCase().split(' ');
+    const list = all.filter(p => {
+      if (p.type !== s.id) return false;
+      // full title too: "2026" and "Break" must find rows that show "26" or no "Break"
+      const texts = [shown(p), p.youtube_title, p.display_name_en, p.display_name_pt, p.school, p.year, ...p.instruments]
+        .map(t => String(t ?? '').toLowerCase());
+      return words.every(w => texts.some(t => t.includes(w)) || name.some(n => n.startsWith(w)));
+    });
     hits += list.length;
     s.hidden = !list.length;
     s.lastElementChild.replaceChildren(...list.map(card));
@@ -201,33 +212,24 @@ function render() {
   if (!hits) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
 }
 
-// arrangements.md: Markdown table "| Arrangement | Sign | Notes | Short title |"
-// (Short title optional: rows may have 3 cells). Lines not starting with "|", the --- line
-// and the header row are ignored (by content, not position: a deleted header loses no rows).
-// Missing or broken file: no extras, the page works as before.
-// Same parsing in scripts/check-arrangements.js and scripts/check-notes.mjs: keep all three in step.
-const extrasLoaded = fetch('arrangements.md')
-  .then(r => r.ok ? r.text() : '')
-  .then(t => {
-    for (const row of t.split('\n').filter(l => l.trim().startsWith('|') && !/^[\s|:-]+$/.test(l))) {
-      const [name, sign, notes, short] = row.split('|').slice(1).map(c => c.trim());
-      if (name && name.toLowerCase() !== 'arrangement')
-        extras[name.toLowerCase()] = {sign: sign && 'assets/signs/' + encodeURIComponent(sign), notes, short};
-    }
-  })
-  .catch(() => {});
-fetch('data/playlists.json')
+fetch(SUPABASE_URL + '/rest/v1/library_entries?select=youtube_id,youtube_title,youtube_published,type,school,year,'
+  + 'instruments,display_name,display_name_en,display_name_pt,sign,notes_url', {headers: {apikey: SUPABASE_KEY}})
   .then(r => r.ok ? r.json() : Promise.reject())
-  .then(d => extrasLoaded.then(() => d))
   .then(d => {
     if (!Array.isArray(d) || !d.length) return Promise.reject();
-    d.sort((a, b) => a.kind !== b.kind ? a.kind.localeCompare(b.kind)
-      : a.kind === 'setlist' ? b.published.localeCompare(a.published)  // setlists: newest first
-      : a.title.localeCompare(b.title, 'de'));                          // arrangements, andere: A-Z
+    // a type without a section (added to the database, this page is older): show it under Andere, never drop it
+    const types = [...document.querySelectorAll('section')].map(s => s.id);
+    for (const p of d) if (!types.includes(p.type)) p.type = 'other';
+    const date = p => p.youtube_published || '';  // none: last
+    d.sort((a, b) => a.type !== b.type ? a.type.localeCompare(b.type)
+      : a.type === 'setlist' && date(b).localeCompare(date(a))  // setlists: newest first
+        || full(a).localeCompare(full(b), 'de'));               // all other sections: A-Z
     all = d;
-    // suggest only sections that have entries; a single one needs no suggestion
-    const used = [...document.querySelectorAll('section')].filter(s => d.some(p => p.kind === s.id));
-    if (used.length > 1) $('sections').append(...used.map(s => new Option('', sectionName(s))));
+    // suggest what has entries: sections (a single one needs no suggestion), then schools and instruments A-Z
+    const used = [...document.querySelectorAll('section')].filter(s => d.some(p => p.type === s.id)).map(sectionName);
+    const az = list => [...new Set(list)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'de'));
+    $('suggest').append(...[...(used.length > 1 ? used : []), ...az(d.map(p => p.school)), ...az(d.flatMap(p => p.instruments))]
+      .map(v => new Option('', v)));
     render();
   })
   .catch(() => { failed = true; render(); });

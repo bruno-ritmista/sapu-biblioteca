@@ -13,6 +13,6 @@
   },
   "playlist": {
     "status.privacyStatus": ["unlisted", "private"],
-    "snippet.description": { "regex": "#(setlist|break|desenho|show)\\b", "flags": "i" }
+    "snippet.description": { "regex": "#(setlist|break|desenho|show|solo)\\b", "flags": "i" }
   }
 }

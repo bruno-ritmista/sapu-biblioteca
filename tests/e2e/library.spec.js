@@ -1,37 +1,38 @@
 // Library page (site/index.html), desktop Chromium. Test numbers refer to docs/playwright-tests-increment-1.md.
 const { test, expect } = require('@playwright/test');
-const { playlists, NOTES, LONG_TITLE, openLibrary } = require('./fixtures');
+const { entries, entry, NOTES, LONG_TITLE, openLibrary } = require('./fixtures');
 
 const search = page => page.getByLabel('Suchen');
 // the suggestions the search box offers (its <datalist>)
 const suggestions = page => search(page).evaluate(i => [...i.list.options].map(o => o.value));
 const cards = page => page.locator('details.card');
 const titles = page => page.locator('details.card .card-title');
-// a card by section and exact title ("Break Oxum" is both a setlist and an arrangement)
+// a card by section and exact title ("Break Oxum" is both a setlist and a break)
 const card = (page, kind, title) =>
   page.locator(`#${kind} details.card`).filter({ has: page.locator('.card-title').getByText(title, { exact: true }) });
 const toggle = c => c.locator('summary').click();
+const toYouTube = request => /(^|\.)youtube(-nocookie)?\.com$/.test(new URL(request.url()).hostname);
 const players = page => page.locator('iframe');
 
 test.describe('A. search', () => {
   test.beforeEach(({ page }) => openLibrary(page));
 
   test('1. empty and under 3 characters show all, the 3rd character filters', async ({ page }) => {
-    await expect(cards(page)).toHaveCount(playlists.length);
+    await expect(cards(page)).toHaveCount(entries.length);
     for (const q of ['q', 'qu', '  qu  ']) {
       await search(page).fill(q);
-      await expect(cards(page)).toHaveCount(playlists.length);
+      await expect(cards(page)).toHaveCount(entries.length);
     }
     await search(page).fill('quo');
     await expect(titles(page)).toHaveText(['<b>bold</b> & "quotes"']);
     await search(page).press('Backspace');  // back to 2 characters: everything again
     await expect(search(page)).toHaveValue('qu');
-    await expect(cards(page)).toHaveCount(playlists.length);
+    await expect(cards(page)).toHaveCount(entries.length);
   });
 
   test('2. short term, mid-word substring and full title match', async ({ page }) => {
     await search(page).fill('xum');
-    await expect(titles(page)).toHaveText(['Break Oxum', 'Break Oxum']);  // setlist and arrangement
+    await expect(titles(page)).toHaveText(['Break Oxum', 'Break Oxum']);  // setlist and break
     await search(page).fill('nsich');
     await expect(titles(page)).toHaveText(['Break Unsicher']);
     await search(page).fill('Desenho Mangue');
@@ -39,8 +40,11 @@ test.describe('A. search', () => {
   });
 
   test('3. case-insensitive, umlauts', async ({ page }) => {
-    await search(page).fill('SETLIST');  // the section's name: all setlists, also "Break Oxum"
-    await expect(page.locator('section:visible h2')).toHaveText(['Setlists']);
+    await search(page).fill('SETLIST');  // a word of the section's name: all setlists, also "Break Oxum"
+    await expect(page.locator('section:visible h2')).toHaveText(['Auftritte Setlists']);
+    await expect(titles(page)).toHaveCount(4);
+    await search(page).fill('auftr');  // the start of the name
+    await expect(page.locator('section:visible h2')).toHaveText(['Auftritte Setlists']);
     await expect(titles(page)).toHaveCount(4);
     await search(page).fill('über');  // title has "Über"
     await expect(titles(page)).toHaveText(['Ärger Über Öl']);
@@ -48,11 +52,15 @@ test.describe('A. search', () => {
     await expect(titles(page)).toHaveText(['Ärger Über Öl']);
   });
 
-  test('4. outer spaces ignored, inner space kept', async ({ page }) => {
+  test('4. outer spaces ignored, every word must match, in any order', async ({ page }) => {
     await search(page).fill('   mangue   ');
     await expect(titles(page)).toHaveText(['Desenho Mangue']);
     await search(page).fill('break o');
     await expect(titles(page)).toHaveText(['Break Oxum', 'Break Oxum']);
+    await search(page).fill('oxum  brea');
+    await expect(titles(page)).toHaveText(['Break Oxum', 'Break Oxum']);
+    await search(page).fill('oxum mangue');  // each word matches something, but no entry has both
+    await expect(page.getByText('Nichts gefunden.')).toBeVisible();
     await search(page).fill('breako');
     await expect(page.getByText('Nichts gefunden.')).toBeVisible();
   });
@@ -77,7 +85,7 @@ test.describe('A. search', () => {
 
   test('7. no match message, clearing restores, empty sections hidden', async ({ page }) => {
     await search(page).fill('mangue');
-    await expect(page.locator('#arrangement')).toBeVisible();
+    await expect(page.locator('#desenho')).toBeVisible();
     await expect(page.locator('#setlist')).toBeHidden();
     await expect(page.locator('#other')).toBeHidden();
     await search(page).fill('zzz');
@@ -85,18 +93,27 @@ test.describe('A. search', () => {
     await expect(page.locator('section:visible')).toHaveCount(0);
     await search(page).fill('');
     await expect(page.getByText('Nichts gefunden.')).toBeHidden();
-    await expect(cards(page)).toHaveCount(playlists.length);
+    await expect(cards(page)).toHaveCount(entries.length);
   });
 
   test('8. start of a section name shows the whole section, plus title matches', async ({ page }) => {
-    const extra = { id: 'PLtestO2', title: 'Barra Warm-up', count: 1, kind: 'other', published: '2025-01-01T10:00:00Z' };
-    await openLibrary(page, { playlists: [...playlists, extra] });
-    await search(page).fill('arr');
-    await expect(page.locator('#arrangement details.card')).toHaveCount(8);
-    await expect(page.locator('#other .card-title')).toHaveText(['Barra Warm-up']);  // "arr" in the title
-    await expect(page.locator('#setlist')).toBeHidden();
-    await search(page).fill('rang');  // inside the name, not its start: titles only
-    await expect(titles(page)).toHaveText([LONG_TITLE]);  // "Langes Arrangement ..."
+    await openLibrary(page, { entries: [...entries, entry('PLtestO2', 'Desfile Warm-up', 'other')] });
+    await search(page).fill('des');
+    await expect(page.locator('#desenho .card-title')).toHaveText(['Ärger Über Öl', 'Desenho Mangue']);
+    await expect(page.locator('#other .card-title')).toHaveText(['Desfile Warm-up']);  // "des" in the title
+    await expect(page.locator('section:visible h2')).toHaveText(['Desenhos', 'Andere']);
+    await search(page).fill('bre');  // all Breaks, plus the setlist "Break Oxum" by its title
+    await expect(page.locator('section:visible h2')).toHaveText(['Auftritte Setlists', 'Breaks']);
+    await expect(page.locator('#break details.card')).toHaveCount(4);
+    await expect(page.locator('#setlist .card-title')).toHaveText(['Break Oxum']);
+    await search(page).fill('sho');
+    await expect(page.locator('section:visible h2')).toHaveText(['Shows + Solos']);
+    await expect(page.locator('#show details.card')).toHaveCount(3);
+    await search(page).fill('solo');  // the second word of "Shows + Solos" opens it too
+    await expect(page.locator('section:visible h2')).toHaveText(['Shows + Solos']);
+    await expect(page.locator('#show details.card')).toHaveCount(3);
+    await search(page).fill('enho');  // inside the name, not its start: titles only
+    await expect(titles(page)).toHaveText(['Desenho Mangue']);
     await search(page).fill('Andere');
     await expect(page.locator('section:visible h2')).toHaveText(['Andere']);
     await expect(titles(page)).toHaveCount(2);
@@ -107,12 +124,12 @@ test.describe('B. cards and C. player', () => {
   let yt;  // YouTube requests, recorded from before the page loads
   test.beforeEach(({ page }) => {
     yt = [];
-    page.on('request', r => r.url().includes('youtube') && yt.push(r.url()));
+    page.on('request', r => toYouTube(r) && yt.push(r.url()));
     return openLibrary(page);
   });
 
   test('9 + 12 + 13. open shows the player, close removes it, reopen starts fresh', async ({ page }) => {
-    const c = card(page, 'arrangement', 'Desenho Mangue');
+    const c = card(page, 'desenho', 'Desenho Mangue');
     await expect(players(page)).toHaveCount(0);
     await toggle(c);
     await expect(c).toHaveAttribute('open', '');
@@ -132,7 +149,7 @@ test.describe('B. cards and C. player', () => {
 
   test('10. opening a card closes the others; rapid toggling stays consistent', async ({ page }) => {
     const a = card(page, 'setlist', 'Setlist Karneval');
-    const b = card(page, 'arrangement', 'Break Oxum');
+    const b = card(page, 'break', 'Break Oxum');
     const o = card(page, 'other', '<b>bold</b> & "quotes"');
     for (const c of [a, b, o]) {
       await toggle(c);
@@ -150,7 +167,7 @@ test.describe('B. cards and C. player', () => {
   test('11. searching while a card is open rebuilds the list: the card closes, its player is gone', async ({ page }) => {
     // Current behaviour, recorded on purpose: render() replaces every card, so even a term that still
     // matches the open card closes it. No player is left playing in the background.
-    const c = card(page, 'arrangement', 'Desenho Mangue');
+    const c = card(page, 'desenho', 'Desenho Mangue');
     await toggle(c);
     await expect(players(page)).toHaveCount(1);
     await search(page).fill('mangue');
@@ -160,7 +177,7 @@ test.describe('B. cards and C. player', () => {
   });
 
   test('14. YouTube is contacted only after a card is opened', async ({ page }) => {
-    await expect(cards(page)).toHaveCount(playlists.length);
+    await expect(cards(page)).toHaveCount(entries.length);
     await page.waitForLoadState('networkidle');
     expect(yt).toEqual([]);
     await toggle(card(page, 'setlist', 'Setlist Karneval'));
@@ -172,31 +189,33 @@ test.describe('B. cards and C. player', () => {
 test.describe('D. notes', () => {
   test.beforeEach(({ page }) => openLibrary(page));
 
-  test('15 + 16. notes button inside the open card opens a new tab', async ({ page }) => {
-    const c = card(page, 'arrangement', 'Break Oxum');
-    const notes = c.getByRole('link', { name: 'Noten' });
-    await expect(notes).toBeHidden();  // inside the closed card
-    await toggle(c);
-    await expect(notes).toBeVisible();
-    await expect(notes).toHaveAttribute('href', NOTES.oxum);
-    await expect(notes).toHaveAttribute('target', '_blank');
-    await expect(notes).toHaveAttribute('rel', 'noopener');
-    const [tab] = await Promise.all([page.context().waitForEvent('page'), notes.click()]);
-    await tab.waitForLoadState();
-    expect(tab.url()).toBe(NOTES.oxum);
-    await expect(page).toHaveURL('/');
-    await expect(c).toHaveAttribute('open', '');
-    await expect(c.locator('iframe')).toHaveCount(1);  // the video wasn't stopped by opening the notes
-  });
+  for (const [kind, t, href] of [['break', 'Break Oxum', NOTES.oxum], ['desenho', 'Desenho Mangue', NOTES.mangue], ['show', 'Solo Tamborim', NOTES.solo]]) {
+    test(`15 + 16. ${kind}: notes button inside the open card opens a new tab`, async ({ page }) => {
+      const c = card(page, kind, t);
+      const notes = c.getByRole('link', { name: 'Noten' });
+      await expect(notes).toBeHidden();  // inside the closed card
+      await toggle(c);
+      await expect(notes).toBeVisible();
+      await expect(notes).toHaveAttribute('href', href);
+      await expect(notes).toHaveAttribute('target', '_blank');
+      await expect(notes).toHaveAttribute('rel', 'noopener');
+      const [tab] = await Promise.all([page.context().waitForEvent('page'), notes.click()]);
+      await tab.waitForLoadState();
+      expect(tab.url()).toBe(href);
+      await expect(page).toHaveURL('/');
+      await expect(c).toHaveAttribute('open', '');
+      await expect(c.locator('iframe')).toHaveCount(1);  // the video wasn't stopped by opening the notes
+    });
+  }
 
   test('17. no button for http:, javascript: or no notes', async ({ page }) => {
-    for (const t of ['Break Unsicher', 'Break Skript', 'Show Fehlt']) {
-      const c = card(page, 'arrangement', t);
+    for (const [kind, t] of [['break', 'Break Unsicher'], ['break', 'Break Skript'], ['desenho', 'Ärger Über Öl'], ['show', 'Show Fehlt']]) {
+      const c = card(page, kind, t);
       await toggle(c);
       await expect(c.locator('iframe')).toHaveCount(1);
       await expect(c.getByRole('link')).toHaveCount(0);
     }
-    const s = card(page, 'setlist', 'Break Oxum');  // same title as an arrangement with notes
+    const s = card(page, 'setlist', 'Break Oxum');  // same title as a break with notes
     await toggle(s);
     await expect(s.getByRole('link')).toHaveCount(0);
   });
@@ -207,13 +226,14 @@ test.describe('found in the repo', () => {
     await openLibrary(page);
     await expect(page.locator('#setlist .card-title')).toHaveText(
       ['Setlist Sommerfest', 'Setlist Karneval', 'Setlist Probe Herbst', 'Break Oxum']);
-    await expect(page.locator('#arrangement .card-title')).toHaveText([
-      'Ärger Über Öl', 'Break (a+b) .* [x]', 'Break Oxum', 'Break Skript', 'Break Unsicher',
-      'Desenho Mangue', LONG_TITLE, 'Show Fehlt']);
-    await expect(page.locator('section:visible h2')).toHaveText(['Setlists', 'Arrangements', 'Andere']);
+    await expect(page.locator('#break .card-title')).toHaveText(
+      ['Break (a+b) .* [x]', 'Break Oxum', 'Break Skript', 'Break Unsicher']);
+    await expect(page.locator('#desenho .card-title')).toHaveText(['Ärger Über Öl', 'Desenho Mangue']);  // Ä next to A
+    await expect(page.locator('#show .card-title')).toHaveText([LONG_TITLE, 'Show Fehlt', 'Solo Tamborim']);
+    await expect(page.locator('section:visible h2')).toHaveText(['Auftritte Setlists', 'Breaks', 'Desenhos', 'Shows + Solos', 'Andere']);
   });
 
-  test('19. icons: what the row holds, extras only on arrangements, words for screen readers', async ({ page }) => {
+  test('19. icons: what the row holds, words for screen readers', async ({ page }) => {
     await openLibrary(page);
     const has = (kind, t, words, icons) => {
       const c = card(page, kind, t);
@@ -224,62 +244,74 @@ test.describe('found in the repo', () => {
     };
     await has('setlist', 'Setlist Sommerfest', 'Videos', 1);  // no video count any more
     await has('setlist', 'Break Oxum', 'Videos', 1);
-    await has('arrangement', 'Break Oxum', 'Videos, Handzeichen, Noten', 3);
-    await has('arrangement', 'Desenho Mangue', 'Videos, Noten', 2);
-    await has('arrangement', 'Break Unsicher', 'Videos', 1);
-    await has('arrangement', 'Break Skript', 'Videos', 1);
+    await has('break', 'Break Oxum', 'Videos, Handzeichen, Noten', 3);
+    await has('desenho', 'Desenho Mangue', 'Videos, Noten', 2);
+    await has('desenho', 'Ärger Über Öl', 'Videos, Handzeichen', 2);
+    await has('show', 'Solo Tamborim', 'Videos, Handzeichen, Noten', 3);
+    await has('break', 'Break Unsicher', 'Videos', 1);
+    await has('break', 'Break Skript', 'Videos', 1);
+    await has('other', '<b>bold</b> & "quotes"', 'Videos', 1);
     // a sign file that doesn't exist is still announced: the page can't know before loading it
-    await has('arrangement', 'Show Fehlt', 'Videos, Handzeichen', 2);
+    await has('show', 'Show Fehlt', 'Videos, Handzeichen', 2);
   });
 
   test('20. hand sign loads on first open only; a missing file leaves no broken image', async ({ page }) => {
     const signs = [];
-    page.on('request', r => r.url().includes('/assets/signs/') && signs.push(r.url()));
+    page.on('request', r => r.url().includes('/signs/') && signs.push(r.url()));
     await openLibrary(page);
-    const c = card(page, 'arrangement', 'Break Oxum');
-    const img = c.locator('img');
-    await expect(img).toHaveCount(1);
-    await expect(img).not.toHaveAttribute('src');
+    const withSign = [['break', 'Break Oxum'], ['desenho', 'Ärger Über Öl'], ['show', 'Solo Tamborim']];
+    for (const [kind, t] of withSign) {
+      const img = card(page, kind, t).locator('img');
+      await expect(img).toHaveCount(1);
+      await expect(img).not.toHaveAttribute('src');
+    }
     await page.waitForLoadState('networkidle');
     expect(signs).toEqual([]);
-    await toggle(c);
-    await expect(img).toHaveAttribute('src', 'assets/signs/Oxum.png');
-    await expect(img).toHaveAttribute('alt', 'Handzeichen: Break Oxum');
-    await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth)).toBeGreaterThan(0);
-    const missing = card(page, 'arrangement', 'Show Fehlt');
+    for (const [kind, t] of withSign) {
+      const c = card(page, kind, t);
+      const img = c.locator('img');
+      await toggle(c);
+      await expect(img).toHaveAttribute('src', /\/storage\/v1\/object\/public\/signs\/Oxum\.png$/);
+      await expect(img).toHaveAttribute('alt', 'Handzeichen: ' + t);
+      await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+    }
+    const missing = card(page, 'show', 'Show Fehlt');
     await toggle(missing);
     await expect(missing.locator('iframe')).toHaveCount(1);
     await expect(missing.locator('img')).toHaveCount(0);
   });
 
-  test('21a. search suggests only sections with playlists, none if only one', async ({ page }) => {
-    await openLibrary(page, { playlists: playlists.filter(p => p.kind !== 'other') });
-    await expect(cards(page)).toHaveCount(playlists.length - 1);
-    expect(await suggestions(page)).toEqual(['Setlists', 'Arrangements']);
-    await openLibrary(page, { playlists: playlists.filter(p => p.kind === 'arrangement') });  // later routes win
-    await expect(cards(page)).toHaveCount(8);
+  test('21a. search suggests only sections with entries, none if only one', async ({ page }) => {
+    await openLibrary(page, { entries: entries.filter(e => e.type !== 'other') });
+    await expect(cards(page)).toHaveCount(entries.length - 1);
+    expect(await suggestions(page)).toEqual(['Auftritte Setlists', 'Breaks', 'Desenhos', 'Shows + Solos']);
+    await openLibrary(page, { entries: entries.filter(e => e.type === 'show') });  // later routes win
+    await expect(cards(page)).toHaveCount(3);
     expect(await suggestions(page)).toEqual([]);
   });
 
   test('21b. picking a suggestion is the same as typing it', async ({ page }) => {
     await openLibrary(page);
-    await expect(cards(page)).toHaveCount(playlists.length);
-    expect(await suggestions(page)).toEqual(['Setlists', 'Arrangements', 'Andere']);
-    // the browser's suggestion popup can't be clicked: set the value the way picking does, with an input event
-    await search(page).evaluate(i => {
-      i.value = i.list.options[1].value;
-      i.dispatchEvent(new InputEvent('input', { inputType: 'insertReplacementText', bubbles: true }));
-    });
-    await expect(page.locator('section:visible h2')).toHaveText(['Arrangements']);
-    await expect(titles(page)).toHaveCount(8);
+    await expect(cards(page)).toHaveCount(entries.length);
+    expect(await suggestions(page)).toEqual(['Auftritte Setlists', 'Breaks', 'Desenhos', 'Shows + Solos', 'Andere']);
+    // the full names match no title, so each shows its section only
+    for (const [n, name, count] of [[1, 'Breaks', 4], [2, 'Desenhos', 2], [3, 'Shows + Solos', 3]]) {
+      // the browser's suggestion popup can't be clicked: set the value the way picking does, with an input event
+      await search(page).evaluate((i, n) => {
+        i.value = i.list.options[n].value;
+        i.dispatchEvent(new InputEvent('input', { inputType: 'insertReplacementText', bubbles: true }));
+      }, n);
+      await expect(page.locator('section:visible h2')).toHaveText([name]);
+      await expect(titles(page)).toHaveCount(count);
+    }
   });
 
   test('#23. two digits search a short year, two letters still show all', async ({ page }) => {
-    await openLibrary(page, { playlists: [...playlists, { id: 'PLtestY1', title: 'Break Karneval 2025', count: 1, kind: 'arrangement', published: '2025-01-01T10:00:00Z' }] });
+    await openLibrary(page, { entries: [...entries, entry('PLtestY1', 'Break Karneval 2025', 'break')] });
     await search(page).fill('25');
     await expect(titles(page)).toHaveText(['Break Karneval 25']);
     await search(page).fill('ka');
-    await expect(cards(page)).toHaveCount(playlists.length + 1);
+    await expect(cards(page)).toHaveCount(entries.length + 1);
   });
 
   for (const [name, response] of [
@@ -287,49 +319,141 @@ test.describe('found in the repo', () => {
     ['empty list', { status: 200, contentType: 'application/json', body: '[]' }],
     ['invalid JSON', { status: 200, contentType: 'application/json', body: '[{"id":' }],
   ]) {
-    test(`22. playlists ${name}: error message`, async ({ page }) => {
+    test(`22. database answers ${name}: error message`, async ({ page }) => {
       await openLibrary(page, { response });
       await expect(page.getByText('Die Liste konnte nicht geladen werden.')).toBeVisible();
       await expect(cards(page)).toHaveCount(0);
     });
   }
 
-  test('22. no arrangements.md: list works without extras', async ({ page }) => {
-    await openLibrary(page, { arrangements: null });
-    await expect(cards(page)).toHaveCount(playlists.length);
-    const c = card(page, 'arrangement', 'Break Oxum');
-    await expect(c.locator('summary .sr')).toHaveText('Videos');
-    await toggle(c);
-    await expect(c.locator('iframe')).toHaveCount(1);
-    await expect(c.locator('img, a')).toHaveCount(0);
+  test('22. entries of an unknown type are listed under Andere, not dropped', async ({ page }) => {
+    await openLibrary(page, { entries: [...entries, entry('PLtestX1', 'Neuer Typ', 'later')] });
+    await expect(cards(page)).toHaveCount(entries.length + 1);
+    await expect(card(page, 'other', 'Neuer Typ')).toBeVisible();
+    expect(await suggestions(page)).toContain('Andere');
+    await search(page).fill('neuer');
+    await expect(titles(page)).toHaveText(['Neuer Typ']);
   });
 
-  test('25. titles: shortened automatically or from the Short title column; search and player keep the full title', async ({ page }) => {
-    const p = (id, title, kind = 'arrangement') => ({ id, title, count: 1, kind, published: '2025-01-01T10:00:00Z' });
+  test('25. titles: shortened automatically or the display name; search and player keep the full title', async ({ page }) => {
     await openLibrary(page, {
-      playlists: [
-        p('PLtestT1', 'Grande Teste 2026 - Break Lua'),
-        p('PLtestT2', 'Break Finger Teste (Escola 2001)'),  // "Break" is part of the name: kept
-        p('PLtestT3', 'Escola 2025 - Break Sol'),
-        p('PLtestT4', 'Escola 2025 - Break Sol', 'setlist'),  // same title, not an arrangement: no Short title
+      entries: [
+        entry('PLtestT1', 'Grande Teste 2026 - Break Lua', 'break', { sign: 'Oxum.png' }),
+        entry('PLtestT5', 'Grande Teste 2026 - Break Mar', 'break', { display_name: 'Mar' }),
+        entry('PLtestT2', 'Break Finger Teste (Escola 2001)', 'show'),  // "Break" is part of the name: kept
+        entry('PLtestT6', 'Show Teste Comprido', 'show', { display_name: 'A Show' }),
+        entry('PLtestT3', 'Escola 2025 - Break Sol', 'desenho', { display_name: 'Sol 2025' }),  // shown exactly as written
+        entry('PLtestT4', 'Escola 2025 - Break Sol', 'setlist'),
+        entry('PLtestT7', 'Escola 2024 - Break Chuva', 'desenho', { display_name: '' }),  // cleared cell: automatic
+        entry('PLtestT8', 'Desfile 1800 - Break Mar', 'show'),  // 4 digits but not a year: kept, and so is "Break"
       ],
-      // 4 and 3 cells mixed; the Short title is shown exactly as written
-      arrangements: '| Arrangement | Sign | Notes | Short title |\n|---|---|---|---|\n'
-        + '| Escola 2025 - Break Sol | | | Sol 2025 |\n| Grande Teste 2026 - Break Lua | | |\n',
     });
-    await expect(page.locator('#arrangement .card-title')).toHaveText(  // still sorted by the full title
-      ['Break Finger Teste (Escola 01)', 'Sol 2025', 'Grande Teste 26 - Lua']);
+    // still sorted by the full title
+    await expect(page.locator('#break .card-title')).toHaveText(['Grande Teste 26 - Lua', 'Mar']);
+    await expect(page.locator('#desenho .card-title')).toHaveText(['Escola 24 - Chuva', 'Sol 2025']);
+    await expect(page.locator('#show .card-title')).toHaveText(
+      ['Break Finger Teste (Escola 01)', 'Desfile 1800 - Break Mar', 'A Show']);
     await expect(page.locator('#setlist .card-title')).toHaveText(['Escola 25 - Sol']);
     await search(page).fill('2026');
-    await expect(titles(page)).toHaveText(['Grande Teste 26 - Lua']);
+    await expect(titles(page)).toHaveText(['Grande Teste 26 - Lua', 'Mar']);
     await search(page).fill('sol 2025');
-    await expect(titles(page)).toHaveText(['Sol 2025']);
-    await search(page).fill('break sol');
     await expect(titles(page)).toHaveText(['Escola 25 - Sol', 'Sol 2025']);
+    await search(page).fill('break chuva');  // "Break" is only in the full title
+    await expect(titles(page)).toHaveText(['Escola 24 - Chuva']);
     await search(page).fill('');
-    const c = card(page, 'arrangement', 'Grande Teste 26 - Lua');
+    const c = card(page, 'break', 'Grande Teste 26 - Lua');
     await toggle(c);
     await expect(c.locator('iframe')).toHaveAttribute('title', 'Grande Teste 2026 - Break Lua');
+    await expect(c.locator('img')).toHaveAttribute('alt', 'Handzeichen: Grande Teste 2026 - Break Lua');
+  });
+
+  test('#42. a single video plays in the page', async ({ page }) => {
+    await openLibrary(page, { entries: [entry('testVideo_1', 'Video Teste', 'break')] });
+    const c = card(page, 'break', 'Video Teste');
+    await expect(c.locator('summary .sr')).toHaveText('Videos');
+    await toggle(c);
+    await expect(c.locator('iframe')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/testVideo_1');
+  });
+
+  test('#42. no video yet, or its id removed: no player, no icon, sign and notes work', async ({ page }) => {
+    const yt = [];
+    page.on('request', r => toYouTube(r) && yt.push(r.url()));
+    const extras = { sign: 'Oxum.png', notes_url: NOTES.oxum };
+    await openLibrary(page, { entries: [
+      entry(null, null, 'break', { display_name: 'Ohne Video', ...extras }),
+      entry(null, 'Video weg', 'break', extras),  // the YouTube title stays
+      entry('testVideo_3', 'Setlist Datum', 'setlist'),
+      entry(null, null, 'setlist', { display_name: 'Aaa ohne Datum', notes_url: NOTES.solo }),
+    ] });
+    await expect(page.locator('#setlist .card-title')).toHaveText(['Setlist Datum', 'Aaa ohne Datum']);  // no date: last
+    for (const t of ['Ohne Video', 'Video weg']) {
+      const c = card(page, 'break', t);
+      await expect(c.locator('summary .sr')).toHaveText('Handzeichen, Noten');
+      await expect(c.locator('summary svg')).toHaveCount(2);
+      await toggle(c);
+      await expect(c.getByRole('link', { name: 'Noten' })).toHaveAttribute('href', NOTES.oxum);
+      await expect(c.locator('img')).toHaveAttribute('alt', 'Handzeichen: ' + t);
+      await expect.poll(() => c.locator('img').evaluate(i => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+      await expect(players(page)).toHaveCount(0);
+    }
+    await page.waitForLoadState('networkidle');
+    expect(yt).toEqual([]);
+  });
+
+  test('#42. sign and notes on any section', async ({ page }) => {
+    await openLibrary(page, { entries: ['setlist', 'other'].map((type, i) =>
+      entry('PLtestE' + i, 'Eintrag', type, { sign: 'Oxum.png', notes_url: NOTES.solo })) });
+    for (const type of ['setlist', 'other']) {
+      const c = card(page, type, 'Eintrag');
+      await expect(c.locator('summary .sr')).toHaveText('Videos, Handzeichen, Noten');
+      await toggle(c);
+      await expect(c.getByRole('link', { name: 'Noten' })).toBeVisible();
+      await expect(c.locator('img')).toBeVisible();
+    }
+  });
+
+  test('#42. search over school, year, instruments and translated names; suggests schools and instruments', async ({ page }) => {
+    await openLibrary(page, { entries: [
+      entry('PLtestQ1', 'Eins', 'break', { school: 'Escola Azul', year: 2024, instruments: ['Tamborim', 'Surdo 1a'] }),
+      entry('PLtestQ2', 'Zwei', 'desenho', { school: 'Escola Azul', year: 2023, instruments: ['Caixa'] }),
+      entry('PLtestQ3', 'Drei', 'show', { school: 'Beta', instruments: ['Tamborim'], display_name_en: 'Three birds', display_name_pt: 'Três pássaros' }),
+    ] });
+    await expect(cards(page)).toHaveCount(3);
+    expect(await suggestions(page)).toEqual(['Breaks', 'Desenhos', 'Shows + Solos', 'Beta', 'Escola Azul', 'Caixa', 'Surdo 1a', 'Tamborim']);
+    for (const [q, found] of [['azul', ['Eins', 'Zwei']], ['tamborim', ['Eins', 'Drei']], ['Escola Azul', ['Eins', 'Zwei']],
+      ['tamborim azul', ['Eins']], ['azul 23', ['Zwei']], ['24', ['Eins']], ['desenhos azul', ['Zwei']], ['surdo 1a', ['Eins']],
+      ['birds', ['Drei']], ['pássaros', ['Drei']], ['Shows + Solos', ['Drei']]]) {
+      await search(page).fill(q);
+      await expect(titles(page), q).toHaveText(found);
+    }
+    await search(page).fill('caixa beta');
+    await expect(page.getByText('Nichts gefunden.')).toBeVisible();
+  });
+
+  test('#31. row layout: 44px rows, no sideways scroll on a phone, opening a row leaves its neighbours alone', async ({ page }) => {
+    const box = l => l.evaluate(e => e.getBoundingClientRect().toJSON());
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openLibrary(page);
+      await expect(cards(page)).toHaveCount(entries.length);
+      const heights = await page.locator('details.card summary').evaluateAll(s => s.map(e => e.offsetHeight));
+      expect(Math.min(...heights), `${width}px`).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width);
+      // the long title wraps onto several lines; its icon keeps its size
+      const long = card(page, 'show', LONG_TITLE);
+      expect((await box(long.locator('.card-title'))).height).toBeGreaterThan(3 * 17 * 1.2);
+      const icon = await box(long.locator('summary svg'));
+      expect([icon.width, icon.height]).toEqual([16, 16]);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openLibrary(page);
+    const [a, b] = [0, 1].map(i => page.locator('#break details.card').nth(i));
+    const before = await box(b);
+    expect((await box(a)).top).toBe(before.top);  // side by side, or the check below proves nothing
+    await toggle(a);
+    await expect(a.locator('iframe')).toBeVisible();
+    expect((await box(a)).height).toBeGreaterThan(before.height);
+    expect((await box(b)).height).toBe(before.height);
   });
 
   test('23. header links go to the events app', async ({ page }) => {
@@ -344,7 +468,7 @@ test.describe('found in the repo', () => {
 
   test('24. name chip: hidden, shown with stored name, page works when storage is blocked', async ({ page, browser }) => {
     await openLibrary(page);
-    await expect(cards(page)).toHaveCount(playlists.length);
+    await expect(cards(page)).toHaveCount(entries.length);
     await expect(page.locator('#me')).toBeHidden();
 
     const p2 = await (await browser.newContext()).newPage();
@@ -357,7 +481,7 @@ test.describe('found in the repo', () => {
 
     const p3 = await (await browser.newContext()).newPage();
     await openLibrary(p3, { blockStorage: true });
-    await expect(p3.locator('details.card')).toHaveCount(playlists.length);
+    await expect(p3.locator('details.card')).toHaveCount(entries.length);
     await expect(p3.locator('#me')).toBeHidden();
   });
 });

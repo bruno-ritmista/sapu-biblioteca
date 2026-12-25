@@ -34,7 +34,7 @@ export function checkItem(item, rules) {
 // exclude is a hashtag (#\w+): "#public" must not match "#publicity"
 export const excluded = (item, tag) => new RegExp(`${tag}(?!\\w)`, 'i').test(item.snippet?.description ?? '');
 
-const listed = p => p.status?.privacyStatus !== 'private';  // what the page shows: public and unlisted
+const listed = p => p.status?.privacyStatus !== 'private';  // what the library can show: public and unlisted
 
 // Report-only checks across items. Returns findings {type, item, field, actual, expected}.
 export function crossChecks({videos, playlists}) {
@@ -42,7 +42,7 @@ export function crossChecks({videos, playlists}) {
   const inShown = new Set(shown.flatMap(p => p.items.map(i => i.videoId)));
   for (const v of videos)
     if (v.status?.privacyStatus === 'unlisted' && !inShown.has(v.id))
-      out.push({type: 'video', item: v, field: 'playlists', actual: 'none', expected: 'in a public or unlisted playlist, or the page never shows it'});
+      out.push({type: 'video', item: v, field: 'playlists', actual: 'none', expected: 'in a public or unlisted playlist, or published as its own library entry'});
   for (const p of shown)
     for (const i of p.items)
       if (!['public', 'unlisted'].includes(i.privacyStatus))
@@ -50,7 +50,7 @@ export function crossChecks({videos, playlists}) {
   const byTitle = Map.groupBy(shown, p => p.snippet.title.trim().toLowerCase());
   for (const same of byTitle.values())
     if (same.length > 1)
-      out.push({type: 'playlist', item: same[0], field: 'title', actual: `used by ${same.length} playlists`, expected: 'unique: the page and arrangements.md match by title'});
+      out.push({type: 'playlist', item: same[0], field: 'title', actual: `used by ${same.length} playlists`, expected: 'unique: same titles are hard to tell apart in the library'});
   return out;
 }
 
