@@ -3,7 +3,8 @@
  *
  * Runs as the channel's account, so it sees unlisted videos. Every hour by itself, and at once when
  * someone opens the web app's address with ?sync=1 (doGet in playlists-endpoint.js).
- * New videos and playlists arrive in the table as drafts. It never changes anything on YouTube.
+ * New videos and playlists arrive in the table as drafts. Missing ones are only marked (on_youtube = false)
+ * and stay on the page until the maintainer hides them. It never changes anything on YouTube.
  *
  * Setup, in the same Apps Script project as playlists-endpoint.js:
  *  1. Add this file. Paste the current playlists-endpoint.js too: its doGet answers ?sync=1.
@@ -18,7 +19,7 @@ function librarySync() {
   const lock = LockService.getScriptLock();
   lock.waitLock(60000);
   try {
-    // any YouTube error stops here, before the database: a partial list would mark the rest as gone
+    // any YouTube error stops here, before the database: a partial list would mark the rest as missing
     const items = libraryItems();
     const props = PropertiesService.getScriptProperties();
     const res = UrlFetchApp.fetch(props.getProperty('SUPABASE_URL') + '/rest/v1/rpc/library_sync', {
@@ -31,7 +32,9 @@ function librarySync() {
     libraryBackup(rows, props);
     // counts only: whoever has the address can read this
     return items.length + ' on YouTube, '
-      + rows.filter(function (r) { return r.status === 'draft'; }).length + ' drafts waiting';
+      + rows.filter(function (r) { return r.status === 'draft'; }).length + ' drafts waiting, '
+      + rows.filter(function (r) { return r.status === 'published' && r.youtube_id && !r.on_youtube; }).length
+      + ' published but missing on YouTube';
   } finally {
     lock.releaseLock();
   }

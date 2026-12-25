@@ -11,7 +11,7 @@ const NOTES = {
 
 // One row; `more` sets any other column. Ids of 11 characters are single videos, all others playlists.
 const entry = (youtube_id, youtube_title, type, more) => ({
-  youtube_id, youtube_title, youtube_published: youtube_id && '2025-01-01T10:00:00+00:00', on_youtube: true, type,
+  youtube_id, youtube_title, youtube_published: youtube_id && '2025-01-01T10:00:00+00:00', type,
   school: null, year: null, instruments: [], display_name: null, display_name_en: null, display_name_pt: null,
   sign: null, notes_url: null, ...more,
 });

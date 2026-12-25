@@ -11,7 +11,7 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 | Search box | nothing filters below 3 characters, short and long terms, mid-word, upper/lower case, umlauts, several words (all must match), `(`, `.*`, `<b>` as plain text, "Nichts gefunden." |
 | Section search | the start of a section name (`des`) shows the whole section plus title matches; the box suggests only sections with entries (none if there is only one), then the schools and instruments in use; picking a suggestion is the same as typing it |
 | Cards | open, close, several in a row (only one stays open), search while a card is open |
-| Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open; a single video or a playlist; none for an entry without a video or whose video is gone |
+| Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open; a single video or a playlist; none for an entry without a video |
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
 | Hand signs | the image loads only when the card is opened; a missing file shows nothing broken |
 | Order and row icons | setlists newest first, others A-Z; icons and screen-reader words "Videos, Handzeichen, Noten" |

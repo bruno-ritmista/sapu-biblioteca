@@ -30,7 +30,7 @@ You fill in these:
 | `sign` | File name of the hand-sign image, exactly as in the storage (`Oxum.png` is not `oxum.png`) | no hand sign |
 | `notes_url` | Link to the notes (Google Sheets or PDF), starting with `https://`, shared as **Anyone with the link: Viewer**. Never Editor: anyone could change the notes | no Notes button |
 
-These come from YouTube. Don't edit them, the next sync overwrites them: `youtube_title`, `youtube_published`, `on_youtube` (false: deleted or private on YouTube). `youtube_id` is what connects a row to its video; only touch it to add a video later (below).
+These come from YouTube. Don't edit them, the next sync overwrites them: `youtube_title`, `youtube_published`, `on_youtube` (false: the last sync did not find it; the page ignores this). `youtube_id` is what connects a row to its video; only touch it to add a video later or to remove one that is gone (both below).
 
 The table refuses what the page couldn't show: an entry without any name, a published entry without a type, a published entry with no video, sign or notes, an unknown instrument, a notes link that isn't `https://`. It then shows an error and keeps the old value. Fix the cell and save again.
 
@@ -38,13 +38,20 @@ The table refuses what the page couldn't show: an entry without any name, a publ
 
 **Publish a new video or playlist.** Upload it on YouTube as public or unlisted. It appears in the table as a draft within an hour. Set `type` and whatever else fits, then set `status` to `published`.
 
-**Get it right away.** Open your bookmarked refresh address (the Apps Script address with `?sync=1` at the end), on the phone or PC. It answers with a line like "64 on YouTube, 3 drafts waiting". Then reload the table. Keep this address to yourself.
+**Get it right away.** Open your bookmarked refresh address (the Apps Script address with `?sync=1` at the end), on the phone or PC. It answers with a line like "64 on YouTube, 3 drafts waiting, 0 published but missing on YouTube". Then reload the table. Keep this address to yourself.
 
 **Not for the page?** Set `status` to `hidden`. Don't delete the row: the next sync would bring it back as a draft.
 
 **Change or translate a name.** Fill in `display_name`, `display_name_en` or `display_name_pt`. Renaming the video on YouTube is safe too: the entry keeps all its details.
 
 **Take something off the page.** Set `status` to `hidden`. Set it back to `published` any time.
+
+**A video is missing on YouTube.** When a sync doesn't find a video or playlist, it only sets `on_youtube` to false. The entry stays on the page until you decide. To see these entries, filter by `on_youtube` equals `false` and `status` equals `published` (rows without a `youtube_id` are already dealt with). Then check on YouTube:
+
+- **It is still there** (public or unlisted): do nothing. The next sync that finds it sets `on_youtube` back to true.
+- **It is really gone**: set `status` to `hidden`. Or, to keep the hand sign and notes on the page, set `youtube_id` to NULL: only the player goes. Should the video come back later, it arrives as a new draft.
+
+Until then, a video that is really gone shows YouTube's "Video unavailable" in the player. So when you delete a video or make it private yourself, hide its entry too.
 
 **An arrangement without a video.** **Insert**, **Insert row**. Fill in `display_name`, `type`, and a `sign` or `notes_url`, set `status` to `published`, save. Leave all `youtube_...` columns as they are. With only a name it can be saved as a draft, as a reminder, but not published.
 
@@ -71,7 +78,7 @@ Each entry is one row in a list (called "card" in the rest of this page and in t
 - **Icons** at the right show what the row holds: **videos**, **hand sign**, **notes**. They are not buttons: tapping anywhere on the row opens it.
 - Opening a card shows the YouTube player, the **Notes** button and the **hand sign**, whichever the entry has. Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
 
-If a video is deleted or made private on YouTube, its entry stays without a player if it has a hand sign or notes, and otherwise disappears from the page. The row stays in the table.
+If a video is deleted or made private on YouTube, its entry stays on the page until you hide it or remove its `youtube_id`: see "A video is missing on YouTube" above.
 
 ## Search
 
@@ -179,7 +186,8 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | "Die Liste konnte nicht geladen werden." | No internet, a Supabase outage, or the project is paused. Supabase pauses free projects that nobody uses for a week; the hourly sync normally prevents that. Open the project on supabase.com and press **Restore** or **Resume**. Then check why the sync stopped (next row). |
 | New videos don't arrive in the table | Open the refresh address. If it shows an error: open the script in Apps Script with the channel account, **Executions** shows why it failed. "Authorization" errors: run `librarySync` once by hand and approve the access. "invalid token": `SYNC_TOKEN` in the Script Properties doesn't match the database. Google also emails the channel account when an hourly run fails. |
 | A new video still doesn't arrive | It is private on YouTube (also: scheduled), or the playlist is empty. |
-| An entry is not on the page | `status` is not `published`, or its video is gone (`on_youtube` is false) and it has no sign or notes. |
+| An entry is not on the page | `status` is not `published`. |
+| A player shows "Video unavailable" | The video is deleted or private on YouTube. See "A video is missing on YouTube". |
 | The hand sign is missing on the page | The name in `sign` is not exactly the file name in the bucket `signs` (upper/lower case counts). |
 | The table refuses a change | Read the error: it names the rule, see "The columns". |
 | The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. |

@@ -143,7 +143,7 @@ function link(cls, href) {
 function card(p) {
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = shown(p);
   // a card opens to its player, notes and hand sign: whatever the entry has
-  const video = p.on_youtube && p.youtube_id;  // none yet, or gone from YouTube: no player
+  const video = p.youtube_id;  // none: no player
   const hasNotes = /^https:\/\//i.test(p.notes_url);  // PDF or Google Sheets; https only, never javascript: links
   // icons only show what the row holds (the whole row is the button); screen readers get the words
   const has = [video && 'videos', p.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
@@ -212,7 +212,7 @@ function render() {
   if (!hits) $('msg').textContent = all.length ? tr('none') : failed ? tr('fail') : '';
 }
 
-fetch(SUPABASE_URL + '/rest/v1/library_entries?select=youtube_id,youtube_title,youtube_published,on_youtube,type,school,year,'
+fetch(SUPABASE_URL + '/rest/v1/library_entries?select=youtube_id,youtube_title,youtube_published,type,school,year,'
   + 'instruments,display_name,display_name_en,display_name_pt,sign,notes_url', {headers: {apikey: SUPABASE_KEY}})
   .then(r => r.ok ? r.json() : Promise.reject())
   .then(d => {

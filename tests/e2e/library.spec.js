@@ -375,13 +375,13 @@ test.describe('found in the repo', () => {
     await expect(c.locator('iframe')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/testVideo_1');
   });
 
-  test('#42. no video, or gone from YouTube: no player, no icon, sign and notes work', async ({ page }) => {
+  test('#42. no video yet, or its id removed: no player, no icon, sign and notes work', async ({ page }) => {
     const yt = [];
     page.on('request', r => toYouTube(r) && yt.push(r.url()));
     const extras = { sign: 'Oxum.png', notes_url: NOTES.oxum };
     await openLibrary(page, { entries: [
       entry(null, null, 'break', { display_name: 'Ohne Video', ...extras }),
-      entry('testVideo_2', 'Video weg', 'break', { on_youtube: false, ...extras }),
+      entry(null, 'Video weg', 'break', extras),  // the YouTube title stays
       entry('testVideo_3', 'Setlist Datum', 'setlist'),
       entry(null, null, 'setlist', { display_name: 'Aaa ohne Datum', notes_url: NOTES.solo }),
     ] });

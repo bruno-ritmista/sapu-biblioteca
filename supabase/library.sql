@@ -23,7 +23,7 @@ create table library_entries (
   youtube_id        text unique check (youtube_id ~ '^[A-Za-z0-9_-]{11,}$'),  -- the id, not a link. 11 characters: a video, longer: a playlist
   youtube_title     text,
   youtube_published timestamptz,
-  on_youtube        boolean not null default true,
+  on_youtube        boolean not null default true,  -- seen by the last sync. Only a hint for the maintainer: the page ignores it
   -- From the maintainer: the sync never touches these.
   status            library_status not null default 'draft',
   type              library_type,
@@ -52,13 +52,12 @@ alter table library_sync_secret enable row level security;  -- same
 alter table library_entries     enable row level security;
 revoke all on library_schools, library_sync_secret, library_entries from anon, authenticated;
 grant select on library_entries to anon;
--- an entry whose video is gone from YouTube stays only if a hand sign or notes are left to show
+-- not on_youtube: YouTube's list can come back short, so only the maintainer takes an entry off the page
 create policy "published entries are readable by anyone" on library_entries
-  for select to anon using (status = 'published'
-    and ((youtube_id is not null and on_youtube) or coalesce(sign, '') <> '' or coalesce(notes_url, '') <> ''));
+  for select to anon using (status = 'published');
 
 -- Called by apps-script/library-sync.js. p_items: every public or unlisted video and playlist of the
--- channel, [{id, title, published}]. New ones become drafts, missing ones get on_youtube = false.
+-- channel, [{id, title, published}]. New ones become drafts, missing ones only get on_youtube = false.
 -- Returns the whole table as one JSON list, for the backup (one value: the API's row limit can't cut it off).
 -- A token instead of the project's secret key: that key can read and write everything in the project.
 create function library_sync(p_token text, p_items jsonb)
@@ -70,7 +69,7 @@ begin
     raise exception 'invalid token';
   end if;
   if coalesce(jsonb_array_length(p_items), 0) = 0 then
-    raise exception 'no items';  -- an empty list would take the whole library offline
+    raise exception 'no items';  -- an empty list would mark the whole library as missing
   end if;
   insert into library_entries (youtube_id, youtube_title, youtube_published)
   -- distinct: YouTube can repeat an item on two pages of its list. coalesce: an item without an id is refused
