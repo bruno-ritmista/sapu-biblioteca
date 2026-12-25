@@ -66,10 +66,12 @@ async function main(selection) {
   }
   const updates = {videos: [], playlists: []}, titles = new Map();
   for (const [item, group] of Map.groupBy(fixes, f => f.item)) {
-    updates[group[0].type + 's'].push(buildUpdate(group[0].type, item, group));
+    updates[group[0].type + 's'].push(buildUpdate(group[0].type, item, group, rules[group[0].type]));
     titles.set(item.id, item.snippet.title);
     for (const f of group) console.log(`${line(f)} -> ${show(f.value)}`);
   }
+  if (updates.videos.length) for (const [field, r] of Object.entries(rules.video))
+    if (r?.fix === 'along') console.log(`Also set on each of these videos: ${settingName(field)}: ${show(r.value)}`);
   const rl = readline.createInterface({input: process.stdin, output: process.stdout});
   const yes = /^y(es)?$/i.test((await rl.question(`\nApply these ${fixes.length} changes to ${titles.size} videos and playlists? [y/N] `)).trim());
   rl.close();
@@ -80,7 +82,14 @@ async function main(selection) {
   // before reading again: if that fails, it is still known what was written
   console.log(`\n${titles.size - failed.length} of ${titles.size} updated.`);
   for (const r of failed) console.log(`failed: ${titles.get(r.id)} (${r.id}): ${r.error}`);
-  const left = deviations(await bridge({action: 'dump'}));
+  // YouTube returns the old values for a while after an update (37 seconds seen): read until they are gone
+  console.log('Checking again, this can take a minute and a half ...');
+  const failedIds = new Set(failed.map(r => r.id)), end = Date.now() + 90_000;
+  let left;
+  do {
+    await new Promise(r => setTimeout(r, 5000));
+    left = deviations(await bridge({action: 'dump'}));
+  } while (left.some(f => 'value' in f && !failedIds.has(f.item.id)) && Date.now() < end);
   for (const f of left) console.log(`${'value' in f ? 'still wrong' : 'by hand'}: ${line(f)}, should be ${f.expected}`);
   if (failed.length || left.some(f => 'value' in f)) process.exitCode = 1;
 }

@@ -7,7 +7,7 @@
     "status.publicStatsViewable": false,
     "status.license": "youtube",
     "status.publishAt": null,
-    "status.containsSyntheticMedia": false,
+    "status.containsSyntheticMedia": { "value": false, "fix": "along" },
     "snippet.categoryId": "10",
     "snippet.defaultLanguage": { "value": null, "fix": "no" },
     "snippet.defaultAudioLanguage": "zxx",

@@ -20,7 +20,7 @@ const playlist = (id, items = [], extra = {}) => ({
   status: {privacyStatus: 'unlisted', ...extra.status}, items, ...(extra.localizations && {localizations: extra.localizations}),
 });
 const fields = findings => findings.map(f => f.field).sort();
-const update = (type, item) => buildUpdate(type, item, checkItem(item, rules[type]));
+const update = (type, item) => buildUpdate(type, item, checkItem(item, rules[type]), rules[type]);
 
 test('a video and a playlist that follow the rules have no findings', () => {
   assert.deepEqual(checkItem(good('a'), rules.video), []);
@@ -47,6 +47,16 @@ test('private passes the visibility rule, unset paid promotion does not pass', (
   const v = good('c', {status: {privacyStatus: 'private'}});
   delete v.paidProductPlacementDetails;
   assert.deepEqual(fields(checkItem(v, rules.video)), ['paidProductPlacementDetails.hasPaidProductPlacement']);
+});
+
+test('a setting YouTube never returns: unset is fine, sent along with every other update', () => {
+  const v = good('ai', {status: {containsSyntheticMedia: undefined}});
+  assert.equal(update('video', v), null);
+  v.paidProductPlacementDetails.hasPaidProductPlacement = true;
+  const u = update('video', v);
+  assert.equal(u.part, 'paidProductPlacementDetails,status');
+  assert.deepEqual(u.resource.status, {privacyStatus: 'unlisted', embeddable: true, license: 'youtube', publicStatsViewable: false,
+    selfDeclaredMadeForKids: false, containsSyntheticMedia: false});
 });
 
 test('null inside an array matches unset: podcast', () => {
@@ -94,7 +104,7 @@ test('buildUpdate, video: sends the whole changed part, never publishAt, always 
   });
   assert.equal(v.status.embeddable, false);  // the dumped item is not changed
   // without a rule for the audio language, nothing would fill it in
-  assert.throws(() => buildUpdate('video', v, [{field: 'snippet.categoryId', value: '10'}]), /audio language/);
+  assert.throws(() => buildUpdate('video', v, [{field: 'snippet.categoryId', value: '10'}], rules.video), /audio language/);
 });
 
 test('buildUpdate, video: only changed parts, nothing for report-only findings, refuses unknown parts', () => {
@@ -102,7 +112,7 @@ test('buildUpdate, video: only changed parts, nothing for report-only findings, 
   assert.equal(update('video', good('s', {status: {publishAt: '2027-01-01T00:00:00Z'}})).part, 'status');
   const r = good('r', {snippet: {defaultLanguage: 'de'}});
   assert.equal(update('video', r), null);
-  assert.throws(() => buildUpdate('video', r, [{field: 'recordingDetails.locationDescription', value: 'x'}]), /cannot fix/);
+  assert.throws(() => buildUpdate('video', r, [{field: 'recordingDetails.locationDescription', value: 'x'}], rules.video), /cannot fix/);
 });
 
 test('buildUpdate, playlist: title and description go along with a visibility fix', () => {

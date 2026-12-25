@@ -32,14 +32,15 @@ export const settingName = field => NAMES[field] ?? field;
 const translated = item => Object.keys(item.localizations ?? {}).some(l => l !== item.snippet?.defaultLanguage);
 
 // Rule forms: a value = must equal (null = must be unset), an array = one of them (the fix sets the
-// first), {value, fix: "no"} = report only.
+// first), {value, fix: "no"} = report only, {value, fix: "along"} = YouTube takes it but never returns
+// it, so unset is no deviation; it is sent along with every other update (see buildUpdate).
 // Returns findings {field, actual, expected}; fixable ones also carry `value` (null = clear).
 export function checkItem(item, rules) {
   const out = [];
   for (const [field, rule] of Object.entries(rules)) {
     const {value, fix} = rule?.fix ? rule : {value: rule};
     const allowed = [value].flat(), actual = get(item, field) ?? null;
-    if (allowed.includes(actual)) continue;
+    if (allowed.includes(actual) || (fix === 'along' && actual === null)) continue;
     const f = {field, actual, expected: allowed.map(show).join(' or ')};
     // clearing the language would delete the translations
     if (fix !== 'no' && !(field === 'snippet.defaultLanguage' && translated(item))) f.value = allowed[0];
@@ -71,6 +72,8 @@ export function crossChecks({videos, playlists}) {
   return out;
 }
 
+const alongFixes = rules => Object.entries(rules).filter(([, r]) => r?.fix === 'along').map(([field, r]) => ({field, value: r.value}));
+
 // Excluded items are dropped first, so no rule and no cross-check sees them.
 export function check(dump, rules) {
   const keep = items => items.filter(i => !excluded(i, rules.exclude));
@@ -82,6 +85,7 @@ export function check(dump, rules) {
       ...playlists.flatMap(p => checkItem(p, rules.playlist).map(f => ({type: 'playlist', item: p, ...f}))),
     ],
     cross: crossChecks({videos, playlists}),
+    unchecked: alongFixes(rules.video).map(f => f.field),
   };
 }
 
@@ -97,9 +101,11 @@ const WRITABLE = {
   },
   playlist: {status: ['privacyStatus', 'podcastStatus'], snippet: ['title', 'description', 'defaultLanguage']},
 };
-export function buildUpdate(type, item, findings) {
+// rules: those for this type
+export function buildUpdate(type, item, findings, rules) {
   const fixes = findings.filter(f => 'value' in f);
   if (!fixes.length) return null;
+  fixes.push(...alongFixes(rules));
   const parts = new Set(fixes.map(f => f.field.split('.')[0]));
   if (type === 'playlist') parts.add('snippet');  // every playlist update needs the title, and clears the description without it
   const resource = {id: item.id};
@@ -129,7 +135,7 @@ const day = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const md = v => show(v).replace(/\s+/g, ' ').replace(/[\\|[\]<>`*]/g, '\\$&');
 const link = (type, id) => `https://www.youtube.com/${type === 'video' ? 'watch?v=' : 'playlist?list='}${id}`;
 
-export function reportMarkdown(dump, {videos, playlists, findings, cross}, now) {
+export function reportMarkdown(dump, {videos, playlists, findings, cross, unchecked}, now) {
   const out = [
     '# YouTube settings report', '',
     'Contains the IDs of unlisted videos: do not share this file.', '',
@@ -137,7 +143,8 @@ export function reportMarkdown(dump, {videos, playlists, findings, cross}, now) 
     `- Checked: ${videos.length} videos, ${playlists.length} playlists`,
     `- Skipped (hashtag in the description): ${dump.videos.length - videos.length} videos, ${dump.playlists.length - playlists.length} playlists`,
     `- Deviations from the rules: ${findings.length}`,
-    `- Further findings: ${cross.length}`, '',
+    `- Further findings: ${cross.length}`,
+    ...unchecked.map(f => `- Can't be checked, YouTube doesn't tell: ${settingName(f)}`), '',
   ];
   if (!findings.length) out.push('All videos and playlists follow the rules.', '');
   else out.push('## Deviations from the rules', '');

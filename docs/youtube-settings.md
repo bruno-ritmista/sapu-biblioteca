@@ -11,7 +11,19 @@ The library's sync only brings videos and playlists into the table. How they are
 
 1. Open the **playlists** Apps Script project (channel account). Add a file `admin-endpoint.js` with the code from `apps-script/admin-endpoint.js`.
 2. Project Settings, **Script properties**: add `ADMIN_TOKEN` with a long random string (e.g. from a password manager). Anyone with this token and the `/exec` address can change the channel's video settings: keep it secret.
-3. In the editor, choose the function `doPost` above the code and press **Run**. Google asks for access to manage the YouTube account: approve it with the channel account. The run itself changes nothing. Without this step the check works, but every change is refused with a permission error.
+3. Allow the project to change YouTube, not only to read it. Without this the check works, but every change is refused with a permission error.
+   - Project Settings: tick **Show "appsscript.json" manifest file in editor**. In that file, add this line after the `"dependencies"` block:
+
+     ```
+     "oauthScopes": ["https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/script.external_request", "https://www.googleapis.com/auth/drive"],
+     ```
+
+     The last two are for the sync (database and backup).
+   - Add a file with this function, choose it above the code and press **Run**. Google asks for access: use the channel account and tick every box. Then delete the file.
+
+     ```js
+     function askForAccess() { ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); }
+     ```
 4. **Deploy**, **Manage deployments**, **edit the existing deployment**, Version: **New version**, **Deploy**. Do not create a new deployment: the `/exec` address must stay the same. For a few minutes Google may still answer with the old version ("no JSON"): try again.
 5. In the repo folder on your computer, create a file `.env` (git ignores it, never commit it):
 
@@ -47,7 +59,8 @@ Choose what to change in exactly one of these ways:
 | `node scripts/youtube-set.mjs --from=2026-12-24 --to=2026-12-25` | everything created on YouTube on these days, both included. Without `--to`: until now |
 
 - The script lists every change (`old -> new`) and asks once. Only `y` writes; anything else changes nothing.
-- It then reads everything again and lists what is still wrong in your selection. If YouTube refuses one video, the others are still changed.
+- It then reads everything again and lists what is still wrong in your selection. YouTube needs up to a minute to show a change, so this takes a moment. If YouTube refuses one video, the others are still changed.
+- Changed something in YouTube Studio? Wait two minutes before you run the set script. It could still read the old title or description and write it back.
 - Selecting a playlist changes the playlist itself, not the videos in it.
 - It only applies the rules below. For any other value, use YouTube Studio.
 - YouTube allows about 200 changed videos a day (each costs 50 of 10,000 units). If you hit the limit, run the same command again the next day.
@@ -68,7 +81,7 @@ Videos:
 | Extended statistics | off. Views and likes stay visible either way | yes | `status.publicStatsViewable` |
 | Licence | Standard YouTube licence | yes | `status.license` |
 | Scheduled publishing | none | removes the schedule | `status.publishAt` |
-| Altered or AI content | No | yes | `status.containsSyntheticMedia` |
+| Altered or AI content | No. YouTube accepts this setting but never tells its value, so the report can't check it | sets it on every video it changes for another reason | `status.containsSyntheticMedia` |
 | Category | Music (`10`) | yes | `snippet.categoryId` |
 | Title language | not set | no, by hand: a script can't clear it | `snippet.defaultLanguage` |
 | Audio language | "Not applicable" (`zxx`) | yes | `snippet.defaultAudioLanguage` |
@@ -105,6 +118,7 @@ Edit `scripts/youtube-rules.json`. The file is public: never put IDs or links in
 | `null` | not set | clears it |
 | `["unlisted", "private"]` | one of these; `null` in the list means "not set" is fine too | sets the first |
 | `{"value": null, "fix": "no"}` | like the value alone | leaves it, only the report shows it |
+| `{"value": false, "fix": "along"}` | for a setting YouTube never tells: "not set" is fine | sets it on every video it changes for another reason |
 
 `exclude` in the same file is the hashtag from "Skipping a video or playlist".
 
