@@ -550,6 +550,90 @@ test.describe('found in the repo', () => {
     });
   });
 
+  test.describe('#47. lyrics', () => {
+    const AUDIO = 'https://drive.google.com/file/d/testAudio-1_x/view';
+    const LYRICS = 'https://drive.google.com/file/d/testLyrics-1/view?usp=drive_link';
+    const all = entry('testVideo_1', 'Alles', 'break', { sign: 'Oxum.png', notes_url: NOTES.mangue, audio_url: AUDIO, lyrics_url: LYRICS });
+    const liedtext = c => c.getByRole('link', { name: 'Liedtext', exact: true });
+
+    test('button inside the open card opens the PDF in a new tab, the video stays', async ({ page }) => {
+      await openLibrary(page, { entries: [entry('PLtestL1', 'Samba Enredo', 'other', { lyrics_url: LYRICS })] });
+      const c = card(page, 'other', 'Samba Enredo');
+      await expect(c.locator('summary .sr')).toHaveText('Videos, Liedtext');
+      await expect(liedtext(c)).toBeHidden();  // inside the closed card
+      await toggle(c);
+      await expect(liedtext(c)).toBeVisible();
+      await expect(liedtext(c)).toHaveAttribute('href', LYRICS);
+      await expect(liedtext(c)).toHaveAttribute('target', '_blank');
+      await expect(liedtext(c)).toHaveAttribute('rel', 'noopener');
+      await expect(c.getByRole('link')).toHaveCount(1);  // no Noten button
+      await c.locator('iframe').evaluate(f => { f.dataset.same = 'yes'; });  // a rebuilt player would lose this
+      const [tab] = await Promise.all([page.context().waitForEvent('page'), liedtext(c).click()]);
+      await tab.waitForLoadState();
+      expect(tab.url()).toBe(LYRICS);
+      await expect(page).toHaveURL('/');
+      await expect(c).toHaveAttribute('open', '');
+      await expect(c.locator('iframe')).toHaveAttribute('data-same', 'yes');
+    });
+
+    test('everything in one entry: order, icons, and not to be confused with the notes', async ({ page }) => {
+      await openLibrary(page, { entries: [all] });
+      const c = card(page, 'break', 'Alles');
+      await expect(c.locator('summary .sr')).toHaveText('Videos, Audio, Handzeichen, Noten, Liedtext');
+      await expect(c.locator('summary svg[aria-hidden="true"]')).toHaveCount(5);
+      await toggle(c);
+      const order = await c.locator('.card-body > *').evaluateAll(list => list.map(e => e.title || e.alt || e.textContent));
+      expect(order).toEqual(['Alles', 'Audio: Alles', 'Noten', 'Liedtext', 'Handzeichen: Alles']);
+      const notes = c.getByRole('link', { name: 'Noten' });
+      await expect(notes).toHaveAttribute('href', NOTES.mangue);
+      await expect(liedtext(c)).toHaveAttribute('href', LYRICS);
+      const icon = l => l.locator('svg').innerHTML();
+      expect(await icon(liedtext(c))).not.toBe(await icon(notes));
+      expect(await icon(liedtext(c))).toBe(await c.locator('summary svg').last().innerHTML());  // same as in the row
+    });
+
+    test('lyrics only: one icon, opens to the button', async ({ page }) => {
+      await openLibrary(page, { entries: [entry(null, null, 'other', { display_name: 'Nur Liedtext', lyrics_url: LYRICS })] });
+      const c = card(page, 'other', 'Nur Liedtext');
+      await expect(c.locator('summary .sr')).toHaveText('Liedtext');
+      await expect(c.locator('summary svg')).toHaveCount(1);
+      await toggle(c);
+      await expect(liedtext(c)).toBeVisible();
+      await expect(c.locator('.card-body > *')).toHaveCount(1);
+    });
+
+    test('no link, or not https: no button and no icon', async ({ page }) => {
+      // the database refuses the last two; the page must not trust it
+      const links = [null, '', 'http://example.com/insecure.pdf', 'javascript:alert(1)'];
+      await openLibrary(page, { entries: links.map((lyrics_url, i) => entry('PLtestU' + i, 'Eintrag ' + i, 'break', { lyrics_url })) });
+      await expect(cards(page)).toHaveCount(links.length);
+      for (const i of links.keys()) {
+        const c = card(page, 'break', 'Eintrag ' + i);
+        await expect(c.locator('summary .sr'), links[i]).toHaveText('Videos');
+        await expect(c.locator('summary svg'), links[i]).toHaveCount(1);
+        await toggle(c);
+        await expect(c.locator('iframe'), links[i]).toHaveCount(1);
+        await expect(c.getByRole('link'), links[i]).toHaveCount(0);
+      }
+    });
+
+    test('phone width: five icons, both buttons on one line, no sideways scrolling', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await openLibrary(page, { entries: [{ ...all, youtube_title: LONG_TITLE }] });
+      const c = card(page, 'break', LONG_TITLE);
+      await expect(c.locator('summary svg')).toHaveCount(5);
+      for (const icon of await c.locator('summary svg').all()) expect((await icon.boundingBox()).width).toBe(16);
+      await toggle(c);
+      const buttons = [c.getByRole('link', { name: 'Noten' }), liedtext(c)];
+      const [notes, lyrics] = await Promise.all(buttons.map(b => b.boundingBox()));
+      expect(lyrics.y).toBe(notes.y);
+      expect(lyrics.x).toBeGreaterThanOrEqual(notes.x + notes.width);
+      for (const b of [notes, lyrics]) expect(b.height).toBeGreaterThanOrEqual(44);
+      for (const b of buttons) expect(await b.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);  // text not cut off
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    });
+  });
+
   test('23. header links go to the events app', async ({ page }) => {
     await openLibrary(page);
     await expect(page.getByRole('link', { name: 'Bibliothek' })).toHaveAttribute('aria-current', 'page');

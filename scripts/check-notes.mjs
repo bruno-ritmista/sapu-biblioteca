@@ -1,11 +1,11 @@
-// Checks the notes and audio links of every published entry (issues #8, #46). Exit 1 if any link is
+// Checks the notes, audio and lyrics links of every published entry (issues #8, #46, #47). Exit 1 if any link is
 //  - malformed (not https://, or a Google link without a file id),
 //  - not reachable for members (Google file not shared "Anyone with the link"),
 //  - shared with more than Viewer (Commenter or Editor).
 // Google sharing is read through the notes Apps Script (runs as an account that can open all the files,
 // see apps-script/notes-sharing-endpoint.js): anonymous requests cannot see the link role.
 // Reports the entry's id, never its link or name: the workflow's log is public.
-// Usage: NOTES_SHARING_URL=... node scripts/check-notes.mjs entries.json   (as fetched in pages.yml: [{id, notes_url, audio_url}])
+// Usage: NOTES_SHARING_URL=... node scripts/check-notes.mjs entries.json   (as fetched in pages.yml: [{id, notes_url, audio_url, lyrics_url}])
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -21,7 +21,7 @@ export function googleId(url) {
 // Returns a list of error messages, empty when all links are fine.
 export async function check(entries, endpoint, fetchFn = fetch) {
   const errors = [], ids = new Map();  // file id -> first link to it, e.g. "audio of entry <id>"
-  const links = entries.flatMap(e => [[e.notes_url, `notes of entry ${e.id}`], [e.audio_url, `audio of entry ${e.id}`]]);
+  const links = entries.flatMap(e => ['notes', 'audio', 'lyrics'].map(k => [e[k + '_url'], `${k} of entry ${e.id}`]));
   for (const [link, where] of links) {
     if (!link) continue;
     let id;
@@ -63,5 +63,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const errors = await check(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), process.env.NOTES_SHARING_URL);
   for (const e of errors) console.log(`::error::Link check: ${e}`);
   if (errors.length) process.exit(1);
-  console.log('All notes and audio links are reachable and view-only.');
+  console.log('All notes, audio and lyrics links are reachable and view-only.');
 }

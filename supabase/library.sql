@@ -39,11 +39,13 @@ create table library_entries (
   sign              text,  -- file name in the bucket "signs", upper/lower case counts
   notes_url         text check (notes_url ~ '^(https://\S+)?$'),
   audio_url         text check (audio_url ~ '^(https://drive\.google\.com/file/d/[A-Za-z0-9_-]{10,}(/\S*)?)?$'),  -- MP3 in Google Drive
+  lyrics_url        text check (lyrics_url ~ '^(https://\S+)?$'),  -- PDF. Only on a samba enredo's own entry, not on its breaks
   -- coalesce/'': a cleared cell may be saved as empty text instead of null
   constraint needs_a_name check (coalesce(display_name, '') <> '' or coalesce(youtube_title, '') <> ''),
   constraint needs_type_to_publish check (status <> 'published' or type is not null),
   constraint needs_content_to_publish check (status <> 'published'
-    or youtube_id is not null or coalesce(sign, '') <> '' or coalesce(notes_url, '') <> '' or coalesce(audio_url, '') <> '')
+    or youtube_id is not null or coalesce(sign, '') <> '' or coalesce(notes_url, '') <> ''
+    or coalesce(audio_url, '') <> '' or coalesce(lyrics_url, '') <> '')
 );
 
 create table library_sync_secret (token_hash text primary key);  -- sha256, never the token itself
