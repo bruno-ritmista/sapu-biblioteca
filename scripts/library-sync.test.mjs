@@ -52,8 +52,8 @@ test('sends every public and unlisted video and playlist, from all pages', () =>
   const {go, sent} = run();
   assert.equal(go(), '4 on YouTube, 2 drafts waiting, 1 published but missing on YouTube');
   assert.deepEqual(sent, [{url: 'https://db.test/rest/v1/rpc/library_sync', key: 'key', p_token: 'token', p_items: [
-    {id: 'PL1', title: 'T PL1', published: 'added'}, {id: 'PL3', title: 'T PL3', published: 'added'},
-    {id: 'v1', title: 'T v1', published: 'published'}, {id: 'v3', title: 'T v3', published: 'published'},
+    {id: 'PL1', kind: 'playlist', title: 'T PL1', published: 'added'}, {id: 'PL3', kind: 'playlist', title: 'T PL3', published: 'added'},
+    {id: 'v1', kind: 'video', title: 'T v1', published: 'published'}, {id: 'v3', kind: 'video', title: 'T v3', published: 'published'},
   ]}]);
 });
 

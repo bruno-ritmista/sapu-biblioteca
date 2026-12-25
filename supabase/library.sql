@@ -21,6 +21,7 @@ create table library_entries (
   id                uuid primary key default gen_random_uuid(),
   -- From YouTube: the sync overwrites these. A row without a video has none of them.
   youtube_id        text unique check (youtube_id ~ '^[A-Za-z0-9_-]{11,}$'),  -- the id, not a link. 11 characters: a video, longer: a playlist
+  youtube_kind      text default 'none' check (youtube_kind in ('video', 'playlist', 'unknown', 'none')),  -- as YouTube says, not guessed from the id. unknown: the last sync did not find the id, none: no id. Only for the maintainer
   youtube_title     text,
   youtube_published timestamptz,
   on_youtube        boolean not null default true,  -- seen by the last sync. Only a hint for the maintainer: the page ignores it
@@ -58,7 +59,8 @@ create policy "published entries are readable by anyone" on library_entries
   for select to anon using (status = 'published');
 
 -- Called by apps-script/library-sync.js. p_items: every public or unlisted video and playlist of the
--- channel, [{id, title, published}]. New ones become drafts, missing ones only get on_youtube = false.
+-- channel, [{id, kind, title, published}]. New ones become drafts, missing ones only get on_youtube = false
+-- and youtube_kind = 'unknown'.
 -- Returns the whole table as one JSON list, for the backup (one value: the API's row limit can't cut it off).
 -- A token instead of the project's secret key: that key can read and write everything in the project.
 create function library_sync(p_token text, p_items jsonb)
@@ -72,16 +74,20 @@ begin
   if coalesce(jsonb_array_length(p_items), 0) = 0 then
     raise exception 'no items';  -- an empty list would mark the whole library as missing
   end if;
-  insert into library_entries (youtube_id, youtube_title, youtube_published)
+  insert into library_entries (youtube_id, youtube_kind, youtube_title, youtube_published)
   -- distinct: YouTube can repeat an item on two pages of its list. coalesce: an item without an id is refused
-  select distinct on (i->>'id') coalesce(i->>'id', ''), i->>'title', (i->>'published')::timestamptz
+  select distinct on (i->>'id') coalesce(i->>'id', ''), coalesce(i->>'kind', 'unknown'), i->>'title', (i->>'published')::timestamptz
   from jsonb_array_elements(p_items) i
   on conflict (youtube_id) do update set
+    youtube_kind = excluded.youtube_kind,
     youtube_title = excluded.youtube_title,
     youtube_published = excluded.youtube_published,
     on_youtube = true;
-  update library_entries set on_youtube = false
-  where on_youtube and youtube_id not in (select i->>'id' from jsonb_array_elements(p_items) i);
+  update library_entries set on_youtube = false, youtube_kind = 'unknown'
+  where (on_youtube or youtube_kind is distinct from 'unknown')
+    and youtube_id not in (select i->>'id' from jsonb_array_elements(p_items) i);
+  update library_entries set youtube_kind = 'none'  -- the maintainer removed the id
+  where youtube_id is null and youtube_kind is distinct from 'none';
   return (select jsonb_agg(to_jsonb(e) order by e.id) from library_entries e);
 end $$;
 revoke execute on function library_sync(text, jsonb) from public, authenticated;

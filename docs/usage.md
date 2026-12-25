@@ -31,7 +31,15 @@ You fill in these:
 | `notes_url` | Link to the notes (Google Sheets or PDF), starting with `https://`, shared as **Anyone with the link: Viewer**. Never Editor: anyone could change the notes | no Notes button |
 | `audio_url` | Link to one MP3 in Google Drive, shared as **Anyone with the link: Viewer**. It looks like `https://drive.google.com/file/d/.../view`. How to get it: "Add an MP3" below | no audio player |
 
-These come from YouTube. Don't edit them, the next sync overwrites them: `youtube_title`, `youtube_published`, `on_youtube` (false: the last sync did not find it; the page ignores this). `youtube_id` is what connects a row to its video; only touch it to add a video later or to remove one that is gone (both below).
+These come from YouTube. Don't edit them, the next sync overwrites them: `youtube_kind`, `youtube_title`, `youtube_published`, `on_youtube` (false: the last sync did not find it; the page ignores this). `youtube_id` is what connects a row to its video; only touch it to add a video later or to remove one that is gone (both below).
+
+`youtube_kind` tells you what a row is on YouTube. To see only playlists, for example, filter by `youtube_kind` equals `playlist`. After you change a `youtube_id` by hand, it is only right again after the next sync.
+
+| `youtube_kind` | Meaning |
+|---|---|
+| `video`, `playlist` | The last sync found the `youtube_id` on the channel as this |
+| `unknown` | There is a `youtube_id`, but the last sync did not find it: a wrong id, or a video or playlist that was deleted or made private, or a playlist without videos |
+| `none` | No `youtube_id` |
 
 The table refuses what the page couldn't show: an entry without any name, a published entry without a type, a published entry with no video, sign, notes or audio, an unknown instrument, a notes link that isn't `https://`, an audio link that isn't a Google Drive file link (a folder's link doesn't work either). It then shows an error and keeps the old value. Fix the cell and save again.
 
