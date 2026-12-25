@@ -8,21 +8,21 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 
 | Area | Examples |
 |---|---|
-| Search box | nothing filters below 3 characters, short and long terms, mid-word, upper/lower case, umlauts, spaces, `(`, `.*`, `<b>` as plain text, "Nichts gefunden." |
-| Section search | the start of a section name (`arr`) shows the whole section plus title matches; the box suggests only sections with playlists, none if there is only one; picking a suggestion is the same as typing it |
+| Search box | nothing filters below 3 characters, short and long terms, mid-word, upper/lower case, umlauts, several words (all must match), `(`, `.*`, `<b>` as plain text, "Nichts gefunden." |
+| Section search | the start of a section name (`des`) shows the whole section plus title matches; the box suggests only sections with entries (none if there is only one), then the schools and instruments in use; picking a suggestion is the same as typing it |
 | Cards | open, close, several in a row (only one stays open), search while a card is open |
-| Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open |
+| Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open; a single video or a playlist; none for an entry without a video |
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
 | Hand signs | the image loads only when the card is opened; a missing file shows nothing broken |
 | Order and row icons | setlists newest first, others A-Z; icons and screen-reader words "Videos, Handzeichen, Noten" |
 | Row layout | rows at least 44px tall; at 390px and 320px wide no sideways scrolling, a long title wraps and the icons keep their size; on desktop, opening a row leaves its neighbours' height unchanged |
-| Titles | 2-digit years, "Break" dropped after "School Year - ", a 4-digit number that is not a year kept, the Short title column (empty: shortened automatically), search, player and hand-sign text keep the full title |
-| Errors | playlist file missing, empty or broken; `arrangements.md` missing |
+| Titles | 2-digit years, "Break" dropped after "School Year - ", a 4-digit number that is not a year kept, the display name (empty: shortened automatically), search, player and hand-sign text keep the full title |
+| Errors | database answer missing, empty or broken |
 | Header | links to the events app, the name chip, a browser that blocks site data |
 
 Not tested: whether the video really plays inside YouTube's player, the events app, other browsers and phones. Those stay manual for now.
 
-The table checker `scripts/check-arrangements.js` has its own tests, next to the notes checker's: `node --test scripts/*.test.mjs`. The publishing workflow runs them.
+The notes checker and the YouTube sync (`apps-script/library-sync.js`, with made-up Google services) have their own tests: `node --test scripts/*.test.mjs`. The publishing workflow runs them.
 
 ## How it works
 
@@ -33,9 +33,9 @@ The table checker `scripts/check-arrangements.js` has its own tests, next to the
 | Local web server | started by the tests: `python -m http.server` on port **8766**, serving `site/` | Serves the page while the tests run, stops afterwards. Python's own module: nothing to install. |
 | Settings | `playwright.config.js` | Port, browser, where the tests are. |
 | Tests | `tests/e2e/library.spec.js` | One `test(...)` per check, numbered like the plan in `docs/playwright-tests-increment-1.md`. |
-| Test data | `tests/e2e/fixtures.js` | Made-up playlists and a made-up arrangements table. |
+| Test data | `tests/e2e/fixtures.js` | Made-up rows of the database table. |
 
-The tests never use the real playlists, and they never contact YouTube, Google or app.sapucaiu.de: the tests answer those requests themselves with a stub page. So they need no `.env`, no `PLAYLISTS_URL` and no internet once installed. `site/data/` is not used.
+The tests never use the real entries, and they never contact the database, YouTube, Google or app.sapucaiu.de: the tests answer those requests themselves with a stub page. So they need no internet once installed.
 
 Port 8766, not 8765: `scripts/preview.sh` uses 8765, so the preview and the tests can run at the same time.
 
@@ -61,7 +61,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `30 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `34 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 

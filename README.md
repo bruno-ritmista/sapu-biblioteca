@@ -6,27 +6,28 @@ Members open it inside the group's app, at [app.sapucaiu.de/bibliothek/](https:/
 
 ## How it works
 
-There is no server and no build step. The page is static HTML, CSS and JavaScript, and its playlist list is fixed whenever the workflow runs:
+There is no build step. The page is static HTML, CSS and JavaScript, and reads its content from a database each time it is opened:
 
-1. The videos and playlists live on the group's YouTube channel. Tags in each playlist's description determine in which page section the playlists will appear.
-2. A Google Apps Script returns the playlist list as JSON.
-3. A GitHub Actions workflow fetches that JSON, checks it, and publishes the page to GitHub Pages (the github.io copy). This workflow is run by hand, or on a push to `main` that changes `site/`.
-4. The workflow also publishes the page, without its data, as the release asset `site.tar.gz`. The group's app ([Sapucaiu-no-Samba/sapucaiu](https://github.com/Sapucaiu-no-Samba/sapucaiu)) unpacks it into `/bibliothek/` when it deploys, and copies the playlist data from the github.io copy. After a playlist change, the group's app must therefore be deployed again: see "How to update the page" in [docs/usage.md](docs/usage.md).
+1. The videos and playlists live on the group's YouTube channel.
+2. Every hour, a Google Apps Script sends the list of videos and playlists to a Supabase database. New ones become drafts.
+3. The maintainer adds details (section, school, hand sign, notes, ...) in the database's table view and publishes them. They are on the page at once.
+4. Only for changes to the page itself: a GitHub Actions workflow checks it and publishes it to GitHub Pages (the github.io copy). It runs on a push to `main` that changes `site/`, or by hand.
+5. The workflow also publishes the page as the release asset `site.tar.gz`. The group's app ([Sapucaiu-no-Samba/sapucaiu](https://github.com/Sapucaiu-no-Samba/sapucaiu)) unpacks it into `/bibliothek/` when it deploys, so after a change to the page it must be deployed again: see "How to update the page" in [docs/usage.md](docs/usage.md).
 
 ## What is where
 
 | Path | What it is |
 |---|---|
 | `site/index.html` | The whole page |
-| `site/arrangements.md` | Hand signs, notes links and short titles, one row per arrangement |
-| `site/assets/` | Fonts, logo and hand-sign images |
-| `apps-script/` | The Apps Scripts that serve the playlist list and check the notes sharing. Copies only: the running versions live in Google Apps Script. |
+| `supabase/library.sql` | The database: tables, rules and who may read what |
+| `site/assets/` | Fonts and logo. `signs/` is no longer used by the page (the images are in the database's storage) and will be removed. |
+| `apps-script/` | The Apps Scripts that fill the database from YouTube, serve the playlist list, and check the notes sharing. Copies only: the running versions live in Google Apps Script. |
 | `scripts/` | Data checks run by the workflow, and a local preview (`preview.sh`) |
-| `tests/e2e/` | Browser tests with made-up playlists |
+| `tests/e2e/` | Browser tests with made-up entries |
 | `.github/workflows/pages.yml` | The workflow that checks and publishes the page |
 
 ## Read next
 
-- [docs/usage.md](docs/usage.md): tags, settings and secrets, how to update the page, hand signs and notes, troubleshooting, privacy.
+- [docs/usage.md](docs/usage.md): how to edit the library's table, settings and secrets, how to update the page, backup, troubleshooting, privacy.
 - [docs/testing.md](docs/testing.md): how to set up and run the browser tests.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how changes are made, from issue to pull request.

@@ -8,7 +8,9 @@
  * Deploy -> New deployment -> Web app -> Execute as: Me, Access: Anyone.
  * After every edit: Deploy -> Manage deployments -> New version.
  */
-function doGet() {
+function doGet(e) {
+  // manual refresh of the library's database (library-sync.js): answers with counts only
+  if (e && e.parameter.sync) return ContentService.createTextOutput(librarySync());
   const out = [];
   let token;
   do {
