@@ -150,7 +150,8 @@ function card(p) {
   // a card opens to its players, notes and hand sign: whatever the entry has
   const video = p.youtube_id;  // none: no player
   // MP3 in Google Drive: only its file id is used, never the link itself, so another link gives no player
-  const audio = (/^https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})/.exec(p.audio_url) || [])[1];
+  // (and the resource key, which Drive wants for some files shared before its 2021 security update)
+  const [, audio, audioKey] = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})(?:.*[?&]resourcekey=([\w-]+))?/.exec(p.audio_url) || [];
   const hasNotes = /^https:\/\//i.test(p.notes_url);  // PDF or Google Sheets; https only, never javascript: links
   // icons only show what the row holds (the whole row is the button); screen readers get the words
   const has = [video && 'videos', audio && 'audio', p.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
@@ -170,7 +171,7 @@ function card(p) {
   const a = document.createElement('iframe');
   a.className = 'audio';
   a.title = tr('audio') + ': ' + full(p);
-  if (audio) a.src = 'https://drive.google.com/file/d/' + audio + '/preview';
+  if (audio) a.src = 'https://drive.google.com/file/d/' + audio + '/preview' + (audioKey ? '?resourcekey=' + audioKey : '');
   // in the page only while open: nothing loads before opening, and closing stops the sound (reopening starts over)
   // opening a card closes the others, so two cards never play over each other
   d.addEventListener('toggle', () => {

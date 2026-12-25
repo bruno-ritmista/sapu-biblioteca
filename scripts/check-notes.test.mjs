@@ -68,3 +68,11 @@ test('keeps the endpoint query and encodes the ids', async () => {
   assert.equal(asked.searchParams.get('v'), '1');
   assert.equal(asked.searchParams.get('ids').split(',').length, 8);
 });
+
+test('asks for more than 100 files in several requests', async () => {
+  const many = Array.from({length: 101}, (_, i) => ({id: 'ok-' + i, notes_url: `https://drive.google.com/file/d/file-number-${i}/view`}));
+  // like the endpoint: only the first 100 ids get an answer
+  const capped = async url => ({ok: true, status: 200, json: async () => Object.fromEntries(
+    new URL(url).searchParams.get('ids').split(',').slice(0, 100).map(id => [id, {access: 'ANYONE_WITH_LINK', permission: 'VIEW'}]))});
+  assert.deepEqual(await check(many, 'https://endpoint/exec', capped), []);
+});

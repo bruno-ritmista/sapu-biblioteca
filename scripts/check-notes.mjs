@@ -38,12 +38,16 @@ export async function check(entries, endpoint, fetchFn = fetch) {
   }
   if (!ids.size) return errors;
   if (!endpoint) return [...errors, 'NOTES_SHARING_URL is not set: cannot check Google sharing'];
-  const url = new URL(endpoint);
-  url.searchParams.set('ids', [...ids.keys()].join(','));
-  const res = await fetchFn(url.href).catch(() => null);
-  const sharing = res?.ok ? await res.json().catch(() => null) : null;
-  if (!sharing || typeof sharing !== 'object' || Array.isArray(sharing))
-    return [...errors, `notes Apps Script gave no sharing info (${res ? 'HTTP ' + res.status : 'no answer'}); is it deployed and NOTES_SHARING_URL right?`];
+  const sharing = {}, all = [...ids.keys()];
+  for (let i = 0; i < all.length; i += 100) {  // the endpoint answers at most 100 ids per request
+    const url = new URL(endpoint);
+    url.searchParams.set('ids', all.slice(i, i + 100).join(','));
+    const res = await fetchFn(url.href).catch(() => null);
+    const part = res?.ok ? await res.json().catch(() => null) : null;
+    if (!part || typeof part !== 'object' || Array.isArray(part))
+      return [...errors, `notes Apps Script gave no sharing info (${res ? 'HTTP ' + res.status : 'no answer'}); is it deployed and NOTES_SHARING_URL right?`];
+    Object.assign(sharing, part);
+  }
   for (const [id, where] of ids) {
     const s = sharing[id] || {error: 'missing in answer'};
     if (s.error) errors.push(`not reachable (${s.error}): ${where}`);

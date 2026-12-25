@@ -510,6 +510,14 @@ test.describe('found in the repo', () => {
       await expect(players(page)).toHaveCount(1);
     });
 
+    test('keeps the resource key of an older file, and nothing else of the link', async ({ page }) => {
+      const audio_url = 'https://drive.google.com/file/d/testAudio-1_x/view?usp=sharing&resourcekey=0-aB_c&x=1';
+      await openLibrary(page, { entries: [entry(null, null, 'break', { display_name: 'Alt', audio_url })] });
+      const c = card(page, 'break', 'Alt');
+      await toggle(c);
+      await expect(c.getByTitle('Audio: Alt')).toHaveAttribute('src', PLAYER + '?resourcekey=0-aB_c');
+    });
+
     test('any other link gives no player and no icon', async ({ page }) => {
       // the database refuses these links; the page must not trust it
       const links = ['', 'javascript:alert(1)', 'http://drive.google.com/file/d/testAudio-1_x/view',
