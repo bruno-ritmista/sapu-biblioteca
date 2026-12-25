@@ -1,5 +1,5 @@
 /**
- * Admin bridge for scripts/youtube-check.mjs (Google Apps Script web app).
+ * Admin bridge for scripts/youtube-check.mjs and scripts/youtube-set.mjs (Google Apps Script web app).
  *
  * Same Apps Script project and /exec URL as playlists-endpoint.js (channel account):
  * doGet there serves the playlist list and starts the sync (library-sync.js), doPost here reads
@@ -57,9 +57,9 @@ function adminDump_() {
   const ids = adminItems_(uploads, 'contentDetails').map(function (it) { return it.contentDetails.videoId; });
   const videos = [];
   for (let i = 0; i < ids.length; i += 50)
-    videos.push.apply(videos, YouTube.Videos.list('snippet,status,recordingDetails', {id: ids.slice(i, i + 50).join(','), maxResults: 50}).items || []);
+    videos.push.apply(videos, YouTube.Videos.list('snippet,status,paidProductPlacementDetails,localizations', {id: ids.slice(i, i + 50).join(','), maxResults: 50}).items || []);
   const playlists = adminAll_(function (t) {
-    return YouTube.Playlists.list('snippet,status,contentDetails', {mine: true, maxResults: 50, pageToken: t});
+    return YouTube.Playlists.list('snippet,status,contentDetails,localizations', {mine: true, maxResults: 50, pageToken: t});
   });
   playlists.forEach(function (p) {
     // deleted videos come back titled "Deleted video" without a privacy status

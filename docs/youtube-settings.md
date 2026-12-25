@@ -1,0 +1,110 @@
+# YouTube settings: check them and set them
+
+The library's sync only brings videos and playlists into the table. How they are set up on YouTube (visibility, embedding, ...) stays as it is there. Two scripts on your computer take care of that, so you don't have to click through YouTube Studio:
+
+| Script | What it does |
+|---|---|
+| `scripts/youtube-check.mjs` | Compares every video and playlist of the channel with the rules below and writes what is wrong into a report. Never changes anything on YouTube. |
+| `scripts/youtube-set.mjs` | Brings all or selected videos and playlists in line with the rules. Shows every change and asks before it writes. |
+
+## One-time setup
+
+1. Open the **playlists** Apps Script project (channel account). Add a file `admin-endpoint.js` with the code from `apps-script/admin-endpoint.js`.
+2. Project Settings, **Script properties**: add `ADMIN_TOKEN` with a long random string (e.g. from a password manager). Anyone with this token and the `/exec` address can change the channel's video settings: keep it secret.
+3. **Deploy**, **Manage deployments**, **edit the existing deployment**, Version: **New version**, **Deploy**. Do not create a new deployment: the `/exec` address must stay the same.
+4. In the repo folder on your computer, create a file `.env` (git ignores it, never commit it):
+
+   ```
+   YT_BRIDGE_URL=https://script.google.com/macros/s/.../exec
+   YT_BRIDGE_TOKEN=the same string as ADMIN_TOKEN
+   ```
+
+   `YT_BRIDGE_URL` is the same address as the `PLAYLISTS_URL` secret.
+
+The scripts need Node.js 24 and nothing else. Run them from the repo folder.
+
+## Checking
+
+```
+node scripts/youtube-check.mjs
+```
+
+It always checks all videos and playlists. The terminal shows how much was found and where the report is: a new file in the folder `reports/` for each run, e.g. `youtube-check-2026-12-25-183000.md`.
+
+The report lists each video and playlist that breaks a rule, with its link, what the setting is, what it should be, and whether the set script can fix it. Its last line is a ready-made command that fixes everything fixable. Copy it, and remove the IDs you don't want to change.
+
+**Don't share the report.** It contains the links of unlisted videos, and anyone with such a link can watch the video. Git ignores the folder.
+
+## Setting
+
+Choose what to change in exactly one of these ways:
+
+| Command | Selects |
+|---|---|
+| `node scripts/youtube-set.mjs --all` | everything |
+| `node scripts/youtube-set.mjs --ids=ID1,ID2` | these videos and playlists. An ID that is not on the channel stops the script before anything is changed |
+| `node scripts/youtube-set.mjs --from=2026-12-24 --to=2026-12-25` | everything created on YouTube on these days, both included. Without `--to`: until now |
+
+- The script lists every change (`old -> new`) and asks once. Only `y` writes; anything else changes nothing.
+- It then reads everything again and lists what is still wrong in your selection. If YouTube refuses one video, the others are still changed.
+- Selecting a playlist changes the playlist itself, not the videos in it.
+- It only applies the rules below. For any other value, use YouTube Studio.
+- YouTube allows about 200 changed videos a day (each costs 50 of 10,000 units). If you hit the limit, run the same command again the next day.
+
+## Skipping a video or playlist
+
+Put `#public` in its description: both scripts then ignore it. Use it for videos and playlists that are not part of the library. The sync doesn't read it: they still arrive in the table as drafts, set them to `hidden`.
+
+## The rules
+
+Videos:
+
+| Setting | Must be | Set script | Name in the rules file |
+|---|---|---|---|
+| Visibility | Unlisted or Private, never Public | sets Unlisted | `status.privacyStatus` |
+| Made for kids | No | yes | `status.selfDeclaredMadeForKids` |
+| Embedding | allowed | yes | `status.embeddable` |
+| Extended statistics | off. Views and likes stay visible either way | yes | `status.publicStatsViewable` |
+| Licence | Standard YouTube licence | yes | `status.license` |
+| Scheduled publishing | none | removes the schedule | `status.publishAt` |
+| Altered or AI content | No | yes | `status.containsSyntheticMedia` |
+| Category | Music (`10`) | yes | `snippet.categoryId` |
+| Title language | not set | no, by hand: a script can't clear it | `snippet.defaultLanguage` |
+| Audio language | "Not applicable" (`zxx`) | yes | `snippet.defaultAudioLanguage` |
+| Paid promotion | No. "Not set" is reported too | yes | `paidProductPlacementDetails.hasPaidProductPlacement` |
+
+Playlists:
+
+| Setting | Must be | Set script | Name in the rules file |
+|---|---|---|---|
+| Visibility | Unlisted or Private | sets Unlisted | `status.privacyStatus` |
+| Title language | not set | clears it, except when the playlist has translations: they would be lost | `snippet.defaultLanguage` |
+| Podcast | No | yes | `status.podcastStatus` |
+
+Also checked, to fix by hand:
+
+- **Orphan video**: an unlisted video in no public or unlisted playlist. Members only find it if it has its own published entry; if it does, ignore this.
+- **Dead video in a playlist**: a public or unlisted playlist holds a private or deleted video. Members see "Video unavailable" in the player.
+- **Same title twice**: two public or unlisted playlists with the same title (upper and lower case ignored). They are hard to tell apart in the table, and on the page unless they have a `display_name`.
+
+**No rule on purpose**, so set these as you like:
+
+- Videos: title, description, tags, translations, recording date.
+- Playlists: title, description, translations.
+
+**A script can't set these**, only YouTube Studio can: comments on or off, age restriction, location.
+
+## Changing a rule
+
+Edit `scripts/youtube-rules.json`. The file is public: never put IDs or links in it. A rule can be:
+
+| Rule | Meaning | Set script |
+|---|---|---|
+| `true`, `"youtube"` | exactly this value | sets it |
+| `null` | not set | clears it |
+| `["unlisted", "private"]` | one of these; `null` in the list means "not set" is fine too | sets the first |
+| `{"value": null, "fix": "no"}` | like the value alone | leaves it, only the report shows it |
+
+`exclude` in the same file is the hashtag from "Skipping a video or playlist".
+
+Keep a rule for the audio language: YouTube sets it to English (US) whenever a script changes a video's category without naming an audio language. The set script refuses to do that.

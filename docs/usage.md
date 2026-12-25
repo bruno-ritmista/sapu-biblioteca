@@ -139,7 +139,7 @@ commit;
 | Address, key and sync token for the script | Script Properties of that Apps Script project | The token is secret. The database only knows its hash. |
 | Playlist list for the events app's deploy | Apps Script (`apps-script/playlists-endpoint.js`), address in the GitHub secret `PLAYLISTS_URL` | The page doesn't use it any more, but the events app's deploy leaves the library out if `data/playlists.json` is missing from the github.io copy. |
 | Sharing check of the notes and audio files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | It must be able to open every notes and audio file, also those owned by other accounts. Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
-| YouTube settings check (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (same project as the sync), Script Property `ADMIN_TOKEN`, local `.env` | See "Checking YouTube settings". The token and `.env` are never committed. |
+| YouTube settings scripts (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (same project as the sync), Script Property `ADMIN_TOKEN`, local `.env` | See [youtube-settings.md](youtube-settings.md). The token and `.env` are never committed. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
 | Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. The workflow's last job, **deploy-app**, starts that deploy. |
 | Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
@@ -194,63 +194,9 @@ A notes or audio link that is shared wrongly is only found by the next run, not 
 
 Browser tests in `tests/e2e/` open the page in a hidden Chromium and click through it with made-up entries. Run them with `npm run test:e2e` before you push a change to `site/`. Setup, commands and troubleshooting: `docs/testing.md`.
 
-## Checking YouTube settings
+## YouTube settings
 
-The sync only brings videos and playlists into the table; how they are set up on YouTube (visibility, embedding, ...) stays as it is there. One command on your computer checks every video and playlist of the channel and can fix most settings for you, instead of clicking through YouTube Studio.
-
-### One-time setup
-
-1. In the **playlists** Apps Script project (channel account), add a file `admin-endpoint.js` with the code from `apps-script/admin-endpoint.js`.
-2. Project Settings, **Script properties**, add `ADMIN_TOKEN` with a long random string (e.g. from a password manager). Anyone with this token and the `/exec` address can change the channel's video settings: keep it secret.
-3. Deploy, Manage deployments, **edit the existing deployment**, Version: **New version**, Deploy. Do not create a new deployment: the `/exec` address must stay the same.
-4. In the repo folder on your computer, create a file `.env` (it is in `.gitignore`, never commit it):
-
-   ```
-   YT_BRIDGE_URL=https://script.google.com/macros/s/.../exec
-   YT_BRIDGE_TOKEN=the same string as ADMIN_TOKEN
-   ```
-
-   `YT_BRIDGE_URL` is the same address as the `PLAYLISTS_URL` secret.
-
-### Running it
-
-Needs Node.js 24, nothing to install. From the repo folder:
-
-- `node scripts/youtube-check.mjs` lists everything that is wrong, by video or playlist title, and changes nothing. Exit code 0: all fine, 1: something is wrong, 2: could not check (setup, token, Apps Script).
-- `node scripts/youtube-check.mjs --fix` also lists every change it would make (`old -> new`), asks once `y/N`, writes them, then checks again. Items marked `[report only]` must be fixed by hand in YouTube Studio.
-
-The output shows titles only, no ids or links, so it is safe to paste. Each fix costs YouTube quota (50 of 10,000 units a day per video), enough for about 200 videos a day.
-
-### Skipping a video or playlist
-
-Put `#public` in its description: it is then ignored by every check. Use it for videos and playlists that are not part of the library. The sync doesn't read it: they still arrive in the table as drafts, set them to `hidden`. The hashtag is set as `exclude` in `scripts/youtube-rules.json`.
-
-### The rules
-
-The rules live in `scripts/youtube-rules.json` (public: never put ids or links in it).
-
-| Item | Setting | Must be | `--fix` |
-|---|---|---|---|
-| Video | Visibility | Unlisted or Private, never Public | sets Unlisted |
-| Video | Made for kids | No | yes |
-| Video | Allow embedding | On | yes |
-| Video | Show view count (stats) | Off | yes |
-| Video | Video language, audio language | not set | clears them |
-| Video | Recording location | set, any value | report only |
-| Video | Recording date | set | report only |
-| Video | Description | has at least one hashtag | report only |
-| Playlist | Visibility | Unlisted or Private | sets Unlisted |
-| Playlist | Description | has a kind tag `#setlist`, `#break`, `#desenho`, `#show` or `#solo`. It only goes into the playlist list for the events app's deploy; the section on the page comes from `type` in the table | report only |
-
-Also checked, report only:
-
-- **Orphan video**: an unlisted video in no public or unlisted playlist. Members only find it if it has its own published entry; if it does, ignore this.
-- **Dead video in a playlist**: a public or unlisted playlist holds a private or deleted video. Members see "Video unavailable" in the player.
-- **Same title twice**: two public or unlisted playlists with the same title (case ignored). They are hard to tell apart in the table, and on the page unless they have a `display_name`.
-
-Not checked, because YouTube does not allow changing them from a script: comments on/off, age restriction, paid promotion.
-
-To change a rule, edit `scripts/youtube-rules.json`. A value can be: a fixed value (`true`, `"unlisted"`, `--fix` sets it), a list (`["unlisted", "private"]`, one of them, `--fix` sets the first), `null` (must be empty, `--fix` clears it), `"*"` (must not be empty, report only) or `{"regex": "..."}` (must match, report only).
+Two scripts on your computer check how the videos and playlists are set up on YouTube (visibility, embedding, ...) and correct them. Setup, commands and rules: [youtube-settings.md](youtube-settings.md).
 
 ## If the Apps Script code changes
 

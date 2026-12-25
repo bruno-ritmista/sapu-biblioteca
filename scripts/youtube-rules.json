@@ -5,14 +5,17 @@
     "status.selfDeclaredMadeForKids": false,
     "status.embeddable": true,
     "status.publicStatsViewable": false,
-    "snippet.defaultLanguage": null,
-    "snippet.defaultAudioLanguage": null,
-    "recordingDetails.locationDescription": "*",
-    "recordingDetails.recordingDate": "*",
-    "snippet.description": { "regex": "#\\w+" }
+    "status.license": "youtube",
+    "status.publishAt": null,
+    "status.containsSyntheticMedia": false,
+    "snippet.categoryId": "10",
+    "snippet.defaultLanguage": { "value": null, "fix": "no" },
+    "snippet.defaultAudioLanguage": "zxx",
+    "paidProductPlacementDetails.hasPaidProductPlacement": false
   },
   "playlist": {
     "status.privacyStatus": ["unlisted", "private"],
-    "snippet.description": { "regex": "#(setlist|break|desenho|show|solo)\\b", "flags": "i" }
+    "status.podcastStatus": ["disabled", null],
+    "snippet.defaultLanguage": null
   }
 }
