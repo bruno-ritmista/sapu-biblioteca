@@ -40,7 +40,7 @@ function librarySync() {
   }
 }
 
-// Every public or unlisted playlist (not empty) and video: [{id, title, published}]
+// Every public or unlisted playlist (not empty) and video: [{id, kind, title, published}]
 function libraryItems() {
   const out = [];
   const visible = function (i) { return ['public', 'unlisted'].indexOf(i.status.privacyStatus) >= 0; };
@@ -48,14 +48,14 @@ function libraryItems() {
     return YouTube.Playlists.list('snippet,contentDetails,status', {mine: true, maxResults: 50, pageToken: token});
   }, function (p) {
     if (visible(p) && p.contentDetails.itemCount)
-      out.push({id: p.id, title: p.snippet.title, published: p.snippet.publishedAt});
+      out.push({id: p.id, kind: 'playlist', title: p.snippet.title, published: p.snippet.publishedAt});
   });
   const uploads = YouTube.Channels.list('contentDetails', {mine: true}).items[0].contentDetails.relatedPlaylists.uploads;
   eachPage(function (token) {
     return YouTube.PlaylistItems.list('snippet,contentDetails,status', {playlistId: uploads, maxResults: 50, pageToken: token});
   }, function (v) {
     if (visible(v))
-      out.push({id: v.contentDetails.videoId, title: v.snippet.title,
+      out.push({id: v.contentDetails.videoId, kind: 'video', title: v.snippet.title,
         published: v.contentDetails.videoPublishedAt || v.snippet.publishedAt});
   });
   return out;

@@ -12,6 +12,7 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 | Section search | the start of a section name (`des`) shows the whole section plus title matches; the box suggests only sections with entries (none if there is only one), then the schools and instruments in use; picking a suggestion is the same as typing it |
 | Cards | open, close, several in a row (only one stays open), search while a card is open |
 | Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open; a single video or a playlist; none for an entry without a video |
+| Audio | the Google Drive player sits below the video and above the notes, comes first without a video, appears only while a card is open; nothing is loaded from Google Drive before; any other link gives no player and no icon |
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
 | Hand signs | the image loads only when the card is opened; a missing file shows nothing broken |
 | Order and row icons | setlists newest first, others A-Z; icons and screen-reader words "Videos, Handzeichen, Noten" |
@@ -20,9 +21,9 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 | Errors | database answer missing, empty or broken |
 | Header | links to the events app, the name chip, a browser that blocks site data |
 
-Not tested: whether the video really plays inside YouTube's player, the events app, other browsers and phones. Those stay manual for now.
+Not tested: whether the video or audio really plays inside YouTube's or Google Drive's player, the events app, other browsers and phones. Those stay manual for now.
 
-The notes checker, the YouTube settings check and the YouTube sync (`apps-script/library-sync.js`, with made-up Google services) have their own tests: `node --test scripts/*.test.mjs`. The publishing workflow runs them.
+The notes and audio links checker, the YouTube settings scripts and the YouTube sync (`apps-script/library-sync.js`, with made-up Google services) have their own tests: `node --test scripts/*.test.mjs`. The publishing workflow runs them.
 
 ## How it works
 
@@ -61,7 +62,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `34 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `38 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 
