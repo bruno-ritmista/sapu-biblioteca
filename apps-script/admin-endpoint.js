@@ -6,6 +6,8 @@
  * and updates the channel's videos and playlists. All rule logic is local; this file only checks the token and calls the API.
  *
  * Setup: Project Settings -> Script properties -> ADMIN_TOKEN = a long random string.
+ * Then run doPost once in the editor and approve the access: it does nothing without a request, but
+ * the sync alone only ever asked to read YouTube, and updates need more.
  * After every edit: Deploy -> Manage deployments -> edit the existing deployment -> New version
  * (keeps the /exec URL).
  *

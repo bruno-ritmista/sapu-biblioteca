@@ -11,8 +11,9 @@ The library's sync only brings videos and playlists into the table. How they are
 
 1. Open the **playlists** Apps Script project (channel account). Add a file `admin-endpoint.js` with the code from `apps-script/admin-endpoint.js`.
 2. Project Settings, **Script properties**: add `ADMIN_TOKEN` with a long random string (e.g. from a password manager). Anyone with this token and the `/exec` address can change the channel's video settings: keep it secret.
-3. **Deploy**, **Manage deployments**, **edit the existing deployment**, Version: **New version**, **Deploy**. Do not create a new deployment: the `/exec` address must stay the same.
-4. In the repo folder on your computer, create a file `.env` (git ignores it, never commit it):
+3. In the editor, choose the function `doPost` above the code and press **Run**. Google asks for access to manage the YouTube account: approve it with the channel account. The run itself changes nothing. Without this step the check works, but every change is refused with a permission error.
+4. **Deploy**, **Manage deployments**, **edit the existing deployment**, Version: **New version**, **Deploy**. Do not create a new deployment: the `/exec` address must stay the same. For a few minutes Google may still answer with the old version ("no JSON"): try again.
+5. In the repo folder on your computer, create a file `.env` (git ignores it, never commit it):
 
    ```
    YT_BRIDGE_URL=https://script.google.com/macros/s/.../exec
