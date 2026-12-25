@@ -119,7 +119,7 @@ let me; try { me = localStorage.getItem('sapucaiu:memberName'); } catch {}
 if (me) { $('me').firstChild.textContent = me; $('me').hidden = false; }
 let all = [], failed = false;
 // German only, like the events app
-const T = {videos: 'Videos', audio: 'Audio', notes: 'Noten', sign: 'Handzeichen',
+const T = {videos: 'Videos', audio: 'Audio', notes: 'Noten', lyrics: 'Liedtext', sign: 'Handzeichen',
            none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'};
 const tr = k => T[k];
 
@@ -133,7 +133,8 @@ const ICON = {
   videos: svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 8.5v7l6-3.5z"/>'),
   audio: svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-7h3zM3 19a2 2 0 0 0 2 2h1v-7H3z"/>'),
   sign: svg('<path d="M18 11V6a2 2 0 0 0-4 0v4V4a2 2 0 0 0-4 0v6V6a2 2 0 0 0-4 0v8l-1.8-1.8a2 2 0 0 0-2.8 2.8L5 19c1.7 2 3.6 3 6 3h3a8 8 0 0 0 8-8V9a2 2 0 0 0-4 0v2"/>'),
-  notes: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')
+  notes: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+  lyrics: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>')
 };
 
 function link(cls, href) {
@@ -147,14 +148,15 @@ function link(cls, href) {
 
 function card(p) {
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = shown(p);
-  // a card opens to its players, notes and hand sign: whatever the entry has
+  // a card opens to its players, notes, lyrics and hand sign: whatever the entry has
   const video = p.youtube_id;  // none: no player
   // MP3 in Google Drive: only its file id is used, never the link itself, so another link gives no player
   // (and the resource key, which Drive wants for some files shared before its 2021 security update)
   const [, audio, audioKey] = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})(?:.*[?&]resourcekey=([\w-]+))?/.exec(p.audio_url) || [];
-  const hasNotes = /^https:\/\//i.test(p.notes_url);  // PDF or Google Sheets; https only, never javascript: links
+  // PDF or Google Sheets, one button each; https only, never javascript: links
+  const links = ['notes', 'lyrics'].filter(k => /^https:\/\//i.test(p[k + '_url']));
   // icons only show what the row holds (the whole row is the button); screen readers get the words
-  const has = [video && 'videos', audio && 'audio', p.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
+  const has = [video && 'videos', audio && 'audio', p.sign && 'sign', ...links].filter(Boolean);
   const m = document.createElement('span'); m.className = 'has';
   m.innerHTML = '<span class="sr">' + has.map(tr).join(', ') + '</span>' + has.map(k => ICON[k]).join('');
   const d = document.createElement('details'); d.className = 'card';
@@ -179,8 +181,8 @@ function card(p) {
     b.prepend(...[video && f, audio && a].filter(Boolean));
     document.querySelectorAll('details.card[open]').forEach(o => o !== d && (o.open = false));
   });
-  if (hasNotes) {
-    const n = link('btn', p.notes_url); n.innerHTML = ICON.notes; n.append(tr('notes'));
+  for (const k of links) {
+    const n = link('btn', p[k + '_url']); n.innerHTML = ICON[k]; n.append(tr(k));
     b.append(n);
   }
   if (p.sign) {
@@ -225,7 +227,7 @@ function render() {
 }
 
 fetch(SUPABASE_URL + '/rest/v1/library_entries?select=youtube_id,youtube_title,youtube_published,type,school,year,'
-  + 'instruments,display_name,display_name_en,display_name_pt,sign,notes_url,audio_url', {headers: {apikey: SUPABASE_KEY}})
+  + 'instruments,display_name,display_name_en,display_name_pt,sign,notes_url,audio_url,lyrics_url', {headers: {apikey: SUPABASE_KEY}})
   .then(r => r.ok ? r.json() : Promise.reject())
   .then(d => {
     if (!Array.isArray(d) || !d.length) return Promise.reject();
