@@ -29,10 +29,11 @@ You fill in these:
 | `display_name_en`, `display_name_pt` | English and Brazilian Portuguese name. The search finds them; the page doesn't show them yet | no translation |
 | `sign` | File name of the hand-sign image, exactly as in the storage (`Oxum.png` is not `oxum.png`) | no hand sign |
 | `notes_url` | Link to the notes (Google Sheets or PDF), starting with `https://`, shared as **Anyone with the link: Viewer**. Never Editor: anyone could change the notes | no Notes button |
+| `audio_url` | Link to one MP3 in Google Drive, shared as **Anyone with the link: Viewer**. It looks like `https://drive.google.com/file/d/.../view`. How to get it: "Add an MP3" below | no audio player |
 
 These come from YouTube. Don't edit them, the next sync overwrites them: `youtube_title`, `youtube_published`, `on_youtube` (false: the last sync did not find it; the page ignores this). `youtube_id` is what connects a row to its video; only touch it to add a video later or to remove one that is gone (both below).
 
-The table refuses what the page couldn't show: an entry without any name, a published entry without a type, a published entry with no video, sign or notes, an unknown instrument, a notes link that isn't `https://`. It then shows an error and keeps the old value. Fix the cell and save again.
+The table refuses what the page couldn't show: an entry without any name, a published entry without a type, a published entry with no video, sign, notes or audio, an unknown instrument, a notes link that isn't `https://`, an audio link that isn't a Google Drive file link (a folder's link doesn't work either). It then shows an error and keeps the old value. Fix the cell and save again.
 
 ## Everyday tasks
 
@@ -49,11 +50,11 @@ The table refuses what the page couldn't show: an entry without any name, a publ
 **A video is missing on YouTube.** When a sync doesn't find a video or playlist, it only sets `on_youtube` to false. The entry stays on the page until you decide. To see these entries, filter by `on_youtube` equals `false` and `status` equals `published` (rows without a `youtube_id` are already dealt with). Then check on YouTube:
 
 - **It is still there** (public or unlisted): do nothing. The next sync that finds it sets `on_youtube` back to true.
-- **It is really gone**: set `status` to `hidden`. Or, to keep the hand sign and notes on the page, set `youtube_id` to NULL: only the player goes. Should the video come back later, it arrives as a new draft.
+- **It is really gone**: set `status` to `hidden`. Or, to keep the hand sign, notes and audio on the page, set `youtube_id` to NULL: only the video player goes. Should the video come back later, it arrives as a new draft.
 
 Until then, a video that is really gone shows YouTube's "Video unavailable" in the player. So when you delete a video or make it private yourself, hide its entry too.
 
-**An arrangement without a video.** **Insert**, **Insert row**. Fill in `display_name`, `type`, and a `sign` or `notes_url`, set `status` to `published`, save. Leave all `youtube_...` columns as they are. With only a name it can be saved as a draft, as a reminder, but not published.
+**An arrangement without a video.** **Insert**, **Insert row**. Fill in `display_name`, `type`, and a `sign`, `notes_url` or `audio_url`, set `status` to `published`, save. Leave all `youtube_...` columns as they are. With only a name it can be saved as a draft, as a reminder, but not published.
 
 **Its video arrives later.** The sync creates a separate draft for the video. Move its id over, in this order, because an id can exist only once:
 
@@ -69,14 +70,23 @@ The next sync fills in the title and date. If the paste is refused because the i
 
 **Add a hand sign.** Shrink the image to at most 800px on the longest side (about 300 KB) first: members open it on mobile data. Name it with plain letters, digits and `-` only (no umlauts, accents or spaces). Then **Storage** in the menu on the left, bucket **signs**, **Upload file**. Type the file name into `sign`. Keep the original on your PC: the images are not in the backup.
 
+**Add an MP3.** The file stays in Google Drive, the page only links to it. One MP3 per entry, with or without a video.
+
+1. In Google Drive, right-click the MP3, **Share**, **Share**. Under **General access** choose **Anyone with the link**, role **Viewer**.
+2. Press **Copy link**, then **Done**.
+3. Paste the link into `audio_url` of the entry.
+4. Open the entry on the page in a private browser window and press play. If it asks you to sign in, the sharing from step 1 is missing.
+
+To replace the recording, paste the new file's link. To remove it, clear the cell.
+
 ## What the page shows for each entry
 
 Each entry is one row in a list (called "card" in the rest of this page and in the code).
 
 - **Title**: `display_name`, or the YouTube title, shortened automatically so more rows fit on a phone. Years get 2 digits (`2026` becomes `26`), and "Break" is dropped right after "School Year - ": `Grande Rio 2026 - Break Mangue` shows as `Grande Rio 26 - Mangue`.
 - **Order**: setlists newest first (without a date: last), all other sections A-Z by the full YouTube title.
-- **Icons** at the right show what the row holds: **videos**, **hand sign**, **notes**. They are not buttons: tapping anywhere on the row opens it.
-- Opening a card shows the YouTube player, the **Notes** button and the **hand sign**, whichever the entry has. Nothing loads from YouTube until a card is opened; closing the card stops the video. A video whose owner disabled embedding shows "Watch on YouTube" instead.
+- **Icons** at the right show what the row holds: **videos**, **audio** (headphones), **hand sign**, **notes**. They are not buttons: tapping anywhere on the row opens it.
+- Opening a card shows the YouTube player, the **audio player** (Google Drive's own, cut down to a slim bar with play, waveform and time; tap the waveform to jump), the **Notes** button and the **hand sign**, in this order, whichever the entry has. Nothing loads from YouTube or Google Drive until a card is opened; closing the card, or opening another one, stops the video and the audio. With both in one card, starting one doesn't pause the other. A video whose owner disabled embedding shows "Watch on YouTube" instead.
 
 If a video is deleted or made private on YouTube, its entry stays on the page until you hide it or remove its `youtube_id`: see "A video is missing on YouTube" above.
 
@@ -120,7 +130,7 @@ commit;
 | YouTube sync, manual refresh, backup | Apps Script (`apps-script/library-sync.js`), running under the **channel's Google account**, every hour | Only that login can see the channel's unlisted videos. Setup steps are at the top of the file. |
 | Address, key and sync token for the script | Script Properties of that Apps Script project | The token is secret. The database only knows its hash. |
 | Playlist list for the events app's deploy | Apps Script (`apps-script/playlists-endpoint.js`), address in the GitHub secret `PLAYLISTS_URL` | The page doesn't use it any more, but the events app's deploy leaves the library out if `data/playlists.json` is missing from the github.io copy. |
-| Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
+| Sharing check of the notes and audio files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | It must be able to open every notes and audio file, also those owned by other accounts. Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
 | Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. The workflow's last job, **deploy-app**, starts that deploy. |
 | Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
@@ -166,10 +176,10 @@ Every run does these checks, in this order:
 | **Fetch playlists**: the Apps Script answer is a non-empty, well-formed list | fails | fails, nothing is published |
 | **Fetch published entries**: the database answers with at least one entry | fails | fails, nothing is published |
 | **Test the check scripts**: the unit tests in `scripts/*.test.mjs` | fails | fails, nothing is published |
-| **Check notes links**: every published notes link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
+| **Check notes and audio links**: every published notes and audio link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
 | **Check page renders**: the page, opened in a hidden browser, shows one card per published entry | fails | fails, nothing is published |
 
-A notes link that is shared wrongly is only found by the next run, not when you add it to the table.
+A notes or audio link that is shared wrongly is only found by the next run, not when you add it to the table.
 
 ## Testing the page in a browser
 
@@ -188,6 +198,8 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | A new video still doesn't arrive | It is private on YouTube (also: scheduled), or the playlist is empty. |
 | An entry is not on the page | `status` is not `published`. |
 | A player shows "Video unavailable" | The video is deleted or private on YouTube. See "A video is missing on YouTube". |
+| The audio player asks to sign in or shows an error | The MP3 isn't shared with **Anyone with the link**, or was deleted in Google Drive. See "Add an MP3". |
+| The audio player looks cut off or shifted | Google changed its player's layout. In `site/index.html`, adjust the two numbers described in the comment above `iframe.audio`. |
 | The hand sign is missing on the page | The name in `sign` is not exactly the file name in the bucket `signs` (upper/lower case counts). |
 | The table refuses a change | Read the error: it names the rule, see "The columns". |
 | The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. |
@@ -198,12 +210,12 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The run fails at "deploy-app", step "Start the events app's deploy" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
 | The run fails at "Test the check scripts" | A change in `scripts/` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/*.test.mjs` on your computer to see which one fails. |
-| "Check notes links" fails | The run page lists the id of each entry with a bad link. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
+| "Check notes and audio links" fails | The run page lists the id of each entry with a bad link, and whether it is the notes or the audio. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
 
 ## Privacy
 
-Anyone can read the published entries, with their YouTube and notes links: the page and this repo contain the database's address and public key. Drafts and hidden entries can't be read, and nothing can be changed that way. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
+Anyone can read the published entries, with their YouTube, notes and audio links: the page and this repo contain the database's address and public key. Drafts and hidden entries can't be read, and nothing can be changed that way. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
 
-To cut access to notes, change or stop the sharing in Google Drive. Notes links and hand signs from before the database are still in this repo's public git history.
+To cut access to notes or an MP3, change or stop the sharing in Google Drive. Notes links and hand signs from before the database are still in this repo's public git history.
 
-Opening a card loads the YouTube player (youtube-nocookie.com), even before play is pressed. The visitor's browser then contacts Google servers, which get the visitor's IP address, and YouTube stores data in the browser (local storage). The nocookie player only sets fewer cookies; it does not keep visitor data away from Google. Closed cards load nothing from YouTube. The list itself and the hand signs come from Supabase, which gets the visitor's IP address too.
+Opening a card loads the YouTube player (youtube-nocookie.com), even before play is pressed. The visitor's browser then contacts Google servers, which get the visitor's IP address, and YouTube stores data in the browser (local storage). The nocookie player only sets fewer cookies; it does not keep visitor data away from Google. Opening a card with audio loads Google Drive's player in the same way: Google gets the visitor's IP address and can set cookies. Closed cards load nothing from YouTube or Google Drive. The list itself and the hand signs come from Supabase, which gets the visitor's IP address too.

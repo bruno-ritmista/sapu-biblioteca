@@ -13,7 +13,7 @@ const NOTES = {
 const entry = (youtube_id, youtube_title, type, more) => ({
   youtube_id, youtube_title, youtube_published: youtube_id && '2025-01-01T10:00:00+00:00', type,
   school: null, year: null, instruments: [], display_name: null, display_name_en: null, display_name_pt: null,
-  sign: null, notes_url: null, ...more,
+  sign: null, notes_url: null, audio_url: null, ...more,
 });
 
 // The sign Oxum.png is answered by openLibrary; does-not-exist.png is a 404.
@@ -51,7 +51,7 @@ async function openLibrary(page, { entries: list = entries, response, memberName
   });
   await ctx.route('**/storage/v1/object/public/signs/*', r =>
     r.fulfill(r.request().url().endsWith('/Oxum.png') ? { path: 'site/assets/icon-192.png' } : { status: 404, body: '' }));
-  for (const site of ['https://www.youtube-nocookie.com/**', 'https://docs.google.com/**', 'https://example.com/**', 'https://app.sapucaiu.de/**'])
+  for (const site of ['https://www.youtube-nocookie.com/**', 'https://docs.google.com/**', 'https://drive.google.com/**', 'https://example.com/**', 'https://app.sapucaiu.de/**'])
     await ctx.route(site, stub);
   if (memberName) await page.addInitScript(n => localStorage.setItem('sapucaiu:memberName', n), memberName);
   if (blockStorage) await page.addInitScript(() => { Storage.prototype.getItem = () => { throw new Error('blocked'); }; });

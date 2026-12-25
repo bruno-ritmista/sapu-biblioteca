@@ -456,6 +456,92 @@ test.describe('found in the repo', () => {
     expect((await box(b)).height).toBe(before.height);
   });
 
+  test.describe('#46. audio', () => {
+    const AUDIO = 'https://drive.google.com/file/d/testAudio-1_x/view?usp=drive_link';
+    const PLAYER = 'https://drive.google.com/file/d/testAudio-1_x/preview';
+    const list = [
+      entry('testVideo_1', 'Alles', 'break', { sign: 'Oxum.png', notes_url: NOTES.oxum, audio_url: AUDIO }),
+      entry(null, null, 'break', { display_name: 'Nur Audio', audio_url: AUDIO }),
+      entry('testVideo_2', 'Nur Video', 'break'),
+    ];
+    let drive;  // Google Drive requests, recorded from before the page loads
+    test.beforeEach(({ page }) => {
+      drive = [];
+      page.on('request', r => new URL(r.url()).hostname === 'drive.google.com' && drive.push(r.url()));
+    });
+
+    test('below the video, above notes and sign; loads only when the card is opened', async ({ page }) => {
+      await openLibrary(page, { entries: list });
+      const c = card(page, 'break', 'Alles');
+      await expect(c.locator('summary .sr')).toHaveText('Videos, Audio, Handzeichen, Noten');
+      await expect(c.locator('summary svg')).toHaveCount(4);
+      await page.waitForLoadState('networkidle');
+      expect(drive).toEqual([]);
+      await toggle(c);
+      await expect(c.getByTitle('Audio: Alles')).toHaveAttribute('src', PLAYER);
+      // twice: reopening must keep the order
+      for (let i = 0; i < 2; i++) {
+        await expect(c.locator('iframe')).toHaveCount(2);
+        const order = await c.locator('.card-body > *').evaluateAll(list => list.map(e => e.title || e.alt || e.textContent));
+        expect(order).toEqual(['Alles', 'Audio: Alles', 'Noten', 'Handzeichen: Alles']);
+        await toggle(c);
+        await expect(players(page)).toHaveCount(0);  // removing the iframe is what stops the sound
+        await toggle(c);
+      }
+      await expect.poll(() => drive.length).toBeGreaterThan(0);
+      expect(new Set(drive)).toEqual(new Set([PLAYER]));
+    });
+
+    test('without a video it comes first; opening another card stops it', async ({ page }) => {
+      await openLibrary(page, { entries: list });
+      const c = card(page, 'break', 'Nur Audio');
+      await expect(c.locator('summary .sr')).toHaveText('Audio');
+      await expect(c.locator('summary svg')).toHaveCount(1);
+      await toggle(c);
+      await expect(c.locator('.card-body > *')).toHaveCount(1);
+      await expect(c.locator('.card-body > iframe')).toHaveAttribute('title', 'Audio: Nur Audio');
+      await toggle(c);  // the player's invisible part lies over the row: it must not catch the tap
+      await expect(players(page)).toHaveCount(0);
+      await toggle(c);
+      await expect(players(page)).toHaveCount(1);
+      await toggle(card(page, 'break', 'Nur Video'));
+      await expect(c).not.toHaveAttribute('open');
+      await expect(page.getByTitle(/^Audio/)).toHaveCount(0);
+      await expect(players(page)).toHaveCount(1);
+    });
+
+    test('any other link gives no player and no icon', async ({ page }) => {
+      // the database refuses these links; the page must not trust it
+      const links = ['', 'javascript:alert(1)', 'http://drive.google.com/file/d/testAudio-1_x/view',
+        'https://example.com/file/d/testAudio-1_x/view', 'https://drive.google.com/drive/folders/testAudio-1_x',
+        'https://drive.google.com.example.com/file/d/testAudio-1_x/view'];
+      await openLibrary(page, { entries: links.map((audio_url, i) => entry('PLtestU' + i, 'Eintrag ' + i, 'break', { audio_url })) });
+      await expect(cards(page)).toHaveCount(links.length);
+      for (const i of links.keys()) {
+        const c = card(page, 'break', 'Eintrag ' + i);
+        await expect(c.locator('summary .sr'), links[i]).toHaveText('Videos');
+        await toggle(c);
+        await expect(c.locator('iframe'), links[i]).toHaveCount(1);
+        await expect(c.locator('iframe'), links[i]).toHaveAttribute('src', /youtube-nocookie/);
+      }
+      expect(drive).toEqual([]);
+    });
+
+    test('phone width: four icons and an open player, no sideways scrolling', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await openLibrary(page, { entries: [{ ...list[0], youtube_title: LONG_TITLE }] });
+      await toggle(card(page, 'break', LONG_TITLE));
+      // of the 300px player only a 72px strip shows, 82px down: the video ends above it, the notes start below it
+      const [video, audio, notes] = await Promise.all([page.getByTitle(LONG_TITLE, { exact: true }), page.getByTitle(/^Audio/),
+        page.getByRole('link', { name: 'Noten' })].map(l => l.boundingBox()));
+      expect(audio.width).toBeGreaterThan(200);
+      expect(audio.height).toBe(300);
+      const above = audio.y + 82 - (video.y + video.height), below = notes.y - (audio.y + 82 + 72);
+      for (const gap of [above, below]) expect(gap).toBeCloseTo(8.8, 0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    });
+  });
+
   test('23. header links go to the events app', async ({ page }) => {
     await openLibrary(page);
     await expect(page.getByRole('link', { name: 'Bibliothek' })).toHaveAttribute('aria-current', 'page');

@@ -71,6 +71,10 @@ details[open] summary::after{transform:translateY(25%) rotate(225deg)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* screen readers only */
 .card-body{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:0 var(--space-2) var(--space-3)}
 .card-body iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
+/* Drive's player, cut down to its middle strip (play, waveform, time; 72 of 300px) and recoloured from black to beige.
+   Google centres that row, so in a frame this tall its "open" button and volume bar fall outside the strip.
+   ponytail: if Google moves the row, adjust 82px (above the strip) and 146px (below it), sum 228px */
+.card-body iframe.audio{aspect-ratio:auto;height:300px;margin:-82px 0 -146px;clip-path:inset(82px 0 146px round var(--radius-md));filter:invert(1) sepia(.35)}
 .card-body img{width:100%;max-height:280px;object-fit:contain;background:var(--color-bg);border-radius:var(--radius-md)}
 .card-body .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:44px}
 .card-body svg{width:20px;height:20px;flex:none}
@@ -115,7 +119,7 @@ let me; try { me = localStorage.getItem('sapucaiu:memberName'); } catch {}
 if (me) { $('me').firstChild.textContent = me; $('me').hidden = false; }
 let all = [], failed = false;
 // German only, like the events app
-const T = {videos: 'Videos', notes: 'Noten', sign: 'Handzeichen',
+const T = {videos: 'Videos', audio: 'Audio', notes: 'Noten', sign: 'Handzeichen',
            none: 'Nichts gefunden.', fail: 'Die Liste konnte nicht geladen werden.'};
 const tr = k => T[k];
 
@@ -127,6 +131,7 @@ const shown = p => p.display_name
 const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 const ICON = {
   videos: svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 8.5v7l6-3.5z"/>'),
+  audio: svg('<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-7h3zM3 19a2 2 0 0 0 2 2h1v-7H3z"/>'),
   sign: svg('<path d="M18 11V6a2 2 0 0 0-4 0v4V4a2 2 0 0 0-4 0v6V6a2 2 0 0 0-4 0v8l-1.8-1.8a2 2 0 0 0-2.8 2.8L5 19c1.7 2 3.6 3 6 3h3a8 8 0 0 0 8-8V9a2 2 0 0 0-4 0v2"/>'),
   notes: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')
 };
@@ -142,11 +147,13 @@ function link(cls, href) {
 
 function card(p) {
   const h = document.createElement('div'); h.className = 'card-title'; h.textContent = shown(p);
-  // a card opens to its player, notes and hand sign: whatever the entry has
+  // a card opens to its players, notes and hand sign: whatever the entry has
   const video = p.youtube_id;  // none: no player
+  // MP3 in Google Drive: only its file id is used, never the link itself, so another link gives no player
+  const audio = (/^https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})/.exec(p.audio_url) || [])[1];
   const hasNotes = /^https:\/\//i.test(p.notes_url);  // PDF or Google Sheets; https only, never javascript: links
   // icons only show what the row holds (the whole row is the button); screen readers get the words
-  const has = [video && 'videos', p.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
+  const has = [video && 'videos', audio && 'audio', p.sign && 'sign', hasNotes && 'notes'].filter(Boolean);
   const m = document.createElement('span'); m.className = 'has';
   m.innerHTML = '<span class="sr">' + has.map(tr).join(', ') + '</span>' + has.map(k => ICON[k]).join('');
   const d = document.createElement('details'); d.className = 'card';
@@ -160,11 +167,15 @@ function card(p) {
   // a video id has 11 characters, a playlist id more
   if (video) f.src = 'https://www.youtube-nocookie.com/embed/'
     + (video.length === 11 ? '' : 'videoseries?list=') + encodeURIComponent(video);
+  const a = document.createElement('iframe');
+  a.className = 'audio';
+  a.title = tr('audio') + ': ' + full(p);
+  if (audio) a.src = 'https://drive.google.com/file/d/' + audio + '/preview';
   // in the page only while open: nothing loads before opening, and closing stops the sound (reopening starts over)
-  // opening a card closes the others, so two players never play over each other
+  // opening a card closes the others, so two cards never play over each other
   d.addEventListener('toggle', () => {
-    if (!d.open) return f.remove();
-    if (video) b.prepend(f);
+    if (!d.open) { f.remove(); a.remove(); return; }
+    b.prepend(...[video && f, audio && a].filter(Boolean));
     document.querySelectorAll('details.card[open]').forEach(o => o !== d && (o.open = false));
   });
   if (hasNotes) {
@@ -213,7 +224,7 @@ function render() {
 }
 
 fetch(SUPABASE_URL + '/rest/v1/library_entries?select=youtube_id,youtube_title,youtube_published,type,school,year,'
-  + 'instruments,display_name,display_name_en,display_name_pt,sign,notes_url', {headers: {apikey: SUPABASE_KEY}})
+  + 'instruments,display_name,display_name_en,display_name_pt,sign,notes_url,audio_url', {headers: {apikey: SUPABASE_KEY}})
   .then(r => r.ok ? r.json() : Promise.reject())
   .then(d => {
     if (!Array.isArray(d) || !d.length) return Promise.reject();
