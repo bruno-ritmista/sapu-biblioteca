@@ -115,7 +115,8 @@ commit;
 | Playlist list for the events app's deploy | Apps Script (`apps-script/playlists-endpoint.js`), address in the GitHub secret `PLAYLISTS_URL` | The page doesn't use it any more, but the events app's deploy leaves the library out if `data/playlists.json` is missing from the github.io copy. |
 | Sharing check of the notes files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
-| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public. |
+| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. The workflow's last job, **deploy-app**, starts that deploy. |
+| Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
 | Look, texts, fonts | `site/index.html` and `site/assets/` | Copied from the Sapucaiu events app, with the author's agreement. |
@@ -125,9 +126,22 @@ commit;
 Only for changes to the page itself (`site/`). Content changes in the table need none of this.
 
 1. Push or merge the change to `main`. The workflow **Deploy page** then starts by itself. To start it by hand: repo on GitHub, tab **Actions**, **Deploy page**, **Run workflow**, branch `main`.
-2. Wait until the whole run shows a green tick. The github.io copy is now up to date.
-3. Open the events app's repo (Sapucaiu-no-Samba/sapucaiu), tab **Actions**, run **Deploy to GitHub Pages** on `main` the same way.
-4. When that run shows a green tick, reload app.sapucaiu.de/bibliothek/.
+2. Wait until the whole run shows a green tick (four jobs: **check**, **deploy**, **publish** and **deploy-app**). This takes a minute, or up to about 12 when **deploy-app** has to wait until github.io stops serving the old playlist list from its cache. The github.io copy is now up to date.
+3. The last job, **deploy-app**, has started **Deploy to GitHub Pages** in the events app's repo (Sapucaiu-no-Samba/sapucaiu, tab **Actions**). When that run shows a green tick too, reload app.sapucaiu.de/bibliothek/.
+
+## Renewing the events app token
+
+`APP_DEPLOY_TOKEN` lets the workflow start the events app's deploy. It is a fine-grained GitHub token that can only manage workflow runs in that one repo; it cannot read or change its secrets or change its code. When it expires:
+
+1. GitHub, your profile's **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**. Open the token and **Regenerate** it, or generate a new one:
+   - Resource owner: **Sapucaiu-no-Samba** (not your own account)
+   - Repository access: **Only select repositories**, `sapucaiu`
+   - Permissions, Repositories: **Actions: Read and write**, nothing else
+   - Expiration: the longest allowed. Put the date in your calendar.
+2. If the token shows as pending, an owner of the organization must approve it first (organization Settings, Personal access tokens, Pending requests).
+3. In this repo: Settings, Secrets and variables, Actions, put the new token in `APP_DEPLOY_TOKEN`.
+
+Never use a classic token instead: it would give write access to every repo you can reach.
 
 ## Checking a change with the real content before it goes live
 
@@ -172,6 +186,8 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The run fails at "Fetch published entries" | The project is paused or down, or the address or key in `site/index.html` is wrong. |
 | The run fails at "Check page renders" | A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first. |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
+| The run fails at "deploy-app", step "Wait until github.io serves the new playlists" | github.io still served the old playlists after 15 minutes. The events app still shows its old library. Start **Deploy page** again. |
+| The run fails at "deploy-app", step "Start the events app's deploy" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
 | The run fails at "Test the check scripts" | A change in `scripts/` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/*.test.mjs` on your computer to see which one fails. |
 | "Check notes links" fails | The run page lists the id of each entry with a bad link. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
