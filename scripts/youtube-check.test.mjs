@@ -9,7 +9,7 @@ const rules = loadRules();
 // a video that follows every rule
 const good = (id, extra = {}) => ({
   id,
-  snippet: {title: `Video ${id}`, description: 'Ensaio', tags: ['samba'], categoryId: '10', defaultAudioLanguage: 'zxx',
+  snippet: {title: `Video ${id}`, description: 'Ensaio', tags: ['samba'], categoryId: '10',
     publishedAt: '2026-06-01T12:00:00Z', ...extra.snippet},
   status: {privacyStatus: 'unlisted', embeddable: true, publicStatsViewable: false, selfDeclaredMadeForKids: false,
     containsSyntheticMedia: false, license: 'youtube', uploadStatus: 'processed', madeForKids: false, ...extra.status},
@@ -20,6 +20,8 @@ const playlist = (id, items = [], extra = {}) => ({
   status: {privacyStatus: 'unlisted', ...extra.status}, items, ...(extra.localizations && {localizations: extra.localizations}),
 });
 const fields = findings => findings.map(f => f.field).sort();
+// video text fields are report only today; the update for them must stay safe if that changes
+const textRules = {...rules.video, 'snippet.categoryId': '10', 'snippet.defaultAudioLanguage': 'pt-BR'};
 const update = (type, item) => buildUpdate(type, item, checkItem(item, rules[type]), rules[type]);
 
 test('a video and a playlist that follow the rules have no findings', () => {
@@ -27,20 +29,25 @@ test('a video and a playlist that follow the rules have no findings', () => {
   assert.deepEqual(checkItem(playlist('p'), rules.playlist), []);
 });
 
-test('every video rule can fail; all but the title language carry a fix', () => {
+test('every video rule can fail; only some carry a fix', () => {
   const bad = good('b', {
     status: {privacyStatus: 'public', embeddable: false, publicStatsViewable: true, selfDeclaredMadeForKids: true,
-      license: 'creativeCommon', publishAt: '2027-01-01T00:00:00Z', containsSyntheticMedia: true},
+      license: 'creativeCommon', containsSyntheticMedia: true},
     snippet: {categoryId: '22', defaultLanguage: 'de', defaultAudioLanguage: 'pt'},
     paid: {hasPaidProductPlacement: true},
   });
   const found = checkItem(bad, rules.video);
-  assert.deepEqual(fields(found), Object.keys(rules.video).sort());
+  assert.deepEqual(fields(found), Object.keys(rules.video).filter(k => k !== 'status.publishAt').sort());
   const f = Object.fromEntries(found.map(x => [x.field, x]));
   assert.equal(f['status.privacyStatus'].value, 'unlisted');  // array: first element
   assert.equal(f['status.embeddable'].value, true);
-  assert.equal(f['status.publishAt'].value, null);            // null: clear
-  assert.deepEqual(found.filter(x => !('value' in x)).map(x => x.field), ['snippet.defaultLanguage']);
+  assert.deepEqual(fields(found.filter(x => !('value' in x))), ['snippet.categoryId', 'snippet.defaultAudioLanguage', 'snippet.defaultLanguage']);
+});
+
+test('a scheduled video is reported but never changed', () => {
+  const v = good('s', {status: {privacyStatus: 'private', publishAt: '2027-01-01T00:00:00Z', embeddable: false}});
+  assert.deepEqual(fields(checkItem(v, rules.video)), ['status.embeddable', 'status.publishAt']);
+  assert.equal(update('video', v), null);
 });
 
 test('private passes the visibility rule, unset paid promotion does not pass', () => {
@@ -93,14 +100,16 @@ test('orphans, dead items and duplicate titles', () => {
 
 test('buildUpdate, video: sends the whole changed part, never publishAt, always an audio language', () => {
   const v = good('u', {status: {embeddable: false, publishAt: '2020-01-01T00:00:00Z', privacyStatus: 'private'}, snippet: {categoryId: '22', defaultLanguage: 'de'}});
-  delete v.snippet.defaultAudioLanguage;
   v.recordingDetails = {recordingDate: '2026-01-01T00:00:00Z'};
-  const u = update('video', v);
+  delete v.status.publishAt;  // see the scheduled video above
+  const findings = checkItem(v, textRules);
+  v.status.publishAt = '2020-01-01T00:00:00Z';
+  const u = buildUpdate('video', v, findings, textRules);
   assert.equal(u.part, 'status,snippet');
   assert.deepEqual(u.resource, {
     id: 'u',
     status: {privacyStatus: 'private', embeddable: true, license: 'youtube', publicStatsViewable: false, selfDeclaredMadeForKids: false, containsSyntheticMedia: false},
-    snippet: {title: 'Video u', description: 'Ensaio', tags: ['samba'], categoryId: '10', defaultLanguage: 'de', defaultAudioLanguage: 'zxx'},
+    snippet: {title: 'Video u', description: 'Ensaio', tags: ['samba'], categoryId: '10', defaultLanguage: 'de', defaultAudioLanguage: 'pt-BR'},
   });
   assert.equal(v.status.embeddable, false);  // the dumped item is not changed
   // without a rule for the audio language, nothing would fill it in
@@ -109,7 +118,6 @@ test('buildUpdate, video: sends the whole changed part, never publishAt, always 
 
 test('buildUpdate, video: only changed parts, nothing for report-only findings, refuses unknown parts', () => {
   assert.equal(update('video', good('s', {status: {selfDeclaredMadeForKids: true}})).part, 'status');
-  assert.equal(update('video', good('s', {status: {publishAt: '2027-01-01T00:00:00Z'}})).part, 'status');
   const r = good('r', {snippet: {defaultLanguage: 'de'}});
   assert.equal(update('video', r), null);
   assert.throws(() => buildUpdate('video', r, [{field: 'recordingDetails.locationDescription', value: 'x'}], rules.video), /cannot fix/);
@@ -140,7 +148,7 @@ test('buildUpdate, playlist: a language without translations is cleared', () => 
 
 test('report: ids and links, escaped titles, only fixable ids in the last line', () => {
   const dump = {
-    videos: [good('a_1', {snippet: {title: 'Break | [x]\nline 2', categoryId: '22'}}), good('hand', {snippet: {defaultLanguage: 'de'}}),
+    videos: [good('a_1', {snippet: {title: 'Break | [x]\nline 2'}, status: {license: 'creativeCommon'}}), good('hand', {snippet: {defaultLanguage: 'de'}}),
       good('skip', {snippet: {description: '#public'}})],
     playlists: [playlist('PL1', [{videoId: 'a_1', privacyStatus: 'unlisted'}, {videoId: 'hand', privacyStatus: 'unlisted'}], {status: {privacyStatus: 'public'}})],
   };
@@ -150,7 +158,7 @@ test('report: ids and links, escaped titles, only fixable ids in the last line',
   assert.match(text, /description\): 1 videos, 0 playlists/);
   assert.ok(text.includes('### Break \\| \\[x\\] line 2'));
   assert.ok(text.includes('<https://www.youtube.com/watch?v=a_1>') && text.includes('<https://www.youtube.com/playlist?list=PL1>'));
-  assert.ok(text.includes('| Category | 22 | 10 | yes |'));
+  assert.ok(text.includes('| Licence | creativeCommon | youtube | yes |'));
   assert.ok(text.includes('| Title language | de | (unset) | no, by hand |'));
   assert.equal(text.trimEnd().split('\n').at(-1), '    node scripts/youtube-set.mjs --ids=a_1,PL1');
 });

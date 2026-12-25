@@ -80,11 +80,11 @@ Videos:
 | Embedding | allowed | yes | `status.embeddable` |
 | Extended statistics | off. Views and likes stay visible either way | yes | `status.publicStatsViewable` |
 | Licence | Standard YouTube licence | yes | `status.license` |
-| Scheduled publishing | none | removes the schedule | `status.publishAt` |
+| Scheduled publishing | none | no, by hand. It doesn't change a scheduled video at all, because that could drop the date | `status.publishAt` |
 | Altered or AI content | No. YouTube accepts this setting but never tells its value, so the report can't check it | sets it on every video it changes for another reason | `status.containsSyntheticMedia` |
-| Category | Music (`10`) | yes | `snippet.categoryId` |
+| Category | Music (`10`) | no, by hand: see "Audio language and category" | `snippet.categoryId` |
 | Title language | not set | no, by hand: a script can't clear it | `snippet.defaultLanguage` |
-| Audio language | "Not applicable" (`zxx`) | yes | `snippet.defaultAudioLanguage` |
+| Audio language | not set | no, by hand: a script can't clear it | `snippet.defaultAudioLanguage` |
 | Paid promotion | No. "Not set" is reported too | yes | `paidProductPlacementDetails.hasPaidProductPlacement` |
 
 Playlists:
@@ -122,4 +122,8 @@ Edit `scripts/youtube-rules.json`. The file is public: never put IDs or links in
 
 `exclude` in the same file is the hashtag from "Skipping a video or playlist".
 
-Keep a rule for the audio language: YouTube sets it to English (US) whenever a script changes a video's category without naming an audio language. The set script refuses to do that.
+### Audio language and category
+
+When a script changes a video's category, it must name an audio language too, or YouTube sets English (US). YouTube refuses "Not applicable" from a script. So as long as the audio language should stay empty, both are changed by hand in YouTube Studio.
+
+To let the set script do both, choose a language for all videos and change these two rules together: `"snippet.categoryId": "10"` and, for Portuguese, `"snippet.defaultAudioLanguage": "pt-BR"`.

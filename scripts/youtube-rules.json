@@ -6,11 +6,11 @@
     "status.embeddable": true,
     "status.publicStatsViewable": false,
     "status.license": "youtube",
-    "status.publishAt": null,
+    "status.publishAt": { "value": null, "fix": "no" },
     "status.containsSyntheticMedia": { "value": false, "fix": "along" },
-    "snippet.categoryId": "10",
+    "snippet.categoryId": { "value": "10", "fix": "no" },
     "snippet.defaultLanguage": { "value": null, "fix": "no" },
-    "snippet.defaultAudioLanguage": "zxx",
+    "snippet.defaultAudioLanguage": { "value": null, "fix": "no" },
     "paidProductPlacementDetails.hasPaidProductPlacement": false
   },
   "playlist": {

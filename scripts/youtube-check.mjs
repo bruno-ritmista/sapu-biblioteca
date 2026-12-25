@@ -42,8 +42,9 @@ export function checkItem(item, rules) {
     const allowed = [value].flat(), actual = get(item, field) ?? null;
     if (allowed.includes(actual) || (fix === 'along' && actual === null)) continue;
     const f = {field, actual, expected: allowed.map(show).join(' or ')};
-    // clearing the language would delete the translations
-    if (fix !== 'no' && !(field === 'snippet.defaultLanguage' && translated(item))) f.value = allowed[0];
+    // Not fixable either: a language with translations (clearing it would delete them), and anything on a
+    // scheduled video (an update could drop its publishing date, see WRITABLE)
+    if (fix !== 'no' && !(field === 'snippet.defaultLanguage' && translated(item)) && !item.status?.publishAt) f.value = allowed[0];
     out.push(f);
   }
   return out;
@@ -90,8 +91,8 @@ export function check(dump, rules) {
 }
 
 // An update replaces the whole part: most fields left out are cleared or reset. So each changed part
-// is sent in full, copied from the dumped item. publishAt is never sent: leaving it out clears the
-// schedule, and a date in the past would publish the video at once. recordingDetails is never sent
+// is sent in full, copied from the dumped item. publishAt is never sent: a date in the
+// past would publish the video at once. Leaving it out clears the date, so checkItem lets no scheduled video get here. recordingDetails is never sent
 // either: an update would clear the recording location.
 const WRITABLE = {
   video: {
