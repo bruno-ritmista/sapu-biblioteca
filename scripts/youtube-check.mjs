@@ -21,15 +21,10 @@ const NAMES = {
   'status.containsSyntheticMedia': 'Altered or AI content',
   'status.podcastStatus': 'Podcast',
   'snippet.categoryId': 'Category',
-  'snippet.defaultLanguage': 'Title language',
   'snippet.defaultAudioLanguage': 'Audio language',
   'paidProductPlacementDetails.hasPaidProductPlacement': 'Paid promotion',
 };
 export const settingName = field => NAMES[field] ?? field;
-
-// YouTube also returns `localizations` for an item that only has a title language: the entry for
-// that language is the title itself, not a translation.
-const translated = item => Object.keys(item.localizations ?? {}).some(l => l !== item.snippet?.defaultLanguage);
 
 // Rule forms: a value = must equal (null = must be unset), an array = one of them (the fix sets the
 // first), {value, fix: "no"} = report only, {value, fix: "along"} = YouTube takes it but never returns
@@ -42,9 +37,8 @@ export function checkItem(item, rules) {
     const allowed = [value].flat(), actual = get(item, field) ?? null;
     if (allowed.includes(actual) || (fix === 'along' && actual === null)) continue;
     const f = {field, actual, expected: allowed.map(show).join(' or ')};
-    // Not fixable either: a language with translations (clearing it would delete them), and anything on a
-    // scheduled video (an update could drop its publishing date, see WRITABLE)
-    if (fix !== 'no' && !(field === 'snippet.defaultLanguage' && translated(item)) && !item.status?.publishAt) f.value = allowed[0];
+    // nothing on a scheduled video is fixable: an update could drop its publishing date, see WRITABLE
+    if (fix !== 'no' && !item.status?.publishAt) f.value = allowed[0];
     out.push(f);
   }
   return out;
@@ -121,9 +115,8 @@ export function buildUpdate(type, item, findings, rules) {
   }
   if (type === 'video' && resource.snippet && !resource.snippet.defaultAudioLanguage)
     throw new Error('refusing a video update without an audio language: YouTube would set it to en-US');
-  // Any playlist update without the translations deletes them. They need a title language; when that
-  // is being cleared there are none (see checkItem).
-  if (type === 'playlist' && Object.keys(item.localizations ?? {}).length && !fixes.some(f => f.field === 'snippet.defaultLanguage')) {
+  // any playlist update without the translations deletes them
+  if (type === 'playlist' && Object.keys(item.localizations ?? {}).length) {
     parts.add('localizations');
     resource.localizations = item.localizations;
   }

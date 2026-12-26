@@ -14,7 +14,6 @@
   },
   "playlist": {
     "status.privacyStatus": ["unlisted", "private"],
-    "status.podcastStatus": ["disabled", null],
-    "snippet.defaultLanguage": null
+    "status.podcastStatus": ["disabled", null]
   }
 }

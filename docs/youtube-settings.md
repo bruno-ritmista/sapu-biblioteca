@@ -91,7 +91,6 @@ Playlists:
 | Setting | Must be | Set script | Name in the rules file |
 |---|---|---|---|
 | Visibility | Unlisted or Private | sets Unlisted | `status.privacyStatus` |
-| Title language | not set | clears it, except when the playlist has translations: they would be lost | `snippet.defaultLanguage` |
 | Podcast | No | yes | `status.podcastStatus` |
 
 Also checked, to fix by hand:
@@ -103,7 +102,7 @@ Also checked, to fix by hand:
 **No rule on purpose**, so set these as you like:
 
 - Videos: title, title language, description, tags, translations, recording date.
-- Playlists: title, description, translations.
+- Playlists: title, title language, description, translations.
 
 **A script can't see or set these**, only YouTube Studio can: comments on or off, age restriction, location, and the next three. They should be **off** on every video:
 

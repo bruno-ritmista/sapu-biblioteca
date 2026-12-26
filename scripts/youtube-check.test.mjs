@@ -134,17 +134,10 @@ test('buildUpdate, playlist: title and description go along with a visibility fi
 test('buildUpdate, playlist: translations and their language are kept', () => {
   const localizations = {de: {title: 'List p', description: 'Desfile'}, en: {title: 'English'}};
   const p = playlist('p', [], {status: {privacyStatus: 'public'}, snippet: {defaultLanguage: 'de'}, localizations});
-  assert.ok(!('value' in checkItem(p, rules.playlist).find(f => f.field === 'snippet.defaultLanguage')));
   const u = update('playlist', p);
   assert.equal(u.part, 'status,snippet,localizations');
   assert.equal(u.resource.snippet.defaultLanguage, 'de');
   assert.deepEqual(u.resource.localizations, localizations);
-});
-
-test('buildUpdate, playlist: a language without translations is cleared', () => {
-  // YouTube lists the title itself as the "translation" into its own language
-  const u = update('playlist', playlist('p', [], {snippet: {defaultLanguage: 'de'}, localizations: {de: {title: 'List p'}}}));
-  assert.deepEqual(u, {id: 'p', part: 'snippet', resource: {id: 'p', snippet: {title: 'List p', description: 'Desfile'}}});
 });
 
 test('report: ids and links, escaped titles, only fixable ids in the last line', () => {
