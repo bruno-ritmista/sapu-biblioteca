@@ -4,7 +4,7 @@ The entries on the page come from the table `library_entries` in a Supabase data
 
 Members open the page inside the events app, at **app.sapucaiu.de/bibliothek/**. A copy is also published at bruno-ritmista.github.io/sapu-biblioteca/.
 
-New videos and playlists on the YouTube channel arrive in the table by themselves, as drafts that members can't see. You fill in the details once and publish them.
+New videos and playlists on the YouTube channel arrive in the table by themselves, as drafts that members can't see. What the title says (section, school, year, instruments) is already filled in. You check it, add the rest and publish them.
 
 ## Opening the table
 
@@ -16,7 +16,7 @@ To find something, use **Filter** above the table, e.g. `status` equals `draft` 
 
 One row is one **entry**: a YouTube playlist, a single video, or an arrangement that has no video yet.
 
-You fill in these:
+You fill in these. For a new video or playlist, `type`, `school`, `year` and `instruments` are already filled in if its YouTube title says them: see "What is read from the title" below.
 
 | Column | What goes in | Empty means |
 |---|---|---|
@@ -32,7 +32,7 @@ You fill in these:
 | `audio_url` | Link to one MP3 in Google Drive, shared as **Anyone with the link: Viewer**. It looks like `https://drive.google.com/file/d/.../view`. How to get it: "Add an MP3" below | no audio player |
 | `lyrics_url` | Link to the lyrics of a samba enredo (a PDF in Google Drive), starting with `https://`, shared as **Anyone with the link: Viewer**. **Only on the samba enredo's own entry (`type` is `samba_enredo`), not on its breaks.** How to get it: "Add lyrics" below | no Liedtext button |
 
-These come from YouTube. Don't edit them, the next sync overwrites them: `youtube_kind`, `youtube_title`, `youtube_published`, `on_youtube` (false: the last sync did not find it; the page ignores this). `youtube_id` is what connects a row to its video; only touch it to add a video later or to remove one that is gone (both below).
+The other columns come from YouTube. Don't edit them, the next sync overwrites them: `youtube_kind`, `youtube_title`, `youtube_published`, `on_youtube` (false: the last sync did not find it; the page ignores this). `youtube_id` is what connects a row to its video; only touch it to add a video later or to remove one that is gone (both below).
 
 `youtube_kind` tells you what a row is on YouTube. To see only playlists, for example, filter by `youtube_kind` equals `playlist`. After you change a `youtube_id` by hand, it is only right again after the next sync.
 
@@ -44,11 +44,33 @@ These come from YouTube. Don't edit them, the next sync overwrites them: `youtub
 
 The table refuses what the page couldn't show: an entry without any name, a published entry without a type, a published entry with no video, sign, notes, audio or lyrics, an unknown instrument, a notes or lyrics link that isn't `https://`, an audio link that isn't a Google Drive file link (a folder's link doesn't work either). It then shows an error and keeps the old value. Fix the cell and save again.
 
+### What is read from the title
+
+This happens once, when the sync adds the entry. Afterwards the four columns are yours: the sync never changes them again, also not if you clear a cell or rename the video on YouTube. To have a title read again there is no button: change the cells by hand.
+
+Upper/lower case, accents and hyphens don't matter, but only whole words count. Everything after `@` is ignored: that is the event, not the samba. A cell stays empty if the title says nothing about it.
+
+| Column | What is recognised |
+|---|---|
+| `type` | The first of these that fits: "Setlist" gives `setlist`, "Desenho" gives `desenho`, "Break" or "Intro" gives `break`, "Show" or "Solo" gives `show`. Also in the plural. `samba_enredo` and `other` are never filled in: set them by hand |
+| `school` | A name from the table `library_schools`. "Sapu" counts as Sapucaiu no Samba. Two different schools: stays empty |
+| `year` | A year with 4 digits, from 1950 to 2099. Two different years: stays empty |
+| `instruments` | The instruments from the list above, also in the plural. "Surdo" gives the ones named (`1a`, `2a`, `3a`), or all three if none is named. **Not after `+` or "with"**: there the instrument only joins the bateria. If a video is for several instruments, write a comma between them, not `+` |
+
+Examples:
+
+| Title | `type` | `school` | `year` | `instruments` |
+|---|---|---|---|---|
+| Grande Rio 2017 - Desenhos Cuíca, Chocalho | `desenho` | Grande Rio | 2017 | Chocalho, Cuíca |
+| Mangueira 2019 - Break Vento + Agogô | `break` | Mangueira | 2019 | |
+| Break Nebel @ Testfest Dresden 2019 | `break` | | | |
+| Salgueiro 2016 - Regenbogen | | Salgueiro | 2016 | |
+
 ## Everyday tasks
 
-**Publish a new video or playlist.** Upload it on YouTube as public or unlisted. It appears in the table as a draft within an hour. Set `type` and whatever else fits, then set `status` to `published`.
+**Publish a new video or playlist.** Upload it on YouTube as public or unlisted. It appears in the table as a draft within an hour. Check what was filled in from the title, add `type` if it is empty and whatever else fits, then set `status` to `published`.
 
-**Add a samba enredo.** On YouTube, make one playlist with all breaks and desenhos of the samba. It arrives as a draft like any other. Set `type` to `samba_enredo`, add `notes_url`, `audio_url` and `lyrics_url` if you have them, then publish. Leave `sign` empty: hand signs belong to the breaks. Nothing stops you from adding one, and the page would show it. The breaks and desenhos keep their own entries. If the playlist already has an entry in another section, only change its `type`, and clear `sign` if there is one.
+**Add a samba enredo.** On YouTube, make one playlist with all breaks and desenhos of the samba. It arrives as a draft like any other, with school and year if the title says them. Set `type` to `samba_enredo` (it is never filled in for you), add `notes_url`, `audio_url` and `lyrics_url` if you have them, then publish. Leave `sign` empty: hand signs belong to the breaks. Nothing stops you from adding one, and the page would show it. The breaks and desenhos keep their own entries. If the playlist already has an entry in another section, only change its `type`, and clear `sign` if there is one.
 
 **Get it right away.** Open your bookmarked refresh address (the Apps Script address with `?sync=1` at the end), on the phone or PC. It answers with a line like "64 on YouTube, 3 drafts waiting, 0 published but missing on YouTube". Then reload the table. Keep this address to yourself.
 
@@ -77,7 +99,7 @@ The next sync fills in the title and date. If the paste is refused because the i
 
 **Replace a one-video playlist by the video itself.** Copy the details over to the video's row, publish it, then set the playlist to `hidden`.
 
-**Add or rename a school.** Open the table **library_schools**. New school: insert a row. Rename: change the name there, and it changes on all its entries.
+**Add or rename a school.** Open the table **library_schools**. New school: insert a row, best **before** its first video arrives, because only entries added afterwards get it from their title. Rename: change the name there, and it changes on all its entries. Write the name as in your YouTube titles, otherwise it isn't recognised there.
 
 **Add a hand sign.** Shrink the image to at most 800px on the longest side (about 300 KB) first: members open it on mobile data. Name it with plain letters, digits and `-` only (no umlauts, accents or spaces). Then **Storage** in the menu on the left, bucket **signs**, **Upload file**. Type the file name into `sign`. Keep the original on your PC: the images are not in the backup.
 
@@ -159,6 +181,7 @@ commit;
 | Setting | Where | Notes |
 |---|---|---|
 | Content | Supabase project, table `library_entries` | Structure and access rules: `supabase/library.sql` |
+| What is read from a new video's title | Supabase project, function `library_from_title` | Rules: `supabase/library.sql`. After changing them, run `supabase/library-from-title.check.sql` in the **SQL Editor**: no rows means all fine. |
 | News | Supabase project, table `library_news` | Not in the backup |
 | Hand-sign images | Supabase project, Storage, bucket `signs` | Public: anyone with an image's address can open it. |
 | Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries and the news. The project's **secret** key must never be put anywhere here. |
