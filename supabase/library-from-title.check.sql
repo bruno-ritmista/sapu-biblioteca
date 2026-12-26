@@ -12,6 +12,13 @@ with expected (title, type, school, year, instruments) as (values
   ('Grande Rio 2017 - Intro Agogô',                   'break',   'Grande Rio',        2017, '{Agogô}'),
   -- accents written as separate characters, as some computers do
   (normalize('Grande Rio 2017 - Intro Agogô', NFD),   'break',   'Grande Rio',        2017, '{Agogô}'),
+  -- plurals, Portuguese and English
+  ('Mangueira 2019 - Desenho Tamborins, Caixas',      'desenho', 'Mangueira',         2019, '{Tamborim,Caixa}'),
+  ('Mangueira 2019 - Desenho Tamborims',              'desenho', 'Mangueira',         2019, '{Tamborim}'),
+  ('Salgueiro 2016 - Desenho Timbais',                'desenho', 'Salgueiro',         2016, '{Timbal}'),
+  ('Salgueiro 2016 - Desenho Timbals',                'desenho', 'Salgueiro',         2016, '{Timbal}'),
+  ('Desenho Repiniques, Agogôs, Chocalhos, Cuícas',   'desenho', null,                null, '{Repinique,Agogô,Chocalho,Cuíca}'),
+  ('Desenho Surdos 1as, 3as',                         'desenho', null,                null, '{Surdo 1a,Surdo 3a}'),
   -- after "+" or "with": only joins in
   ('Sapucaiu no Samba 2018   Break Blitz + Agogô',    'break',   'Sapucaiu no Samba', 2018, '{}'),
   ('Salgueiro 2016 - Break Regen with agogô',         'break',   'Salgueiro',         2016, '{}'),

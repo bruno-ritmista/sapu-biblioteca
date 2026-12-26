@@ -106,8 +106,12 @@ language sql stable set search_path = public, pg_temp as $$
           from unnest(array['Tamborim', 'Caixa', 'Repinique', 'Surdo 1a', 'Surdo 2a', 'Surdo 3a',
                             'Agogô', 'Chocalho', 'Cuíca', 'Timbal', 'Leiten']) with ordinality i(name, n)
           where case when i.name like 'Surdo %'
-                     then main ~ ' surdos? ' and (main ~ (' ' || right(i.name, 2) || ' ') or main !~ ' [123]a ')  -- no number: all three
-                     else main ~ (rtrim(library_words(i.name)) || 's? ') end
+                     then main ~ ' surdos? ' and (main ~ (' ' || right(i.name, 2) || 's? ') or main !~ ' [123]as? ')  -- no number: all three
+                     else main ~ case i.name  -- plurals, Portuguese and English
+                       when 'Tamborim' then ' tambori(ms?|ns) '
+                       when 'Timbal' then ' timba(ls?|is) '
+                       else rtrim(library_words(i.name)) || 's? ' end
+                end
           order by i.n)
   from title
 $$;
