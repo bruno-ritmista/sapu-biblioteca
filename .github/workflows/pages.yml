@@ -54,7 +54,7 @@ jobs:
         run: |
           get() { sed -n "s/^const $1 = '\(.*\)';.*/\1/p" site/index.html; }
           curl -fsS --retry 3 -H "apikey: $(get SUPABASE_KEY)" \
-            "$(get SUPABASE_URL)/rest/v1/library_entries?select=id,notes_url,audio_url" -o "$RUNNER_TEMP/entries.json"
+            "$(get SUPABASE_URL)/rest/v1/library_entries?select=id,notes_url,audio_url,lyrics_url" -o "$RUNNER_TEMP/entries.json"
           jq -e 'type == "array" and length > 0' "$RUNNER_TEMP/entries.json" > /dev/null
           echo "$(jq length "$RUNNER_TEMP/entries.json") published entries"
 
@@ -62,7 +62,7 @@ jobs:
         run: node --test scripts/*.test.mjs
 
       # Fails a pull request or another branch; on main only warns: the page is published either way
-      - name: Check notes and audio links
+      - name: Check notes, audio and lyrics links
         continue-on-error: ${{ github.ref == 'refs/heads/main' }}
         env:
           NOTES_SHARING_URL: ${{ secrets.NOTES_SHARING_URL }}

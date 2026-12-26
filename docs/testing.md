@@ -14,8 +14,9 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 | Player | the YouTube player appears only while a card is open, is removed when it closes, loads again on reopen, nothing is loaded from YouTube before the first open; a single video or a playlist; none for an entry without a video |
 | Audio | the Google Drive player sits below the video and above the notes, comes first without a video, appears only while a card is open; nothing is loaded from Google Drive before; any other link gives no player and no icon |
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
+| Lyrics | the Liedtext button sits after the Noten button and opens its own link in a new tab, with the video player still in the card; any link that isn't `https://` gives no button and no icon; both buttons fit on one line at 320px |
 | Hand signs | the image loads only when the card is opened; a missing file shows nothing broken |
-| Order and row icons | setlists newest first, others A-Z; icons and screen-reader words "Videos, Handzeichen, Noten" |
+| Order and row icons | setlists newest first, others A-Z; icons and screen-reader words "Videos, Audio, Handzeichen, Noten, Liedtext" |
 | Row layout | rows at least 44px tall; at 390px and 320px wide no sideways scrolling, a long title wraps and the icons keep their size; on desktop, opening a row leaves its neighbours' height unchanged |
 | Titles | 2-digit years, "Break" dropped after "School Year - ", a 4-digit number that is not a year kept, the display name (empty: shortened automatically), search, player and hand-sign text keep the full title |
 | Errors | database answer missing, empty or broken |
@@ -23,7 +24,7 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 
 Not tested: whether the video or audio really plays inside YouTube's or Google Drive's player, the events app, other browsers and phones. Those stay manual for now.
 
-The notes and audio links checker, the YouTube settings scripts and the YouTube sync (`apps-script/library-sync.js`, with made-up Google services) have their own tests: `node --test scripts/*.test.mjs`. The publishing workflow runs them.
+The notes, audio and lyrics links checker, the YouTube settings scripts and the YouTube sync (`apps-script/library-sync.js`, with made-up Google services) have their own tests: `node --test scripts/*.test.mjs`. The publishing workflow runs them.
 
 ## How it works
 
@@ -62,7 +63,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `38 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `44 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 
