@@ -65,6 +65,11 @@ summary{display:flex;align-items:center;gap:var(--space-2);min-height:44px;paddi
 summary::-webkit-details-marker{display:none}
 summary::after{content:"";flex:none;width:9px;height:9px;margin:0 3px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-25%) rotate(45deg);transition:transform .2s}
 details[open] summary::after{transform:translateY(25%) rotate(225deg)}
+/* news: same accordion look; reaches out like .grid, so its heading lines up with the others */
+#news{margin:0 calc(-1*var(--space-2)) 18px}
+#news h2{margin:0}
+#news ul{margin:0;padding:0 var(--space-2) var(--space-2) 28px}
+#news li{overflow-wrap:anywhere}
 /* what the row holds; never shrinks, a long title wraps instead */
 .has{flex:none;display:flex;gap:5px;color:var(--color-neutral-700)}
 .has svg{width:16px;height:16px}
@@ -95,6 +100,8 @@ details[open] summary::after{transform:translateY(25%) rotate(225deg)}
   <nav><a href="https://app.sapucaiu.de/">Alle Veranstaltungen</a><a href="./" aria-current="page">Bibliothek</a></nav>
 </div></header>
 <div class="wrap">
+  <!-- not a <section>: those are the library's sections, which the search shows and hides -->
+  <details id="news" hidden><summary><h2>Neuigkeiten</h2></summary><ul></ul></details>
   <!-- autocomplete off: suggest only what is in the list below, never earlier searches -->
   <input class="input" id="q" type="search" list="suggest" autocomplete="off" placeholder="🔍 z.B. Mangueira, Tamborim, 2026" aria-label="Suchen">
   <datalist id="suggest"></datalist>
@@ -109,8 +116,8 @@ details[open] summary::after{transform:translateY(25%) rotate(225deg)}
 </div>
 <footer><div class="bar">Sapucaiu no Samba · Berlin</div></footer>
 <script>
-// The content is the table library_entries (supabase/library.sql). Address and key are public by design:
-// the key only reads published entries. pages.yml reads both from these two lines: keep their form.
+// The content: tables library_entries and library_news (supabase/library.sql). Address and key are public by design:
+// the key only reads published entries and the news. pages.yml reads both from these two lines: keep their form.
 const SUPABASE_URL = 'https://saudtvznstczprpjvjav.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_KqgoD9FRIL_nv6w76DSwbQ_HLUIi4DH';
 const $ = id => document.getElementById(id);
@@ -248,6 +255,26 @@ fetch(SUPABASE_URL + '/rest/v1/library_entries?select=youtube_id,youtube_title,y
     render();
   })
   .catch(() => { failed = true; render(); });
+// News: the table library_news, newest first. Its own request: without news the library works as before
+const NEWS_CLOSED = 'sapucaiu:libraryNewsClosed';  // the newest item's id when the member closed the news
+fetch(SUPABASE_URL + '/rest/v1/library_news?select=id,text&order=id.desc', {headers: {apikey: SUPABASE_KEY}})
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(news => {
+    if (!news.length) return;  // stays hidden
+    const d = $('news'), newest = news[0].id;
+    d.lastElementChild.append(...news.map(n => {
+      const li = document.createElement('li'); li.textContent = n.text;
+      return li;
+    }));
+    // open, unless closed since the newest item (ids only grow: an edited or deleted item is not new)
+    let closed; try { closed = Number(localStorage.getItem(NEWS_CLOSED)); } catch {}
+    d.open = !(closed >= newest);
+    d.addEventListener('toggle', () => {
+      try { d.open ? localStorage.removeItem(NEWS_CLOSED) : localStorage.setItem(NEWS_CLOSED, newest); } catch {}
+    });
+    d.hidden = false;
+  })
+  .catch(() => {});  // hidden, like without news
 // rebuilding closes open cards and stops a playing video: only when the query really changed
 $('q').addEventListener('input', () => { if (typedQuery() !== shownQuery) render(); });
 </script>

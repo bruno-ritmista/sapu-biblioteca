@@ -1,6 +1,6 @@
 # Usage: the library's table, settings and how to update the page
 
-Everything the page lists comes from **one table**, `library_entries`, in a Supabase database. You edit it in the browser like a spreadsheet, and a change is live as soon as someone reloads the page. No workflow run, no commit.
+The entries on the page come from the table `library_entries` in a Supabase database, the news above the search box from a second, small table, `library_news`. You edit both in the browser like a spreadsheet, and a change is live as soon as someone reloads the page. No workflow run, no commit.
 
 Members open the page inside the events app, at **app.sapucaiu.de/bibliothek/**. A copy is also published at bruno-ritmista.github.io/sapu-biblioteca/.
 
@@ -99,6 +99,20 @@ To replace the recording, paste the new file's link. To remove it, clear the cel
 
 To replace the lyrics, paste the new file's link. To remove them, clear the cell.
 
+## News
+
+The section "Neuigkeiten" above the search box shows the table **library_news**: one row per item, the newest on top. There is no limit: the list is as long as you leave it. On a phone, every item pushes the search box further down.
+
+**Add an item.** Open the table **library_news**, **Insert**, **Insert row**. Fill in only `text`, leave `id` as it is, save. Write in German, one or two short sentences. It is plain text: links and formatting don't work. For a change to the page, the pull request contains a text to copy. Add it only when the change is live.
+
+**Change an item.** Double-click its `text`.
+
+**Remove an item.** Delete the row (tick it, **Delete**). There is no undo. Without any rows, the page doesn't show the section.
+
+**Change the order.** Swap the texts of the rows. Don't change an `id`: the page uses it to tell what is new.
+
+The section starts open. If a member closes it, it stays closed on that device until you add a new row. Changing or deleting a row doesn't open it again.
+
 ## What the page shows for each entry
 
 Each entry is one row in a list (called "card" in the rest of this page and in the code).
@@ -123,7 +137,7 @@ The box suggests the sections, schools and instruments in use. Picking one repla
 
 ## Backup
 
-Once a week the sync saves the whole table as a file in the channel account's Google Drive, folder **Library backups** (`library-2026-12-23.json`). To get back a single value, open the file and look it up.
+Once a week the sync saves the whole table as a file in the channel account's Google Drive, folder **Library backups** (`library-2026-12-23.json`). To get back a single value, open the file and look it up. The news is not in the backup.
 
 To restore everything, open **SQL Editor** in Supabase, paste the text below, replace `PASTE THE FILE HERE` with the whole content of the file, and press **Run**. This **replaces all entries** by those in the file. If anything goes wrong, nothing is changed.
 
@@ -145,8 +159,9 @@ commit;
 | Setting | Where | Notes |
 |---|---|---|
 | Content | Supabase project, table `library_entries` | Structure and access rules: `supabase/library.sql` |
+| News | Supabase project, table `library_news` | Not in the backup |
 | Hand-sign images | Supabase project, Storage, bucket `signs` | Public: anyone with an image's address can open it. |
-| Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries. The project's **secret** key must never be put anywhere here. |
+| Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries and the news. The project's **secret** key must never be put anywhere here. |
 | YouTube sync, manual refresh, backup | Apps Script (`apps-script/library-sync.js`), running under the **channel's Google account**, every hour | Only that login can see the channel's unlisted videos. Setup steps are at the top of the file. |
 | Address, key and sync token for the script | Script Properties of that Apps Script project | The token is secret. The database only knows its hash. |
 | Playlist list for the events app's deploy | Apps Script (`apps-script/playlists-endpoint.js`), address in the GitHub secret `PLAYLISTS_URL` | The page doesn't use it any more, but the events app's deploy leaves the library out if `data/playlists.json` is missing from the github.io copy. |
@@ -219,6 +234,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | Symptom | Likely cause and fix |
 |---|---|
 | "Die Liste konnte nicht geladen werden." | No internet, a Supabase outage, or the project is paused. Supabase pauses free projects that nobody uses for a week; the hourly sync normally prevents that. Open the project on supabase.com and press **Restore** or **Resume**. Then check why the sync stopped (next row). |
+| The section Neuigkeiten is missing | The table `library_news` is empty, or it couldn't be loaded: then reload the page. |
 | New videos don't arrive in the table | Open the refresh address. If it shows an error: open the script in Apps Script with the channel account, **Executions** shows why it failed. "Authorization" errors: run `librarySync` once by hand and approve the access. "invalid token": `SYNC_TOKEN` in the Script Properties doesn't match the database. Google also emails the channel account when an hourly run fails. |
 | A new video still doesn't arrive | It is private on YouTube (also: scheduled), or the playlist is empty. |
 | An entry is not on the page | `status` is not `published`. |
@@ -239,7 +255,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 
 ## Privacy
 
-Anyone can read the published entries, with their YouTube, notes, audio and lyrics links: the page and this repo contain the database's address and public key. Drafts and hidden entries can't be read, and nothing can be changed that way. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
+Anyone can read the published entries, with their YouTube, notes, audio and lyrics links: the page and this repo contain the database's address and public key. Drafts and hidden entries can't be read, and nothing can be changed that way. Anyone can read the news too, so put no personal details in there. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
 
 To cut access to notes, an MP3 or lyrics, change or stop the sharing in Google Drive. Notes links and hand signs from before the database are still in this repo's public git history.
 
