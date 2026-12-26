@@ -33,7 +33,7 @@ test('every video rule can fail; only some carry a fix', () => {
   const bad = good('b', {
     status: {privacyStatus: 'public', embeddable: false, publicStatsViewable: true, selfDeclaredMadeForKids: true,
       license: 'creativeCommon', containsSyntheticMedia: true},
-    snippet: {categoryId: '22', defaultLanguage: 'de', defaultAudioLanguage: 'pt'},
+    snippet: {categoryId: '22', defaultAudioLanguage: 'pt'},
     paid: {hasPaidProductPlacement: true},
   });
   const found = checkItem(bad, rules.video);
@@ -41,7 +41,8 @@ test('every video rule can fail; only some carry a fix', () => {
   const f = Object.fromEntries(found.map(x => [x.field, x]));
   assert.equal(f['status.privacyStatus'].value, 'unlisted');  // array: first element
   assert.equal(f['status.embeddable'].value, true);
-  assert.deepEqual(fields(found.filter(x => !('value' in x))), ['snippet.categoryId', 'snippet.defaultAudioLanguage', 'snippet.defaultLanguage']);
+  assert.deepEqual(fields(found.filter(x => !('value' in x))), ['snippet.categoryId', 'snippet.defaultAudioLanguage']);
+  assert.deepEqual(checkItem(good('na', {snippet: {defaultAudioLanguage: 'zxx'}}), rules.video), []);  // "Not applicable" in Studio
 });
 
 test('a scheduled video is reported but never changed', () => {
@@ -118,7 +119,7 @@ test('buildUpdate, video: sends the whole changed part, never publishAt, always 
 
 test('buildUpdate, video: only changed parts, nothing for report-only findings, refuses unknown parts', () => {
   assert.equal(update('video', good('s', {status: {selfDeclaredMadeForKids: true}})).part, 'status');
-  const r = good('r', {snippet: {defaultLanguage: 'de'}});
+  const r = good('r', {snippet: {categoryId: '22'}});
   assert.equal(update('video', r), null);
   assert.throws(() => buildUpdate('video', r, [{field: 'recordingDetails.locationDescription', value: 'x'}], rules.video), /cannot fix/);
 });
@@ -148,7 +149,7 @@ test('buildUpdate, playlist: a language without translations is cleared', () => 
 
 test('report: ids and links, escaped titles, only fixable ids in the last line', () => {
   const dump = {
-    videos: [good('a_1', {snippet: {title: 'Break | [x]\nline 2'}, status: {license: 'creativeCommon'}}), good('hand', {snippet: {defaultLanguage: 'de'}}),
+    videos: [good('a_1', {snippet: {title: 'Break | [x]\nline 2'}, status: {license: 'creativeCommon'}}), good('hand', {snippet: {categoryId: '22'}}),
       good('skip', {snippet: {description: '#public'}})],
     playlists: [playlist('PL1', [{videoId: 'a_1', privacyStatus: 'unlisted'}, {videoId: 'hand', privacyStatus: 'unlisted'}], {status: {privacyStatus: 'public'}})],
   };
@@ -159,7 +160,7 @@ test('report: ids and links, escaped titles, only fixable ids in the last line',
   assert.ok(text.includes('### Break \\| \\[x\\] line 2'));
   assert.ok(text.includes('<https://www.youtube.com/watch?v=a_1>') && text.includes('<https://www.youtube.com/playlist?list=PL1>'));
   assert.ok(text.includes('| Licence | creativeCommon | youtube | yes |'));
-  assert.ok(text.includes('| Title language | de | (unset) | no, by hand |'));
+  assert.ok(text.includes('| Category | 22 | 10 | no, by hand |'));
   assert.equal(text.trimEnd().split('\n').at(-1), '    node scripts/youtube-set.mjs --ids=a_1,PL1');
 });
 

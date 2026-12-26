@@ -72,8 +72,9 @@ async function main(selection) {
   }
   if (updates.videos.length) for (const [field, r] of Object.entries(rules.video))
     if (r?.fix === 'along') console.log(`Also set on each of these videos: ${settingName(field)}: ${show(r.value)}`);
+  console.log();
   const rl = readline.createInterface({input: process.stdin, output: process.stdout});
-  const yes = /^y(es)?$/i.test((await rl.question(`\nApply these ${fixes.length} changes to ${titles.size} videos and playlists? [y/N] `)).trim());
+  const yes = /^y(es)?$/i.test((await rl.question(`Apply these ${fixes.length} changes to ${titles.size} videos and playlists? [y/N] `)).trim());
   rl.close();
   if (!yes) { console.log('Nothing was changed.'); process.exitCode = 1; return; }
 

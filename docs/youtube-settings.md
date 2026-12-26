@@ -83,8 +83,7 @@ Videos:
 | Scheduled publishing | none | no, by hand. It doesn't change a scheduled video at all, because that could drop the date | `status.publishAt` |
 | Altered or AI content | No. YouTube accepts this setting but never tells its value, so the report can't check it | sets it on every video it changes for another reason | `status.containsSyntheticMedia` |
 | Category | Music (`10`) | no, by hand: see "Audio language and category" | `snippet.categoryId` |
-| Title language | not set | no, by hand: a script can't clear it | `snippet.defaultLanguage` |
-| Audio language | not set | no, by hand: a script can't clear it | `snippet.defaultAudioLanguage` |
+| Audio language | not set, or "Not applicable" (`zxx`) | no, by hand: a script can't set either | `snippet.defaultAudioLanguage` |
 | Paid promotion | No. "Not set" is reported too | yes | `paidProductPlacementDetails.hasPaidProductPlacement` |
 
 Playlists:
@@ -103,10 +102,22 @@ Also checked, to fix by hand:
 
 **No rule on purpose**, so set these as you like:
 
-- Videos: title, description, tags, translations, recording date.
+- Videos: title, title language, description, tags, translations, recording date.
 - Playlists: title, description, translations.
 
-**A script can't set these**, only YouTube Studio can: comments on or off, age restriction, location.
+**A script can't see or set these**, only YouTube Studio can: comments on or off, age restriction, location, and the next three. They should be **off** on every video:
+
+| Setting | All existing videos |
+|---|---|
+| Automatic chapters | many at once, see below |
+| Featured places | one by one, in the video's details under **Show more** |
+| Automatic concepts | one by one, in the video's details under **Show more** |
+
+For new videos, look in YouTube Studio under **Settings**, **Upload defaults**, **Advanced settings**. Whatever you switch off there is off on every new upload. Automatic chapters are there; check whether the other two are as well.
+
+## Changing many videos at once by hand
+
+In YouTube Studio, **Content**: tick the videos, **Edit**, choose the setting, enter the value, **Update videos**. This works for automatic chapters and category, among others.
 
 ## Changing a rule
 
@@ -117,13 +128,13 @@ Edit `scripts/youtube-rules.json`. The file is public: never put IDs or links in
 | `true`, `"youtube"` | exactly this value | sets it |
 | `null` | not set | clears it |
 | `["unlisted", "private"]` | one of these; `null` in the list means "not set" is fine too | sets the first |
-| `{"value": null, "fix": "no"}` | like the value alone | leaves it, only the report shows it |
+| `{"value": "10", "fix": "no"}` | like the value alone | leaves it, only the report shows it |
 | `{"value": false, "fix": "along"}` | for a setting YouTube never tells: "not set" is fine | sets it on every video it changes for another reason |
 
 `exclude` in the same file is the hashtag from "Skipping a video or playlist".
 
 ### Audio language and category
 
-When a script changes a video's category, it must name an audio language too, or YouTube sets English (US). YouTube refuses "Not applicable" from a script. So as long as the audio language should stay empty, both are changed by hand in YouTube Studio.
+When a script changes a video's category, it must name an audio language too, or YouTube sets English (US). YouTube refuses "Not applicable" from a script. So as long as no video should have a real audio language, both are changed by hand in YouTube Studio.
 
 To let the set script do both, choose a language for all videos and change these two rules together: `"snippet.categoryId": "10"` and, for Portuguese, `"snippet.defaultAudioLanguage": "pt-BR"`.

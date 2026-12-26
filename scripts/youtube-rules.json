@@ -9,8 +9,7 @@
     "status.publishAt": { "value": null, "fix": "no" },
     "status.containsSyntheticMedia": { "value": false, "fix": "along" },
     "snippet.categoryId": { "value": "10", "fix": "no" },
-    "snippet.defaultLanguage": { "value": null, "fix": "no" },
-    "snippet.defaultAudioLanguage": { "value": null, "fix": "no" },
+    "snippet.defaultAudioLanguage": { "value": [null, "zxx"], "fix": "no" },
     "paidProductPlacementDetails.hasPaidProductPlacement": false
   },
   "playlist": {
