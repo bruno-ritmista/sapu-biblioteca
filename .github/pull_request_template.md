@@ -9,6 +9,10 @@ Closes #…
 <!-- What changed, one bullet per change. Note deviations from the plan, if any. -->
 -
 
+## News
+
+<!-- Would members notice this change on the page? A German news text to copy and paste, see "News" in CONTRIBUTING.md. Otherwise: "No news needed". -->
+
 ## Validation
 
 <!-- Where it was checked (browser, screen size, real or made-up data).

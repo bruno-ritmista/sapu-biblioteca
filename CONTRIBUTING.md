@@ -29,6 +29,17 @@ Work almost always starts from an issue. Issue bodies follow `.github/ISSUE_TEMP
 - Pull request bodies follow `.github/pull_request_template.md`. The first line is `Closes #…`, so merging closes the issue.
 - Fill in the sections, drop the HTML comment hints and the optional sections left empty. `gh` ignores the templates when `--body` or `--body-file` is passed, so follow them by hand. The same goes for issues.
 
+## News
+
+Members see what changed in the section "Neuigkeiten" at the top of the library page. Its items are rows of the database table `library_news`. Only the owner can change it, so the AI writes the text and the owner adds it.
+
+For every pull request, the AI fills in the section "News" of the pull request template:
+
+- Members would notice the change on the page: one news text to copy and paste. In German, one or two short sentences, plain text, no technical terms, no date. It says what members can do now. Example: "Neu: Liedtexte. Manche Sambas haben jetzt einen Button zum Liedtext."
+- They would not (tests, workflows, documentation, tidying up): "No news needed".
+
+After the merge, the AI gives the owner the text again and reminds them to add it once the change is live: see "News" in `docs/usage.md`. New content (a new break, a new recording) needs no pull request: the owner writes that news.
+
 ## Merge and deploy
 
 The owner merges and deploys, never the AI. The AI may say which deploy steps will be needed after the merge, by pointing to "How to update the page" in `docs/usage.md` instead of repeating the steps.

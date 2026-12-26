@@ -663,3 +663,72 @@ test.describe('found in the repo', () => {
     await expect(p3.locator('#me')).toBeHidden();
   });
 });
+
+test.describe('#53. news', () => {
+  const news = [
+    { id: 3, text: 'Neu: Testfunktion' },
+    { id: 2, text: 'Neuer Break: <b>Test</b> & "mehr"' },  // plain text, never HTML
+    { id: 1, text: LONG_TITLE },
+  ];
+  const box = page => page.locator('#news');
+  const heading = page => page.getByRole('heading', { name: 'Neuigkeiten' });
+  const isOpen = (page, open) => expect(box(page)).toHaveJSProperty('open', open);
+  // the page remembers a moment after the click: wait for it before opening the page again
+  const click = async (page, remembered) => {
+    await heading(page).click();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('sapucaiu:libraryNewsClosed'))).toBe(remembered);
+  };
+
+  test('starts open above the search box, plain text in the given order, untouched by a search', async ({ page }) => {
+    await openLibrary(page, { news });
+    await isOpen(page, true);
+    await expect(box(page).getByRole('listitem')).toHaveText(news.map(n => n.text));
+    const [n, q] = [await box(page).boundingBox(), await search(page).boundingBox()];
+    expect(n.y + n.height).toBeLessThanOrEqual(q.y);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await search(page).fill('qqq');
+    await expect(page.getByText('Nichts gefunden.')).toBeVisible();
+    await expect(box(page).getByRole('listitem').first()).toBeVisible();
+  });
+
+  test('stays closed until there is a new item', async ({ page }) => {
+    const visit = async list => { await openLibrary(page, { news: list }); await expect(heading(page)).toBeVisible(); };
+    await visit(news);
+    await click(page, '3');
+    await visit(news);
+    await isOpen(page, false);
+    await visit(news.slice(1));  // newest deleted
+    await isOpen(page, false);
+    await visit([{ id: 3, text: 'Tippfehler korrigiert' }, ...news.slice(1)]);
+    await isOpen(page, false);
+    await visit([{ id: 7, text: 'Neu' }, ...news]);  // ids can have gaps
+    await isOpen(page, true);
+    await click(page, '7');
+    await click(page, null);  // opened again by hand: stays open
+    await visit([{ id: 7, text: 'Neu' }, ...news]);
+    await isOpen(page, true);
+  });
+
+  for (const [name, answer] of [
+    ['no news', []],
+    ['the table is missing', { status: 404, contentType: 'application/json', body: '{}' }],
+    ['a broken answer', { status: 200, contentType: 'application/json', body: '[{"id":' }],
+  ]) {
+    test(`${name}: no section, the library works`, async ({ page }) => {
+      await openLibrary(page, { news: answer });
+      await expect(cards(page)).toHaveCount(entries.length);
+      await expect(box(page)).toBeHidden();
+    });
+  }
+
+  test('blocked storage: opens and closes, starts open every time', async ({ page }) => {
+    await openLibrary(page, { news, blockStorage: true });
+    await isOpen(page, true);
+    await heading(page).click();
+    await isOpen(page, false);
+    await page.reload();
+    await expect(heading(page)).toBeVisible();
+    await isOpen(page, true);
+  });
+});
