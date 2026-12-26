@@ -19,6 +19,7 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 | Order and row icons | setlists newest first, others A-Z; icons and screen-reader words "Videos, Audio, Handzeichen, Noten, Liedtext" |
 | Row layout | rows at least 44px tall; at 390px and 320px wide no sideways scrolling, a long title wraps and the icons keep their size; on desktop, opening a row leaves its neighbours' height unchanged |
 | Titles | 2-digit years, "Break" dropped after "School Year - ", a 4-digit number that is not a year kept, the display name (empty: shortened automatically), search, player and hand-sign text keep the full title |
+| News | starts open above the search box, plain text, a search leaves it alone; stays closed until a new item, not after an edit or a deletion; hidden without news or when it can't be loaded, the library still works; starts open when the browser blocks storage |
 | Errors | database answer missing, empty or broken |
 | Header | links to the events app, the name chip, a browser that blocks site data |
 
@@ -63,7 +64,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `44 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `50 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 

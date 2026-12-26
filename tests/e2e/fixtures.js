@@ -42,13 +42,15 @@ const stub = route => route.fulfill({ status: 200, contentType: 'text/html', bod
 // Answers the page's database and hand-sign requests, stubs every outside site, then opens the library.
 // Routes go on the context, not the page: a notes link opens a new tab, which must hit the stubs too.
 // response: a route.fulfill() options object instead of the entries.
-async function openLibrary(page, { entries: list = entries, response, memberName, blockStorage } = {}) {
+// news: rows of library_news, or like response a route.fulfill() options object.
+async function openLibrary(page, { entries: list = entries, news = [], response, memberName, blockStorage } = {}) {
   const ctx = page.context();
   await ctx.route('**/rest/v1/library_entries?**', r => {
     // only the columns the page asks for, like the database: a forgotten one must fail a test
     const columns = new URL(r.request().url()).searchParams.get('select').split(',');
     r.fulfill(response || json(JSON.stringify(list.map(e => Object.fromEntries(columns.map(c => [c, e[c]]))))));
   });
+  await ctx.route('**/rest/v1/library_news?**', r => r.fulfill(Array.isArray(news) ? json(JSON.stringify(news)) : news));
   await ctx.route('**/storage/v1/object/public/signs/*', r =>
     r.fulfill(r.request().url().endsWith('/Oxum.png') ? { path: 'site/assets/icon-192.png' } : { status: 404, body: '' }));
   for (const site of ['https://www.youtube-nocookie.com/**', 'https://docs.google.com/**', 'https://drive.google.com/**', 'https://example.com/**', 'https://app.sapucaiu.de/**'])
