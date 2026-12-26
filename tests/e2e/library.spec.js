@@ -430,7 +430,7 @@ test.describe('found in the repo', () => {
     await expect(page.getByText('Nichts gefunden.')).toBeVisible();
   });
 
-  test('#51. Samba Lieder: between Desenhos and Shows + Solos, A-Z, found by its name, card without a hand sign', async ({ page }) => {
+  test('#51. Samba Lieder: between Desenhos and Shows + Solos, A-Z, found by its name, card with playlist, audio, notes, lyrics', async ({ page }) => {
     const audio_url = 'https://drive.google.com/file/d/testAudio-1_x/view', lyrics_url = 'https://example.com/lyrics.pdf';
     await openLibrary(page, { entries: [...entries,
       // the newer one second: A-Z, not newest first
@@ -649,6 +649,7 @@ test.describe('found in the repo', () => {
       await expect(c.locator('summary svg')).toHaveCount(5);
       for (const icon of await c.locator('summary svg').all()) expect((await icon.boundingBox()).width).toBe(16);
       await toggle(c);
+      await expect(c.locator('iframe')).toHaveCount(2);  // they arrive just after the click and move the buttons
       const buttons = [c.getByRole('link', { name: 'Noten' }), liedtext(c)];
       const [notes, lyrics] = await Promise.all(buttons.map(b => b.boundingBox()));
       expect(lyrics.y).toBe(notes.y);
