@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkItem, check, crossChecks, buildUpdate, loadRules, reportMarkdown } from './youtube-check.mjs';
-import { parseSelection, selectItems } from './youtube-set.mjs';
+import { applyFixes, parseSelection, selectItems, verify } from './youtube-set.mjs';
 
 const rules = loadRules();
 
@@ -184,4 +184,51 @@ test('selection: by id and by date, both days included, in local time', () => {
   assert.deepEqual(ids(['--ids=PL1,last']), ['last', 'PL1']);
   assert.equal(ids(['--all']).length, 5);
   assert.throws(() => ids(['--ids=last,nope']), /nope/);
+});
+
+// a stand-in for the Apps Script: channel = {id: video}; hook(body) may throw or change the channel first
+const fake = (channel, hook = () => {}) => {
+  const calls = [];
+  const call = async body => {
+    calls.push(body);
+    hook(body, calls);
+    if (body.action === 'dump') return structuredClone({videos: body.only.videos.map(id => channel[id]).filter(Boolean), playlists: []});
+    for (const {id, resource} of body.videos) Object.assign(channel[id].status, resource.status);
+    return {videos: body.videos.map(u => ({id: u.id, ok: true})), playlists: []};
+  };
+  return {call, calls, updates: () => calls.filter(c => c.action === 'update').map(c => c.videos.map(u => u.id))};
+};
+const wrong = n => Object.fromEntries(Array.from({length: n}, (_, i) => [`v${i}`, good(`v${i}`, {status: {embeddable: false}})]));
+const groupsOf = channel => Object.values(structuredClone(channel)).map(v => checkItem(v, rules.video).map(f => ({type: 'video', item: v, ...f})));
+
+test('set: written in batches of 20 from a new read; an item changed since the prompt is skipped', async () => {
+  const channel = wrong(25), groups = groupsOf(channel);
+  Object.assign(channel.v0.status, {privacyStatus: 'private', publishAt: '2027-01-01T00:00:00Z'});  // scheduled during the prompt
+  channel.v1.status.privacyStatus = 'private';  // no rule broken: the new value must survive
+  delete channel.v2;
+  const f = fake(channel), {sent, ok} = await applyFixes(groups, rules, f.call);
+  assert.deepEqual(f.updates().map(u => u.length), [18, 5]);
+  assert.equal(sent.length, 23);
+  assert.equal(ok, false);
+  assert.equal(channel.v0.status.embeddable, false);
+  assert.equal(channel.v1.status.privacyStatus, 'private');
+  assert.equal(channel.v1.status.embeddable, true);
+});
+
+test('set: a request without an answer stops the run, but its items are still checked', async () => {
+  const channel = wrong(45), groups = groupsOf(channel);
+  const f = fake(channel, (b, calls) => { if (calls.length === 4) throw new Error('fetch failed'); });
+  const {sent, ok} = await applyFixes(groups, rules, f.call);
+  assert.equal(f.updates().length, 2);
+  assert.equal(sent.length, 40);
+  assert.equal(ok, false);
+});
+
+test('set: checking the result survives a failed read, and gives up at the end', async () => {
+  const channel = wrong(1), groups = groupsOf(channel);
+  const once = fake(channel, (b, calls) => { if (calls.length === 1) throw new Error('HTML'); channel.v0.status.embeddable = true; });
+  assert.equal(await verify(groups, rules, once.call, 1, 5000), true);
+  assert.equal(once.calls.length, 2);
+  assert.equal(await verify(groups, rules, async () => { throw new Error('quota'); }, 1, 20), false);
+  assert.equal(await verify(groups, rules, fake(wrong(1)).call, 1, 20), false);
 });

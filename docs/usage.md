@@ -194,7 +194,7 @@ Every run does these checks, in this order:
 |---|---|---|
 | **Fetch playlists**: the Apps Script answer is a non-empty, well-formed list | fails | fails, nothing is published |
 | **Fetch published entries**: the database answers with at least one entry | fails | fails, nothing is published |
-| **Test the check scripts**: the unit tests in `scripts/*.test.mjs` | fails | fails, nothing is published |
+| **Test the check scripts**: the unit tests of the links checker and the sync | fails | fails, nothing is published |
 | **Check notes, audio and lyrics links**: every published notes, audio and lyrics link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
 | **Check page renders**: the page, opened in a hidden browser, shows one card per published entry | fails | fails, nothing is published |
 
@@ -232,7 +232,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The run fails at "deploy-app", step "Wait until github.io serves the new playlists" | github.io still served the old playlists after 15 minutes. The events app still shows its old library. Start **Deploy page** again. |
 | The run fails at "deploy-app", step "Start the events app's deploy" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
-| The run fails at "Test the check scripts" | A change in `scripts/` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/*.test.mjs` on your computer to see which one fails. |
+| The run fails at "Test the check scripts" | A change in `scripts/check-notes.mjs` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/check-notes.test.mjs scripts/library-sync.test.mjs` on your computer to see which one fails. |
 | "Check notes, audio and lyrics links" fails | The run page lists the id of each entry with a bad link, and whether it is the notes, the audio or the lyrics. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
 
 ## Privacy

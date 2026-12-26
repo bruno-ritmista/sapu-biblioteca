@@ -58,8 +58,9 @@ jobs:
           jq -e 'type == "array" and length > 0' "$RUNNER_TEMP/entries.json" > /dev/null
           echo "$(jq length "$RUNNER_TEMP/entries.json") published entries"
 
+      # Not youtube-check.test.mjs: those scripts are run by hand and must not block a pull request or the page
       - name: Test the check scripts
-        run: node --test scripts/*.test.mjs
+        run: node --test scripts/check-notes.test.mjs scripts/library-sync.test.mjs
 
       # Fails a pull request or another branch; on main only warns: the page is published either way
       - name: Check notes, audio and lyrics links

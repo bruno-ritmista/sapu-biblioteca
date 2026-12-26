@@ -11,6 +11,8 @@
  * (keeps the /exec URL).
  *
  * POST {token, action: "dump"}   -> {videos: [Video], playlists: [Playlist + items]}
+ * POST {token, action: "dump", only: {videos: [id], playlists: [id]}}
+ *                                -> the same for these ids, with empty items: costs far less quota
  * POST {token, action: "update", videos: [{id, part, resource}], playlists: [...]}
  *                                -> {videos: [{id, ok, error}], playlists: [...]}
  */
@@ -20,7 +22,7 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     const token = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
     if (!token || body.token !== token) out = {error: 'forbidden'};  // !token: unset must not let {token: null} in
-    else if (body.action === 'dump') out = adminDump_();
+    else if (body.action === 'dump') out = body.only ? adminRead_(body.only) : adminDump_();
     else if (body.action === 'update') out = {
       videos: (body.videos || []).map(function (u) { return adminTry_(u.id, function () { YouTube.Videos.update(u.resource, u.part); }); }),
       playlists: (body.playlists || []).map(function (u) { return adminTry_(u.id, function () { YouTube.Playlists.update(u.resource, u.part); }); })
@@ -52,13 +54,25 @@ function adminItems_(playlistId, part) {
   return adminAll_(function (t) { return YouTube.PlaylistItems.list(part, {playlistId: playlistId, maxResults: 50, pageToken: t}); });
 }
 
+function adminVideos_(ids) {
+  const videos = [];
+  for (let i = 0; i < ids.length; i += 50)
+    videos.push.apply(videos, YouTube.Videos.list('snippet,status,paidProductPlacementDetails,localizations', {id: ids.slice(i, i + 50).join(','), maxResults: 50}).items || []);
+  return videos;
+}
+
+function adminRead_(only) {
+  const ids = only.playlists, playlists = [];
+  for (let i = 0; i < ids.length; i += 50)
+    playlists.push.apply(playlists, YouTube.Playlists.list('snippet,status,contentDetails,localizations', {id: ids.slice(i, i + 50).join(','), maxResults: 50}).items || []);
+  playlists.forEach(function (p) { p.items = []; });
+  return {videos: adminVideos_(only.videos), playlists: playlists};
+}
+
 function adminDump_() {
   // the uploads playlist lists private and unlisted uploads too, because the owner is signed in
   const uploads = YouTube.Channels.list('contentDetails', {mine: true}).items[0].contentDetails.relatedPlaylists.uploads;
   const ids = adminItems_(uploads, 'contentDetails').map(function (it) { return it.contentDetails.videoId; });
-  const videos = [];
-  for (let i = 0; i < ids.length; i += 50)
-    videos.push.apply(videos, YouTube.Videos.list('snippet,status,paidProductPlacementDetails,localizations', {id: ids.slice(i, i + 50).join(','), maxResults: 50}).items || []);
   const playlists = adminAll_(function (t) {
     return YouTube.Playlists.list('snippet,status,contentDetails,localizations', {mine: true, maxResults: 50, pageToken: t});
   });
@@ -68,5 +82,5 @@ function adminDump_() {
       return {videoId: it.snippet.resourceId.videoId, title: it.snippet.title, privacyStatus: it.status && it.status.privacyStatus};
     });
   });
-  return {videos: videos, playlists: playlists};
+  return {videos: adminVideos_(ids), playlists: playlists};
 }

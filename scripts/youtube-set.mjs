@@ -50,49 +50,104 @@ export function selectItems({videos, playlists}, {all, ids, from, before}) {
 
 const line = f => `${f.item.snippet.title}  ${settingName(f.field)}: ${show(f.actual)}`;
 
+// The updates share the daily quota (10,000 units, 50 per update) with the hourly sync and the page's playlist list
+const MAX_PER_RUN = 150;
+const BATCH = 20;  // one request: Apps Script stops after 6 minutes, fetch gives up after 5
+
+const fixable = (dump, rules) => check(dump, rules).findings.filter(f => 'value' in f);
+// Below, a group is all fixable findings of one item. Reads only the groups' items.
+const read = (groups, call) => {
+  const ids = type => groups.filter(([f]) => f.type === type).map(([f]) => f.item.id);
+  return call({action: 'dump', only: {videos: ids('video'), playlists: ids('playlist')}});
+};
+const wanted = group => JSON.stringify(group.map(f => [f.field, f.value]));
+
+// Writes the confirmed groups in batches, each built from a new read: what was read before the prompt
+// may be old, and an update would write the old title and description back. Never throws.
+// Returns {sent: groups that are or may be written, ok: every group was written}.
+export async function applyFixes(groups, rules, call = bridge) {
+  const sent = [];
+  let done = 0;
+  for (let i = 0; i < groups.length; i += BATCH) {
+    const batch = groups.slice(i, i + BATCH), updates = {videos: [], playlists: []}, sending = [];
+    let writing = false;
+    try {
+      const now = Map.groupBy(fixable(await read(batch, call), rules), f => f.item.id);
+      for (const group of batch) {
+        const {type, item} = group[0], fresh = now.get(item.id) ?? [];
+        if (wanted(fresh) !== wanted(group)) { console.log(`skipped, changed on YouTube in the meantime: ${item.snippet.title} (${item.id})`); continue; }
+        updates[type + 's'].push(buildUpdate(type, fresh[0].item, fresh, rules[type]));
+        sending.push(group);
+      }
+      if (!sending.length) continue;
+      writing = true;
+      const res = await call({action: 'update', ...updates});
+      const failed = new Map([...res.videos, ...res.playlists].filter(r => !r.ok).map(r => [r.id, r.error]));
+      for (const group of sending) {
+        const {item} = group[0];
+        if (failed.has(item.id)) console.log(`failed: ${item.snippet.title} (${item.id}): ${failed.get(item.id)}`);
+        else { sent.push(group); done++; }
+      }
+      console.log(`${done} of ${groups.length} updated.`);
+    } catch (e) {
+      console.log(`Stopped after ${done} of ${groups.length}: ${e.message}`);
+      if (writing) {
+        sent.push(...sending);
+        console.log('These may have been changed all the same:');
+        for (const [{item}] of sending) console.log(`  ${item.snippet.title} (${item.id})`);
+      }
+      break;
+    }
+  }
+  return {sent, ok: done === groups.length};
+}
+
+// YouTube returns the old values for a while after an update (37 seconds seen): reads until they are gone.
+// Never throws: one failed read is no reason to stop. Returns whether everything is right.
+export async function verify(groups, rules, call = bridge, every = 5000, limit = 90_000) {
+  const ids = new Set(groups.map(([f]) => f.item.id)), end = Date.now() + limit;
+  let left, error;
+  do {
+    await new Promise(r => setTimeout(r, every));
+    try { left = fixable(await read(groups, call), rules).filter(f => ids.has(f.item.id)); }
+    catch (e) { error = e; }
+  } while ((!left || left.length) && Date.now() < end);
+  if (!left) console.log(`Could not check the result: ${error.message}\nRun the check script later.`);
+  else for (const f of left) console.log(`still wrong: ${line(f)}, should be ${f.expected}`);
+  return left?.length === 0;
+}
+
 async function main(selection) {
   const rules = loadRules(), dump = await bridge({action: 'dump'}), ids = new Set();
   for (const i of selectItems(dump, selection))
     if (excluded(i, rules.exclude)) console.log(`Skipped (${rules.exclude}): ${i.snippet.title}`);
     else ids.add(i.id);
-  const deviations = d => check(d, rules).findings.filter(f => ids.has(f.item.id));
+  const found = check(dump, rules).findings.filter(f => ids.has(f.item.id));
 
-  const before = deviations(dump), fixes = before.filter(f => 'value' in f);
   console.log(`${ids.size} videos and playlists selected.`);
-  if (!fixes.length) {
-    console.log('Nothing to change.');
-    for (const f of before) console.log(`by hand: ${line(f)}, should be ${f.expected}`);
-    return;
-  }
-  const updates = {videos: [], playlists: []}, titles = new Map();
-  for (const [item, group] of Map.groupBy(fixes, f => f.item)) {
-    updates[group[0].type + 's'].push(buildUpdate(group[0].type, item, group, rules[group[0].type]));
-    titles.set(item.id, item.snippet.title);
+  for (const f of found) if (!('value' in f)) console.log(`by hand: ${line(f)}, should be ${f.expected}`);
+  const all = [...Map.groupBy(found.filter(f => 'value' in f), f => f.item.id).values()], groups = all.slice(0, MAX_PER_RUN);
+  if (!groups.length) { console.log('Nothing to change.'); return; }
+  for (const group of groups) {
+    const {type, item} = group[0];
+    buildUpdate(type, item, group, rules[type]);  // throws if the rules ask for something it can't send: before anything is written
     for (const f of group) console.log(`${line(f)} -> ${show(f.value)}`);
   }
-  if (updates.videos.length) for (const [field, r] of Object.entries(rules.video))
+  if (groups.some(([f]) => f.type === 'video')) for (const [field, r] of Object.entries(rules.video))
     if (r?.fix === 'along') console.log(`Also set on each of these videos: ${settingName(field)}: ${show(r.value)}`);
+  const later = all.length - groups.length;
+  if (later) console.log(`\nOnly ${MAX_PER_RUN} per run, because of YouTube's daily limit. For the other ${later}, run the same command again tomorrow.`);
   console.log();
   const rl = readline.createInterface({input: process.stdin, output: process.stdout});
-  const yes = /^y(es)?$/i.test((await rl.question(`Apply these ${fixes.length} changes to ${titles.size} videos and playlists? [y/N] `)).trim());
+  const yes = /^y(es)?$/i.test((await rl.question(`Apply these ${groups.flat().length} changes to ${groups.length} videos and playlists? [y/N] `)).trim());
   rl.close();
   if (!yes) { console.log('Nothing was changed.'); process.exitCode = 1; return; }
 
-  const res = await bridge({action: 'update', ...updates});
-  const failed = [...res.videos, ...res.playlists].filter(r => !r.ok);
-  // before reading again: if that fails, it is still known what was written
-  console.log(`\n${titles.size - failed.length} of ${titles.size} updated.`);
-  for (const r of failed) console.log(`failed: ${titles.get(r.id)} (${r.id}): ${r.error}`);
-  // YouTube returns the old values for a while after an update (37 seconds seen): read until they are gone
-  console.log('Checking again, this can take a minute and a half ...');
-  const failedIds = new Set(failed.map(r => r.id)), end = Date.now() + 90_000;
-  let left;
-  do {
-    await new Promise(r => setTimeout(r, 5000));
-    left = deviations(await bridge({action: 'dump'}));
-  } while (left.some(f => 'value' in f && !failedIds.has(f.item.id)) && Date.now() < end);
-  for (const f of left) console.log(`${'value' in f ? 'still wrong' : 'by hand'}: ${line(f)}, should be ${f.expected}`);
-  if (failed.length || left.some(f => 'value' in f)) process.exitCode = 1;
+  console.log();
+  const {sent, ok} = await applyFixes(groups, rules);
+  if (sent.length) console.log('Checking again, this can take a minute and a half ...');
+  const right = !sent.length || await verify(sent, rules);
+  if (!ok || !right || later) process.exitCode = 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

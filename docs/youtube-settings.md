@@ -59,11 +59,12 @@ Choose what to change in exactly one of these ways:
 | `node scripts/youtube-set.mjs --from=2026-12-24 --to=2026-12-25` | everything created on YouTube on these days, both included. Without `--to`: until now |
 
 - The script lists every change (`old -> new`) and asks once. Only `y` writes; anything else changes nothing.
-- It then reads everything again and lists what is still wrong in your selection. YouTube needs up to a minute to show a change, so this takes a moment. If YouTube refuses one video, the others are still changed.
-- Changed something in YouTube Studio? Wait two minutes before you run the set script. It could still read the old title or description and write it back.
+- It writes 20 at a time and shows how far it is. If YouTube refuses one video, the others are still changed. If the connection breaks, it stops and names the videos that may or may not have been changed.
+- It then reads the changed ones again and lists what is still wrong. YouTube needs up to a minute to show a change, so this takes a moment.
+- Changed something in YouTube Studio? Wait two minutes before you run the set script, or before you type `y` if it is already asking. It reads each video again just before it writes, but YouTube may still give it the old title or description, and it would write that back. If a video needs different changes than the ones you confirmed, it is skipped.
 - Selecting a playlist changes the playlist itself, not the videos in it.
 - It only applies the rules below. For any other value, use YouTube Studio.
-- YouTube allows about 200 changed videos a day (each costs 50 of 10,000 units). If you hit the limit, run the same command again the next day.
+- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. The hourly sync and the page's playlist list use the same units: once they are gone, the sync fails and the page can't be published until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). If more than 150 are left, run the same command again the next day.
 
 ## Skipping a video or playlist
 
