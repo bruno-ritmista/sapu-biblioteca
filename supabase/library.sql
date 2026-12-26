@@ -25,14 +25,15 @@ create table library_entries (
   youtube_title     text,
   youtube_published timestamptz,
   on_youtube        boolean not null default true,  -- seen by the last sync. Only a hint for the maintainer: the page ignores it
-  -- From the maintainer: the sync never touches these.
+  -- From the maintainer. The sync fills type, school, year and instruments once, when it adds the entry, and
+  -- never touches these afterwards.
   status            library_status not null default 'draft',
   type              library_type,
   school            text references library_schools (name) on update cascade,
   year              smallint check (year between 1950 and 2100),
   instruments       text[] not null default '{}' check (instruments <@ array[  -- empty: the whole bateria
     'Tamborim', 'Caixa', 'Repinique', 'Surdo 1a', 'Surdo 2a', 'Surdo 3a',
-    'Agogô', 'Chocalho', 'Cuíca', 'Timbal', 'Leiten']),  -- same list as INSTRUMENTS in the events app's app.js
+    'Agogô', 'Chocalho', 'Cuíca', 'Timbal', 'Leiten']),  -- same list as in library_from_title below, and as INSTRUMENTS in the events app's app.js
   display_name      text,  -- shown instead of the YouTube title
   display_name_en   text,
   display_name_pt   text,  -- Brazilian Portuguese
@@ -69,9 +70,52 @@ create policy "published entries are readable by anyone" on library_entries
   for select to anon using (status = 'published');
 create policy "news are readable by anyone" on library_news for select to anon using (true);
 
+-- A text as plain words: lower case, no accents, single spaces, a space at both ends.
+-- 'Império  Serrano (2010)' becomes ' imperio serrano 2010 '
+create function library_words(p_text text)
+returns text
+language sql immutable set search_path = public, pg_temp as $$
+  select ' ' || btrim(regexp_replace(
+    regexp_replace(lower(normalize(p_text, NFKD)), '[\u0300-\u036f]', '', 'g'),  -- NFKD splits é into e + accent
+    '[^a-z0-9]+', ' ', 'g')) || ' '
+$$;
+
+-- What a YouTube title says about its entry. Null (instruments: empty) where it says nothing or is unclear.
+-- Always answers with one row, and must never fail: an error here would stop the whole sync.
+-- The rules in words: docs/usage.md. Check after a change: supabase/library-from-title.check.sql.
+create function library_from_title(p_title text,
+  out type library_type, out school text, out year smallint, out instruments text[])
+language sql stable set search_path = public, pg_temp as $$
+  with title as (  -- after "@" comes the event, not the samba
+    select library_words(split_part(p_title, '@', 1)) as words,
+           -- instruments after "+" or "with" only join in: the video is for the whole bateria
+           library_words(regexp_replace(split_part(p_title, '@', 1), '(\+|\ywith\y).*', '', 'i')) as main
+  )
+  select
+    case when words ~ ' setlists? '         then 'setlist'
+         when words ~ ' desenhos? '         then 'desenho'
+         when words ~ ' (break|intro)s? '   then 'break'
+         when words ~ ' (show|solo)s? '     then 'show'
+    end::library_type,  -- never samba_enredo or other: the maintainer sets those
+    (select case when count(*) = 1 then min(name) end  -- two schools: unclear
+     from library_schools
+     where strpos(replace(words, ' sapu ', ' sapucaiu no samba '), library_words(name)) > 0),
+    (select case when count(distinct y[1]) = 1 then min(y[1]) end
+     from regexp_matches(words, '\y(19[5-9]\d|20\d\d)\y', 'g') y)::smallint,
+    array(select i.name
+          from unnest(array['Tamborim', 'Caixa', 'Repinique', 'Surdo 1a', 'Surdo 2a', 'Surdo 3a',
+                            'Agogô', 'Chocalho', 'Cuíca', 'Timbal', 'Leiten']) with ordinality i(name, n)
+          where case when i.name like 'Surdo %'
+                     then main ~ ' surdos? ' and (main ~ (' ' || right(i.name, 2) || ' ') or main !~ ' [123]a ')  -- no number: all three
+                     else main ~ (rtrim(library_words(i.name)) || 's? ') end
+          order by i.n)
+  from title
+$$;
+revoke execute on function library_words(text), library_from_title(text) from public, anon, authenticated;
+
 -- Called by apps-script/library-sync.js. p_items: every public or unlisted video and playlist of the
--- channel, [{id, kind, title, published}]. New ones become drafts, missing ones only get on_youtube = false
--- and youtube_kind = 'unknown'.
+-- channel, [{id, kind, title, published}]. New ones become drafts, with type, school, year and
+-- instruments filled from the title, this once. Missing ones only get on_youtube = false and youtube_kind = 'unknown'.
 -- Returns the whole table as one JSON list, for the backup (one value: the API's row limit can't cut it off).
 -- A token instead of the project's secret key: that key can read and write everything in the project.
 create function library_sync(p_token text, p_items jsonb)
@@ -85,11 +129,12 @@ begin
   if coalesce(jsonb_array_length(p_items), 0) = 0 then
     raise exception 'no items';  -- an empty list would mark the whole library as missing
   end if;
-  insert into library_entries (youtube_id, youtube_kind, youtube_title, youtube_published)
+  insert into library_entries (youtube_id, youtube_kind, youtube_title, youtube_published, type, school, year, instruments)
   -- distinct: YouTube can repeat an item on two pages of its list. coalesce: an item without an id is refused
-  select distinct on (i->>'id') coalesce(i->>'id', ''), coalesce(i->>'kind', 'unknown'), i->>'title', (i->>'published')::timestamptz
-  from jsonb_array_elements(p_items) i
-  on conflict (youtube_id) do update set
+  select distinct on (i->>'id') coalesce(i->>'id', ''), coalesce(i->>'kind', 'unknown'), i->>'title', (i->>'published')::timestamptz,
+    t.type, t.school, t.year, t.instruments
+  from jsonb_array_elements(p_items) i, library_from_title(i->>'title') t
+  on conflict (youtube_id) do update set  -- only the YouTube columns: type, school, ... belong to the maintainer from now on
     youtube_kind = excluded.youtube_kind,
     youtube_title = excluded.youtube_title,
     youtube_published = excluded.youtube_published,
