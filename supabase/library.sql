@@ -12,7 +12,7 @@
 begin;  -- all or nothing: an error halfway leaves nothing behind
 
 -- the names are the section ids in site/index.html
-create type library_type as enum ('setlist', 'break', 'desenho', 'show', 'other');
+create type library_type as enum ('setlist', 'break', 'desenho', 'samba_enredo', 'show', 'other');
 create type library_status as enum ('draft', 'published', 'hidden');
 
 create table library_schools (name text primary key);  -- a rename here renames it on all entries

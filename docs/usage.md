@@ -21,16 +21,16 @@ You fill in these:
 | Column | What goes in | Empty means |
 |---|---|---|
 | `status` | `draft`: waits for you, members can't see it. `published`: on the page. `hidden`: you decided not to show it | |
-| `type` | The section: `setlist` (Auftritte Setlists), `break` (Breaks), `desenho` (Desenhos), `show` (Shows + Solos), `other` (Andere) | can't be published |
+| `type` | The section: `setlist` (Auftritte Setlists), `break` (Breaks), `desenho` (Desenhos), `samba_enredo` (Samba Lieder), `show` (Shows + Solos), `other` (Andere) | can't be published |
 | `school` | The samba school, picked from the table `library_schools` | no school |
 | `year` | e.g. `2026` | no year |
 | `instruments` | Only for videos made for specific instruments, as a list: `["Tamborim"]` or `["Surdo 1a","Surdo 2a"]`. Allowed: Tamborim, Caixa, Repinique, Surdo 1a, Surdo 2a, Surdo 3a, Agogô, Chocalho, Cuíca, Timbal, Leiten | `[]`: the whole bateria |
 | `display_name` | Your own, shorter name. Shown exactly as written | the YouTube title, shortened by the page |
 | `display_name_en`, `display_name_pt` | English and Brazilian Portuguese name. The search finds them; the page doesn't show them yet | no translation |
-| `sign` | File name of the hand-sign image, exactly as in the storage (`Oxum.png` is not `oxum.png`) | no hand sign |
+| `sign` | File name of the hand-sign image, exactly as in the storage (`Oxum.png` is not `oxum.png`). **Not on a samba enredo's own entry** (`samba_enredo`): hand signs belong to its breaks | no hand sign |
 | `notes_url` | Link to the notes (Google Sheets or PDF), starting with `https://`, shared as **Anyone with the link: Viewer**. Never Editor: anyone could change the notes | no Notes button |
 | `audio_url` | Link to one MP3 in Google Drive, shared as **Anyone with the link: Viewer**. It looks like `https://drive.google.com/file/d/.../view`. How to get it: "Add an MP3" below | no audio player |
-| `lyrics_url` | Link to the lyrics of a samba enredo (a PDF in Google Drive), starting with `https://`, shared as **Anyone with the link: Viewer**. **Only on the samba enredo's own entry, not on its breaks.** How to get it: "Add lyrics" below | no Liedtext button |
+| `lyrics_url` | Link to the lyrics of a samba enredo (a PDF in Google Drive), starting with `https://`, shared as **Anyone with the link: Viewer**. **Only on the samba enredo's own entry (`type` is `samba_enredo`), not on its breaks.** How to get it: "Add lyrics" below | no Liedtext button |
 
 These come from YouTube. Don't edit them, the next sync overwrites them: `youtube_kind`, `youtube_title`, `youtube_published`, `on_youtube` (false: the last sync did not find it; the page ignores this). `youtube_id` is what connects a row to its video; only touch it to add a video later or to remove one that is gone (both below).
 
@@ -47,6 +47,8 @@ The table refuses what the page couldn't show: an entry without any name, a publ
 ## Everyday tasks
 
 **Publish a new video or playlist.** Upload it on YouTube as public or unlisted. It appears in the table as a draft within an hour. Set `type` and whatever else fits, then set `status` to `published`.
+
+**Add a samba enredo.** On YouTube, make one playlist with all breaks and desenhos of the samba. It arrives as a draft like any other. Set `type` to `samba_enredo`, add `notes_url`, `audio_url` and `lyrics_url` if you have them, then publish. Leave `sign` empty: hand signs belong to the breaks. Nothing stops you from adding one, and the page would show it. The breaks and desenhos keep their own entries. If the playlist already has an entry in another section, only change its `type`, and clear `sign` if there is one.
 
 **Get it right away.** Open your bookmarked refresh address (the Apps Script address with `?sync=1` at the end), on the phone or PC. It answers with a line like "64 on YouTube, 3 drafts waiting, 0 published but missing on YouTube". Then reload the table. Keep this address to yourself.
 
@@ -88,7 +90,7 @@ The next sync fills in the title and date. If the paste is refused because the i
 
 To replace the recording, paste the new file's link. To remove it, clear the cell.
 
-**Add lyrics.** The PDF stays in Google Drive, the page only links to it. One PDF per samba enredo, on the samba enredo's own entry. Its breaks have entries of their own and get no lyrics: nothing stops you from adding them there, so check the entry's name first.
+**Add lyrics.** The PDF stays in Google Drive, the page only links to it. One PDF per samba enredo, on the samba enredo's own entry, the one with `type` = `samba_enredo`. Its breaks have entries of their own and get no lyrics: nothing stops you from adding them there, so check the entry's name first.
 
 1. In Google Drive, right-click the PDF, **Share**, **Share**. Under **General access** choose **Anyone with the link**, role **Viewer**.
 2. Press **Copy link**, then **Done**.
@@ -129,7 +131,7 @@ The search box starts filtering at the 3rd character (or at two digits, a short 
 With several words, **every** word must match, in any order: `mangueira tamborim` shows only entries that match both. A word matches if it
 
 - appears anywhere in the title (as shown, or the full YouTube title), the English or Portuguese name, the school, the year or an instrument, or
-- is the start of the **section's name**, or of a word in it: `des` shows all Desenhos, `sol` all Shows + Solos.
+- is the start of the **section's name**, or of a word in it: `des` shows all Desenhos, `sol` all Shows + Solos, `lieder` all Samba Lieder. `samba` also finds every entry with "samba" in its title or school, e.g. all of Sapucaiu no Samba.
 
 The box suggests the sections, schools and instruments in use. Picking one replaces the whole text, so combinations are typed. How the suggestions look depends on the browser. Clear the box to see everything again.
 

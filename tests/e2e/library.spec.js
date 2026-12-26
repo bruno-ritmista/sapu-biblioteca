@@ -430,6 +430,31 @@ test.describe('found in the repo', () => {
     await expect(page.getByText('Nichts gefunden.')).toBeVisible();
   });
 
+  test('#51. Samba Lieder: between Desenhos and Shows + Solos, A-Z, found by its name, card with playlist, audio, notes, lyrics', async ({ page }) => {
+    const audio_url = 'https://drive.google.com/file/d/testAudio-1_x/view', lyrics_url = 'https://example.com/lyrics.pdf';
+    await openLibrary(page, { entries: [...entries,
+      // the newer one second: A-Z, not newest first
+      entry('PLtestM2', 'Escola Teste 2026', 'samba_enredo', { youtube_published: '2026-05-01T10:00:00+00:00', notes_url: NOTES.solo, audio_url, lyrics_url }),
+      entry('PLtestM1', 'Escola Teste 2025', 'samba_enredo'),
+    ] });
+    await expect(cards(page)).toHaveCount(entries.length + 2);
+    const names = ['Auftritte Setlists', 'Breaks', 'Desenhos', 'Samba Lieder', 'Shows + Solos', 'Andere'];
+    await expect(page.locator('section:visible h2')).toHaveText(names);
+    expect(await suggestions(page)).toEqual(names);
+    for (const q of ['Samba Lieder', 'lied', 'samba']) {
+      await search(page).fill(q);
+      await expect(page.locator('section:visible h2'), q).toHaveText(['Samba Lieder']);
+      await expect(titles(page), q).toHaveText(['Escola Teste 25', 'Escola Teste 26']);
+    }
+    const c = card(page, 'samba_enredo', 'Escola Teste 26');
+    await expect(c.locator('summary .sr')).toHaveText('Videos, Audio, Noten, Liedtext');
+    await toggle(c);
+    await expect(c.locator('iframe')).toHaveCount(2);  // they arrive just after the click
+    const order = await c.locator('.card-body > *').evaluateAll(list => list.map(e => e.title || e.alt || e.textContent));
+    expect(order).toEqual(['Escola Teste 2026', 'Audio: Escola Teste 2026', 'Noten', 'Liedtext']);
+    await expect(c.locator('iframe').first()).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/videoseries?list=PLtestM2');
+  });
+
   test('#31. row layout: 44px rows, no sideways scroll on a phone, opening a row leaves its neighbours alone', async ({ page }) => {
     const box = l => l.evaluate(e => e.getBoundingClientRect().toJSON());
     for (const width of [390, 320]) {
@@ -624,6 +649,7 @@ test.describe('found in the repo', () => {
       await expect(c.locator('summary svg')).toHaveCount(5);
       for (const icon of await c.locator('summary svg').all()) expect((await icon.boundingBox()).width).toBe(16);
       await toggle(c);
+      await expect(c.locator('iframe')).toHaveCount(2);  // they arrive just after the click and move the buttons
       const buttons = [c.getByRole('link', { name: 'Noten' }), liedtext(c)];
       const [notes, lyrics] = await Promise.all(buttons.map(b => b.boundingBox()));
       expect(lyrics.y).toBe(notes.y);
