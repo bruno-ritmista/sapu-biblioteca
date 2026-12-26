@@ -149,6 +149,7 @@ commit;
 | Address, key and sync token for the script | Script Properties of that Apps Script project | The token is secret. The database only knows its hash. |
 | Playlist list for the events app's deploy | Apps Script (`apps-script/playlists-endpoint.js`), address in the GitHub secret `PLAYLISTS_URL` | The page doesn't use it any more, but the events app's deploy leaves the library out if `data/playlists.json` is missing from the github.io copy. |
 | Sharing check of the notes, audio and lyrics files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | It must be able to open every notes, audio and lyrics file, also those owned by other accounts. Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
+| YouTube settings scripts (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (same project as the sync), Script Property `ADMIN_TOKEN`, local `.env` | See [youtube-settings.md](youtube-settings.md). The token and `.env` are never committed. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
 | Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. The workflow's last job, **deploy-app**, starts that deploy. |
 | Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
@@ -193,7 +194,7 @@ Every run does these checks, in this order:
 |---|---|---|
 | **Fetch playlists**: the Apps Script answer is a non-empty, well-formed list | fails | fails, nothing is published |
 | **Fetch published entries**: the database answers with at least one entry | fails | fails, nothing is published |
-| **Test the check scripts**: the unit tests in `scripts/*.test.mjs` | fails | fails, nothing is published |
+| **Test the check scripts**: the unit tests of the links checker and the sync | fails | fails, nothing is published |
 | **Check notes, audio and lyrics links**: every published notes, audio and lyrics link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
 | **Check page renders**: the page, opened in a hidden browser, shows one card per published entry | fails | fails, nothing is published |
 
@@ -203,9 +204,13 @@ A notes, audio or lyrics link that is shared wrongly is only found by the next r
 
 Browser tests in `tests/e2e/` open the page in a hidden Chromium and click through it with made-up entries. Run them with `npm run test:e2e` before you push a change to `site/`. Setup, commands and troubleshooting: `docs/testing.md`.
 
+## YouTube settings
+
+Two scripts on your computer check how the videos and playlists are set up on YouTube (visibility, embedding, ...) and correct them. Setup, commands and rules: [youtube-settings.md](youtube-settings.md).
+
 ## If the Apps Script code changes
 
-Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js` and `playlists-endpoint.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js`, `playlists-endpoint.js` and `admin-endpoint.js`: the same project, channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
 
 ## When something looks wrong
 
@@ -227,7 +232,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The run fails at "deploy-app", step "Wait until github.io serves the new playlists" | github.io still served the old playlists after 15 minutes. The events app still shows its old library. Start **Deploy page** again. |
 | The run fails at "deploy-app", step "Start the events app's deploy" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
-| The run fails at "Test the check scripts" | A change in `scripts/` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/*.test.mjs` on your computer to see which one fails. |
+| The run fails at "Test the check scripts" | A change in `scripts/check-notes.mjs` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/check-notes.test.mjs scripts/library-sync.test.mjs` on your computer to see which one fails. |
 | "Check notes, audio and lyrics links" fails | The run page lists the id of each entry with a bad link, and whether it is the notes, the audio or the lyrics. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
 
 ## Privacy

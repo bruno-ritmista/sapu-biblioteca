@@ -21,13 +21,14 @@ There is no build step. The page is static HTML, CSS and JavaScript, and reads i
 | `site/index.html` | The whole page |
 | `supabase/library.sql` | The database: tables, rules and who may read what |
 | `site/assets/` | Fonts and logo. `signs/` is no longer used by the page (the images are in the database's storage) and will be removed. |
-| `apps-script/` | The Apps Scripts that fill the database from YouTube, serve the playlist list, and check the notes sharing. Copies only: the running versions live in Google Apps Script. |
-| `scripts/` | Data checks run by the workflow, and a local preview (`preview.sh`) |
+| `apps-script/` | The Apps Scripts that fill the database from YouTube, serve the playlist list, check the notes sharing, and read or change YouTube settings. Copies only: the running versions live in Google Apps Script. |
+| `scripts/` | Data checks run by the workflow, two scripts run by hand that check and set the YouTube settings (`youtube-check.mjs`, `youtube-set.mjs`), and a local preview (`preview.sh`) |
 | `tests/e2e/` | Browser tests with made-up entries |
 | `.github/workflows/pages.yml` | The workflow that checks and publishes the page |
 
 ## Read next
 
 - [docs/usage.md](docs/usage.md): how to edit the library's table, settings and secrets, how to update the page, backup, troubleshooting, privacy.
+- [docs/youtube-settings.md](docs/youtube-settings.md): how to check and set the settings of the videos and playlists on YouTube.
 - [docs/testing.md](docs/testing.md): how to set up and run the browser tests.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how changes are made, from issue to pull request.

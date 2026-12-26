@@ -1,0 +1,19 @@
+{
+  "exclude": "#public",
+  "video": {
+    "status.privacyStatus": ["unlisted", "private"],
+    "status.selfDeclaredMadeForKids": false,
+    "status.embeddable": true,
+    "status.publicStatsViewable": false,
+    "status.license": "youtube",
+    "status.publishAt": { "value": null, "fix": "no" },
+    "status.containsSyntheticMedia": { "value": false, "fix": "along" },
+    "snippet.categoryId": { "value": "10", "fix": "no" },
+    "snippet.defaultAudioLanguage": { "value": [null, "zxx"], "fix": "no" },
+    "paidProductPlacementDetails.hasPaidProductPlacement": false
+  },
+  "playlist": {
+    "status.privacyStatus": ["unlisted", "private"],
+    "status.podcastStatus": ["disabled", null]
+  }
+}

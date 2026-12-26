@@ -24,7 +24,7 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 
 Not tested: whether the video or audio really plays inside YouTube's or Google Drive's player, the events app, other browsers and phones. Those stay manual for now.
 
-The notes, audio and lyrics links checker and the YouTube sync (`apps-script/library-sync.js`, with made-up Google services) have their own tests: `node --test scripts/*.test.mjs`. The publishing workflow runs them.
+The notes, audio and lyrics links checker, the YouTube settings scripts and the YouTube sync (`apps-script/library-sync.js`, with made-up Google services) have their own tests: `node --test scripts/*.test.mjs`. The publishing workflow runs them, except those of the YouTube settings scripts (`youtube-check.test.mjs`): run these yourself after changing the scripts.
 
 ## How it works
 
