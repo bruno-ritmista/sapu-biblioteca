@@ -16,6 +16,7 @@ The tests run on your computer only. The GitHub workflow does not run them (yet)
 | Notes | the Noten button opens a new tab; `http:` or `javascript:` links get no button |
 | Lyrics | the Liedtext button sits after the Noten button and opens its own link in a new tab, with the video player still in the card; any link that isn't `https://` gives no button and no icon; both buttons fit on one line at 320px |
 | Hand signs | the image loads only when the card is opened; a missing file shows nothing broken |
+| Section titles | the number of entries listed, also during a search and after clearing it; no numbers in the suggestions |
 | Order and row icons | the order of the sections; setlists newest first, others A-Z; icons and screen-reader words "Videos, Audio, Handzeichen, Noten, Liedtext" |
 | Row layout | rows at least 44px tall; at 390px and 320px wide no sideways scrolling, a long title wraps and the icons keep their size; on desktop, opening a row leaves its neighbours' height unchanged |
 | Titles | 2-digit years, "Break" dropped after "School Year - ", a 4-digit number that is not a year kept, the display name (empty: shortened automatically), search, player and hand-sign text keep the full title |
@@ -64,7 +65,7 @@ Running the tests installs nothing and downloads nothing.
 | Check for flaky tests | `npx playwright test --repeat-each=3` |
 | Details of the last run | `npx playwright show-report` |
 
-A passing run ends with `51 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
+A passing run ends with `52 passed`. When a test fails, the output names the test and what it expected. `npx playwright show-report` shows a step-by-step trace with a picture of the page at each step.
 
 Results go to `test-results/` and `playwright-report/`. Both are gitignored and overwritten on each run.
 

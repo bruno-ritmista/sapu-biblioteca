@@ -335,6 +335,26 @@ test.describe('found in the repo', () => {
     await expect(titles(page)).toHaveText(['Neuer Typ']);
   });
 
+  test('#58. section titles show the number of entries listed, also during a search; suggestions do not', async ({ page }) => {
+    await openLibrary(page, { entries: [...entries, entry('PLtestX1', 'Neuer Typ', 'later')] });
+    // the visible section titles as a member reads them, each with as many cards below it
+    const counts = async expected => {
+      await expect(page.locator('section:visible')).toHaveCount(expected.length);
+      for (const [i, [name, count]] of expected.entries()) {
+        const s = page.locator('section:visible').nth(i);
+        await expect(s.getByRole('heading')).toHaveAccessibleName(`${name} (${count})`);
+        await expect(s.locator('details.card')).toHaveCount(count);
+      }
+    };
+    const total = [['Auftritte Setlists', 4], ['Breaks', 4], ['Desenhos', 2], ['Shows + Solos', 3], ['Andere', 2]];  // Andere: with the unknown type
+    await counts(total);
+    expect(await suggestions(page)).toEqual(total.map(([name]) => name));
+    await search(page).fill('oxum');
+    await counts([['Auftritte Setlists', 1], ['Breaks', 1]]);
+    await search(page).fill('');
+    await counts(total);
+  });
+
   test('25. titles: shortened automatically or the display name; search and player keep the full title', async ({ page }) => {
     await openLibrary(page, {
       entries: [

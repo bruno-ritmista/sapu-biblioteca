@@ -53,6 +53,8 @@ footer .bar{min-height:76px;padding:18px clamp(16px,4vw,32px) 32px;font-size:11.
 .input{display:block;width:100%;max-width:400px;min-height:44px;padding:6px 18px;font:inherit;font-size:16px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:999px;margin-bottom:18px}
 .input:focus-visible{border-color:var(--color-accent);outline-offset:0}
 section{margin-bottom:var(--space-6)}
+/* number of entries, set by render(); not in the heading's text, which is the section's name for the search */
+section h2::after{content:" (" attr(data-count) ")";color:var(--color-neutral-700)}
 /* cards are list rows: native <details> accordion, chevron instead of the default marker */
 /* each row draws its own divider: rows side by side can have different heights */
 .card{border-bottom:1px solid var(--color-divider)}
@@ -228,6 +230,7 @@ function render() {
     });
     hits += list.length;
     s.hidden = !list.length;
+    s.firstElementChild.dataset.count = list.length;
     s.lastElementChild.replaceChildren(...list.map(card));
   }
   $('msg').hidden = hits > 0 || !(all.length || failed);

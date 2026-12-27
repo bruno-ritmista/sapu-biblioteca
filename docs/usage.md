@@ -140,7 +140,7 @@ The section starts open. If a member closes it, it stays closed on that device u
 Each entry is one row in a list (called "card" in the rest of this page and in the code).
 
 - **Title**: `display_name`, or the YouTube title, shortened automatically so more rows fit on a phone. Years get 2 digits (`2026` becomes `26`), and "Break" is dropped right after "School Year - ": `Grande Rio 2026 - Break Mangue` shows as `Grande Rio 26 - Mangue`.
-- **Order**: setlists newest first (without a date: last), all other sections A-Z by the full YouTube title.
+- **Order**: setlists newest first (without a date: last), all other sections A-Z by the full YouTube title. The number after a section's title, e.g. "Breaks (4)", is how many entries it lists; during a search, only those found.
 - **Icons** at the right show what the row holds: **videos**, **audio** (headphones), **hand sign**, **notes** (music note), **lyrics** (microphone). They are not buttons: tapping anywhere on the row opens it.
 - Opening a card shows the YouTube player, the **audio player** (Google Drive's own, cut down to a slim bar with play, waveform and time; tap the waveform to jump), the **Notes** button, the **Liedtext** button (lyrics) and the **hand sign**, in this order, whichever the entry has. Both buttons open a new tab, and the card stays open. Nothing loads from YouTube or Google Drive until a card is opened; closing the card, or opening another one, stops the video and the audio. With both in one card, starting one doesn't pause the other. A video whose owner disabled embedding shows "Watch on YouTube" instead.
 
