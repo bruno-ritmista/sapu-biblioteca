@@ -2,7 +2,14 @@
 
 How to work on this repository. This file is the single source of truth: tool-specific files such as `CLAUDE.md` only point here.
 
-The steps, in order: issue, plan, branch and work tree, implementation, tests, pull request. The work ends when the pull request does not have any open review findings.
+The steps, in order: issue, plan, branch and work tree, implementation, review, manual checks, tests, pull request. The work ends when the pull request is merged and the work tree is cleaned up.
+
+## The `/issue` workflow
+
+In Claude Code, `/issue <number>` goes through all these steps and stops where the owner has to decide or do something. Only the owner starts it. The steps are in `.claude/skills/issue/SKILL.md`, the rules are in this file.
+
+- It uses the skills `grilling` and `tdd` by [Matt Pocock](https://github.com/mattpocock/skills) if they are in `.claude/skills/`. They are optional, local copies: git ignores everything in `.claude/` except the `issue` skill.
+- Claude Code finds the skill when a session starts in a work tree. To start sessions in the folder above the work trees instead, link the skills there once. In PowerShell, in that folder: `New-Item -ItemType Directory -Force .claude; New-Item -ItemType Junction -Path .claude/skills -Target main/.claude/skills`.
 
 ## Issues
 
@@ -10,8 +17,8 @@ Work almost always starts from an issue. Issue bodies follow `.github/ISSUE_TEMP
 
 ## Plans
 
-- A handover plan is written before implementation, in its own session, and saved in `docs/plans/`. Its content is free-form.
-- A fresh session then implements the plan, and updates the plan with implementation status and any deviation.
+- A handover plan is written before implementation and saved in `docs/plans/`. Its content is free-form, and as long as the issue needs. For a small change without open decisions, the owner may agree to skip it.
+- A fresh session or subagent then implements the plan, and updates the plan with implementation status and any deviation.
 - Plans are local only. They can hold sensitive details, so never commit them, and never link or quote them in issues or pull requests.
 
 ## Branches and work trees
@@ -20,9 +27,14 @@ Work almost always starts from an issue. Issue bodies follow `.github/ISSUE_TEMP
 - Start the branch from the latest `origin/main`.
 - Branch names are free.
 
+## Review and manual checks
+
+- A fresh session or subagent reviews the changes before the owner changes live data or tests the page, and before the pull request is created. The owner decides which findings are fixed.
+- If the code changes afterwards, the affected review or check is repeated.
+
 ## Tests
 
-`npm run test:e2e` must pass before a pull request is created, unless told otherwise. Setup and troubleshooting: `docs/testing.md`.
+`npm run test:e2e` must pass on the final commit, with the latest `origin/main` merged in, before a pull request is created, unless told otherwise. Setup and troubleshooting: `docs/testing.md`.
 
 ## Pull requests
 
@@ -53,6 +65,7 @@ cp -n <work tree folder>/docs/plans/* <main work tree folder>/docs/plans/
 git worktree remove <work tree folder>
 git branch -D <branch>
 git fetch --prune
+git -C <main work tree folder> merge --ff-only origin/main
 ```
 
 Plans are ignored by git, so `git worktree remove` deletes them without a warning, and there is no other copy. Before removing the work tree, check that every plan in it has an identical copy in `main`. `-n` never overwrites: if `main` has a different plan with the same name, ask the owner.
