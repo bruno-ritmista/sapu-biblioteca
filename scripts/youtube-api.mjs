@@ -2,8 +2,17 @@
 // Every error stops the caller. Its text can end up in a public log: only the HTTP status and Google's
 // own code and message, never the rest of the answer.
 
+// what: who is asked, for the error text
+export async function request(what, url, options, fetchFn = fetch) {
+  try {
+    return await fetchFn(url, options);
+  } catch (e) {  // its own text only says "fetch failed", or quotes a header with the token in it
+    throw new Error(`${what}: no answer (${e.cause?.code ?? e.name})`);
+  }
+}
+
 async function ask(what, url, options, fetchFn) {
-  const res = await fetchFn(url, options);
+  const res = await request(what, url, options, fetchFn);
   const body = await res.json().catch(() => null);  // its own error would quote the answer
   if (res.ok && body) return body;
   // the login answers {error: code, error_description}, YouTube {error: {code, message, errors: [{reason}]}}
@@ -37,6 +46,7 @@ export async function readAll(resource, params, accessToken, fetchFn = fetch) {
   do {
     const page = await read(resource, {...params, maxResults: 50, ...pageToken && {pageToken}}, accessToken, fetchFn);
     if (!Array.isArray(page.items)) throw new Error(`YouTube (${resource}): the answer has no list of items`);
+    if (pageToken && !page.items.length) throw new Error(`YouTube (${resource}): an announced page is empty`);
     all.push(...page.items);
     pageToken = page.nextPageToken;
   } while (pageToken);

@@ -2,6 +2,7 @@
 // The YouTube sync and its login, with made-up answers from Google and the database.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { librarySync } from './library-sync.mjs';
 import { login } from './youtube-login.mjs';
@@ -32,7 +33,7 @@ const ANSWERS = {
 };
 const ENV = {YT_CLIENT_ID: 'client', YT_CLIENT_SECRET: 'secret', YT_REFRESH_TOKEN: 'refresh', SYNC_TOKEN: 'token'};
 
-// changed: other answers, by the end of the address. A Response is given as it is, anything else as JSON.
+// changed: other answers, by the end of the address. A Response is given as it is, an Error is thrown, anything else is JSON.
 function run(changed = {}, env = ENV) {
   const sent = [];
   const fetchFn = async (address, {headers, body} = {}) => {
@@ -41,11 +42,13 @@ function run(changed = {}, env = ENV) {
     if (host === 'db.test') sent.push({key: headers.apikey, ...JSON.parse(body)});
     else if (host === 'www.googleapis.com') {
       assert.equal(headers.Authorization, 'Bearer access');
+      if (!pathname.endsWith('/channels')) assert.equal(q.get('maxResults'), '50');  // YouTube's default is 5
       if (pathname.endsWith('/playlistItems')) assert.equal(q.get('playlistId'), 'UU');
       else assert.equal(q.get('mine'), 'true');
     } else assert.deepEqual(Object.fromEntries(body), {client_id: 'client', client_secret: 'secret', refresh_token: 'refresh', grant_type: 'refresh_token'});
     const other = Object.keys(changed).find(k => key.endsWith('/' + k));
     const answer = other ? changed[other] : ANSWERS[key];
+    if (answer instanceof Error) throw answer;
     return answer instanceof Response ? answer : Response.json(answer);
   };
   return {go: () => librarySync({url: 'https://db.test', key: 'key', env, fetchFn}), sent};
@@ -72,11 +75,52 @@ for (const [name, changed, message] of [
   ['a login without a channel', {channels: {kind: 'youtube#channelListResponse'}}, /no YouTube channel/],
   ['a refused login', {token: Response.json({error: 'invalid_grant', error_description: 'Token has been expired or revoked.'}, {status: 400})},
     /^The Google login: HTTP 400, invalid_grant, Token has been expired or revoked\.$/],
+  ['an announced page without items', {'playlistItems 2': {items: []}}, /^YouTube \(playlistItems\): an announced page is empty$/],
+  ['a playlist without its visibility', {'playlists 2': {items: [list('PL3', undefined, 1)]}}, /^YouTube gave a playlist without its visibility or number of videos$/],
+  ['a playlist without its number of videos', {'playlists 2': {items: [list('PL3', 'public')]}}, /^YouTube gave a playlist without its visibility or number of videos$/],
+  ['a video without its visibility', {'playlistItems 2': {items: [{...video('v3'), status: undefined}]}}, /^YouTube gave a video without its visibility$/],
   ['a login answer without a token', {token: {}}, /^The Google login: the answer has no access token$/],
 ]) test(`leaves the database alone: ${name}`, async () => {
   const {go, sent} = run(changed);
   await assert.rejects(go(), {message});
   assert.deepEqual(sent, []);
+});
+
+test('a video without its own date gets the date it was added', async () => {
+  const {go, sent} = run({'playlistItems 2': {items: [{...video('v3', 'public'), contentDetails: {videoId: 'v3'}}]}});
+  await go();
+  assert.deepEqual(sent[0].p_items.map(i => i.published), ['added', 'added', 'published', 'added']);
+});
+
+test('leaves out a deleted video: YouTube gives it no visibility', async () => {
+  const deleted = {snippet: {title: 'Deleted video', publishedAt: 'added'}, contentDetails: {videoId: 'v5'}};
+  const {go, sent} = run({'playlistItems 2': {items: [deleted, {...deleted, status: {}}, video('v3', 'public')]}});
+  await go();
+  assert.deepEqual(sent[0].p_items.map(i => i.id), ['PL1', 'PL3', 'v1', 'v3']);
+});
+
+// Node's own errors: "fetch failed", and one that quotes the access token
+const OFFLINE = Object.assign(new TypeError('fetch failed'), {cause: Object.assign(new Error('getaddrinfo ENOTFOUND'), {code: 'ENOTFOUND'})});
+const QUOTES = await fetch('http://127.0.0.1', {headers: {Authorization: 'Bearer acc\ness'}}).catch(e => e);
+for (const [changed, message] of [
+  [{token: OFFLINE}, 'The Google login: no answer (ENOTFOUND)'],
+  [{'playlists 2': OFFLINE}, 'YouTube (playlists): no answer (ENOTFOUND)'],
+  [{library_sync: OFFLINE}, 'The database: no answer (ENOTFOUND)'],
+  [{channels: QUOTES}, 'YouTube (channels): no answer (TypeError)'],
+]) test(`says who did not answer, and nothing else: ${message}`, async () => {
+  assert.match(QUOTES.message, /acc\ness/);
+  const error = await run(changed).go().catch(e => e);
+  assert.equal(error.message, message);
+  assert.equal(error.cause, undefined);
+});
+
+test('from the command line: an error is one line in the log and exit code 1', () => {
+  const answer = {error: 'invalid_grant', error_description: 'one\r\n::error::two\nthree'};
+  const google = `globalThis.fetch = async () => Response.json(${JSON.stringify(answer)}, {status: 400})`;
+  const {status, stdout} = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(google), 'scripts/library-sync.mjs'],
+    {env: {...process.env, ...ENV}, encoding: 'utf8'});
+  assert.equal(stdout, '::error::YouTube sync: The Google login: HTTP 400, invalid_grant, one ::error::two three\n');
+  assert.equal(status, 1);
 });
 
 test('names the missing settings before anything is asked', async () => {
@@ -98,20 +142,21 @@ for (const [name, answer, message] of [
 const READ = 'https://www.googleapis.com/auth/youtube.readonly';
 
 // Logs in with a stand-in for the browser, which comes back to the script's own server, and for Google's
-// token address. back: changes what Google adds to the way back.
-async function logIn({scope = READ, back = {}} = {}) {
+// token address. back: changes what Google adds to the way back. token: changes the token address's answer.
+// before(port) runs before the browser comes back.
+async function logIn({token = {}, back = {}, before} = {}) {
   const asked = [];
   let way, browser;
   const result = await login({
     clientId: 'client', clientSecret: 'secret',
     open: address => {
       way = Object.fromEntries(new URL(address).searchParams);
-      browser = fetch(way.redirect_uri + '/favicon.ico').then(icon => {
+      browser = Promise.resolve(before?.(new URL(way.redirect_uri).port)).then(() => fetch(way.redirect_uri + '/favicon.ico')).then(icon => {
         assert.equal(icon.status, 404);
         return fetch(way.redirect_uri + '/?' + new URLSearchParams({state: way.state, code: 'code', ...back}));
       });
     },
-    fetchFn: async (_, {body}) => { asked.push(Object.fromEntries(body)); return Response.json({access_token: 'access', refresh_token: 'refresh', scope}); },
+    fetchFn: async (_, {body}) => { asked.push(Object.fromEntries(body)); return Response.json({access_token: 'access', refresh_token: 'refresh', scope: READ, ...token}); },
   }).catch(error => ({error}));
   return {...result, way, asked, page: await browser};
 }
@@ -124,6 +169,20 @@ test('login: asks for reading only, and proves to be the one that asked', async 
   const [{code_verifier, ...rest}] = asked;
   assert.deepEqual(rest, {client_id: 'client', client_secret: 'secret', code: 'code', grant_type: 'authorization_code', redirect_uri: way.redirect_uri});
   assert.equal(crypto.createHash('sha256').update(code_verifier).digest('base64url'), way.code_challenge);
+});
+
+test('login: other computers cannot reach the server', async () => {
+  // 127.0.0.2 is this computer too, but a server for all addresses would answer there
+  let elsewhere;
+  await logIn({before: async port => {
+    elsewhere = await fetch(`http://127.0.0.2:${port}/favicon.ico`, {signal: AbortSignal.timeout(3000)}).catch(() => null);
+  }});
+  assert.equal(elsewhere, null);
+});
+
+test('login: a login that does not last is refused', async () => {
+  const {error} = await logIn({token: {refresh_token: undefined}});
+  assert.match(error?.message ?? '', /no lasting login/);
 });
 
 test('login: an answer with a wrong state is refused', async () => {
@@ -140,6 +199,6 @@ test('login: a refusal in the browser gives a clear message', async () => {
 
 for (const scope of [`${READ} https://www.googleapis.com/auth/youtube`, 'https://www.googleapis.com/auth/youtube', ''])
   test(`login: refused unless it can only read: "${scope}"`, async () => {
-    const {error} = await logIn({scope});
+    const {error} = await logIn({token: {scope}});
     assert.match(error?.message ?? '', /only read/);
   });

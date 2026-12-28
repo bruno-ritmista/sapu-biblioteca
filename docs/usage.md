@@ -239,9 +239,9 @@ Only for changes to the page itself (`site/`). Content changes in the table need
 
 ## Setting up the YouTube sync
 
-The sync needs a login to YouTube, a token for the database and an address at Healthchecks.io. All of them are secrets in the GitHub environment `library-sync`. Do the steps in this order. To renew only one of them, see the end of this section.
+The sync needs a login to YouTube, a token for the database and an address at Healthchecks.io. All of them are secrets in the GitHub environment `library-sync`. Do the steps in this order. To renew only one of them, see the end of this section. Run all commands in the repo folder: `gh secret set` finds the right repo by it.
 
-1. **GitHub environment.** Repo Settings, **Environments**, **New environment**, name `library-sync`. Under **Deployment branches and tags** choose **Selected branches and tags** and add only `main`.
+1. **GitHub environment.** Repo Settings, **Environments**, **New environment**, name `library-sync`. Under **Deployment branches and tags** choose **Selected branches and tags** and add only `main`. If `library-sync` already exists (GitHub creates it by itself, without this rule, when the workflow runs first), open it and set the rule too.
 2. **Google Cloud project.** Open console.cloud.google.com with the channel account and create a project.
    - **APIs & Services**, **Library**: enable **YouTube Data API v3**.
    - **Google Auth Platform** (the consent screen): audience **External**. Then **Publish app**, so that it says **In production**. Do this **before** the login: in "Testing", a login expires after 7 days. Google doesn't have to verify the app.
@@ -267,13 +267,15 @@ The sync needs a login to YouTube, a token for the database and an address at He
 6. **Healthchecks.io.** Create a check with period 1 hour and grace time 1 day. GitHub starts hourly runs late or skips some, so a shorter time gives false alarms. Run `gh secret set LIBRARY_SYNC_HEALTHCHECK_URL --env library-sync` and paste the check's ping address.
 7. Start the sync by hand (see "Get it right away") and check that the run is green.
 
-**Renew the login** (the sync fails with `invalid_grant`): step 4 again. A login ends if nobody uses it for 6 months, or if its access is removed in the Google account.
+**Renew the login** (the sync fails with `invalid_grant`): step 4 again. It needs the client in `.env`. On another computer, or if `.env` is gone, first do step 3, with the client ID and secret from **Clients** in step 2 (create a new client if you no longer have the secret). A login ends if nobody uses it for 6 months, or if its access is removed in the Google account.
 
 **Renew the sync token** (it got lost, or someone else may know it): step 5 again with a new string, then start the sync by hand. If the run is green, remove the old token:
 
 ```sql
 delete from library_sync_secret where token_hash <> encode(sha256(convert_to('THE NEW TOKEN', 'UTF8')), 'hex');
 ```
+
+Careful: with a typo, or with `THE NEW TOKEN` left in, this deletes **all** tokens, and the sync then fails with `invalid token`. Step 5 repairs it.
 
 ## Renewing the events app token
 
@@ -328,7 +330,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | "Die Liste konnte nicht geladen werden." | No internet, a Supabase outage, or the project is paused. Supabase pauses free projects that nobody uses for a week; the hourly sync normally prevents that. Open the project on supabase.com and press **Restore** or **Resume**. Then check why the sync stopped: see "New videos don't arrive in the table" below. |
 | The section Neuigkeiten is missing | The table `library_news` is empty, or it couldn't be loaded: then reload the page. |
 | New videos don't arrive in the table | Repo on GitHub, tab **Actions**, **Sync YouTube**. If the last run is green, start one by hand: GitHub starts hourly runs late or skips some. If it failed, open it and read the error (next row). |
-| A run of **Sync YouTube** fails | A failed run changes nothing in the table, unless only its last step failed. `invalid_grant`: the login has expired, renew it. `invalid token`: `SYNC_TOKEN` doesn't match the database, renew it. "Not set": a secret is missing in the environment `library-sync`. For all three see "Setting up the YouTube sync". "Report success to Healthchecks.io": the sync itself worked; check the secret `LIBRARY_SYNC_HEALTHCHECK_URL`. Any other error from YouTube or the database: often the next run works again. |
+| A run of **Sync YouTube** fails | An error from YouTube changes nothing in the table. `invalid_grant`: the login has expired, renew it. `invalid token`: `SYNC_TOKEN` doesn't match the database, renew it. "Not set": a secret is missing in the environment `library-sync`. For all three see "Setting up the YouTube sync". "Report success to Healthchecks.io": the sync itself worked; check the secret `LIBRARY_SYNC_HEALTHCHECK_URL`. Any other error from YouTube or the database, also "no answer": often the next run works again. |
 | A mail from Healthchecks.io says the library sync is down | No sync has succeeded for about a day. Repo on GitHub, tab **Actions**, **Sync YouTube**. The last run failed: see the row above. No runs since then: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
 | A new video still doesn't arrive | It is private on YouTube (also: scheduled), or the playlist is empty. |
 | An entry is not on the page | `status` is not `published`. |
