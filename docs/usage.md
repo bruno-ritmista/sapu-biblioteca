@@ -250,7 +250,7 @@ Two scripts on your computer check how the videos and playlists are set up on Yo
 
 Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js` and `admin-endpoint.js`: the same project, channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
 
-The channel account's project also has a function `doGet` that is not in this repo any more. It answers the refresh address (`?sync=1`): don't delete it.
+The channel account's project also has a function `doGet` that is not in this repo any more. It answers the refresh address (`?sync=1`): don't delete it. If it gets lost, its code is in this repo's git history: file `apps-script/playlists-endpoint.js`, removed in #64.
 
 ## When something looks wrong
 
