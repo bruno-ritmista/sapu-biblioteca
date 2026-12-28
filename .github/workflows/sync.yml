@@ -1,0 +1,39 @@
+name: Sync YouTube
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'  # every hour. Not at the full hour: GitHub may drop runs then
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-sync
+  cancel-in-progress: false  # one at a time: a slower run with an older list must not overwrite a newer one
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: library-sync  # holds the secrets, only for main
+      deployment: false  # otherwise the repo's page would list a deployment every hour
+    steps:
+      - uses: actions/checkout@v4
+
+      # The repo is public, so the log shows counts only
+      - name: Send the channel's videos and playlists to the database
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: node scripts/library-sync.mjs
+
+      # Last: Healthchecks.io mails the owner when no ping arrives, so only a finished sync may ping.
+      # Never print the address: whoever knows it can fake a ping.
+      - name: Report success to Healthchecks.io
+        env:
+          PING_URL: ${{ secrets.LIBRARY_SYNC_HEALTHCHECK_URL }}
+        run: curl -fsS --max-time 10 --retry 5 -o /dev/null "$PING_URL"

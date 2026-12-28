@@ -15,10 +15,9 @@ The library's sync only brings videos and playlists into the table. How they are
    - Project Settings: tick **Show "appsscript.json" manifest file in editor**. In that file, add this line after the `"dependencies"` block:
 
      ```
-     "oauthScopes": ["https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/script.external_request", "https://www.googleapis.com/auth/drive"],
+     "oauthScopes": ["https://www.googleapis.com/auth/youtube"],
      ```
 
-     The last two are for the sync (database and backup).
    - Add a file with this function, choose it above the code and press **Run**. Google asks for access: use the channel account and tick every box. Then delete the file.
 
      ```js
@@ -64,7 +63,7 @@ Choose what to change in exactly one of these ways:
 - Changed something in YouTube Studio? Wait two minutes before you run the set script, or before you type `y` if it is already asking. It reads each video again just before it writes, but YouTube may still give it the old title or description, and it would write that back. If a video needs different changes than the ones you confirmed, it is skipped.
 - Selecting a playlist changes the playlist itself, not the videos in it.
 - It only applies the rules below. For any other value, use YouTube Studio.
-- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. The hourly sync uses the same units: once they are gone, the sync fails until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). If more than 150 are left, run the same command again the next day.
+- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. Once they are gone, both scripts fail until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). The hourly sync has its own units and goes on. If more than 150 are left, run the same command again the next day.
 
 ## Skipping a video or playlist
 

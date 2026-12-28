@@ -72,7 +72,13 @@ Examples:
 
 **Add a samba enredo.** On YouTube, make one playlist with all breaks and desenhos of the samba. It arrives as a draft like any other, with school and year if the title says them. Set `type` to `samba_enredo` (it is never filled in for you), add `notes_url`, `audio_url` and `lyrics_url` if you have them, then publish. Leave `sign` empty: hand signs belong to the breaks. Nothing stops you from adding one, and the page would show it. The breaks and desenhos keep their own entries. If the playlist already has an entry in another section, only change its `type`, and clear `sign` if there is one.
 
-**Get it right away.** Open your bookmarked refresh address (the Apps Script address with `?sync=1` at the end), on the phone or PC. It answers with a line like "64 on YouTube, 3 drafts waiting, 0 published but missing on YouTube". Then reload the table. Keep this address to yourself.
+**Get it right away.** Start the sync by hand:
+
+- **PC or phone, in the browser**: repo on GitHub, tab **Actions**, **Sync YouTube**, **Run workflow**, branch `main`.
+- **GitHub app on the phone**: open the repo, **Actions**, **Sync YouTube**, **Run workflow**.
+- **Terminal**, in the repo folder: `gh workflow run sync.yml`.
+
+It takes about a minute. The run's page then shows a line like "64 on YouTube, 3 drafts waiting, 0 published but missing on YouTube". Reload the table.
 
 **Not for the page?** Set `status` to `hidden`. Don't delete the row: the next sync would bring it back as a draft.
 
@@ -161,7 +167,7 @@ The box suggests the sections, schools and instruments in use. Picking one repla
 
 ### The table
 
-Once a week the sync saves the whole table as a file in the channel account's Google Drive, folder **Library backups** (`library-2026-12-23.json`). To get back a single value, open the file and look it up. The news is not in the backup.
+At the moment there are no new backups of the table: the old sync made them, and it is switched off. A new backup is planned in #62. The files made until then are in the channel account's Google Drive, folder **Library backups** (e.g. `library-2026-12-23.json`). To get back a single value, open the newest file and look it up. The news is not in them.
 
 To restore everything, open **SQL Editor** in Supabase, paste the text below, replace `PASTE THE FILE HERE` with the whole content of the file, and press **Run**. This **replaces all entries** by those in the file. If anything goes wrong, nothing is changed.
 
@@ -210,10 +216,12 @@ If anything goes wrong (an image can't be downloaded, the list is empty, there i
 | Backup of the hand-sign images | `.github/workflows/backup-signs.yml`, every day, into `backups/signs/` | Needs no key of its own: it uses the address and public key in `site/index.html`. |
 | Mail when that backup stops | Healthchecks.io, one check: period 1 day, grace time 1 day. Its address is in the GitHub secret `BACKUP_SIGN_HEALTHCHECK_URL` | Keep the address secret: whoever knows it can fake a successful backup. Log in at least once a year: unused accounts are deleted, after a warning by mail. |
 | Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries and the news. The project's **secret** key must never be put anywhere here. |
-| YouTube sync, manual refresh, backup | Apps Script (`apps-script/library-sync.js`), running under the **channel's Google account**, every hour | Only that login can see the channel's unlisted videos. Setup steps are at the top of the file. |
-| Address, key and sync token for the script | Script Properties of that Apps Script project | The token is secret. The database only knows its hash. |
+| YouTube sync | `.github/workflows/sync.yml`, every hour and by hand | Runs `scripts/library-sync.mjs`. Setup: "Setting up the YouTube sync" below. |
+| Login and token for the sync | GitHub **environment** `library-sync` (repo Settings, Environments), only for the branch `main`. Secrets: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (the login), `SYNC_TOKEN`, `LIBRARY_SYNC_HEALTHCHECK_URL` | The login belongs to the **channel's Google account**, because only that one sees the unlisted videos. It can only read. `SYNC_TOKEN` lets the sync write to the table; the database only knows its hash. |
+| Google Cloud project for the login | console.cloud.google.com, channel account | It has its own daily YouTube units, separate from the YouTube settings scripts. |
+| Mail when the sync stops | Healthchecks.io, one check: period 1 hour, grace time 1 day. Its address is in the secret `LIBRARY_SYNC_HEALTHCHECK_URL` | Keep the address secret: whoever knows it can fake a successful sync. |
 | Sharing check of the notes, audio and lyrics files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | It must be able to open every notes, audio and lyrics file, also those owned by other accounts. Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
-| YouTube settings scripts (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (same project as the sync), Script Property `ADMIN_TOKEN`, local `.env` | See [youtube-settings.md](youtube-settings.md). The token and `.env` are never committed. |
+| YouTube settings scripts (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (channel account), Script Property `ADMIN_TOKEN`, local `.env` | See [youtube-settings.md](youtube-settings.md). The token and `.env` are never committed. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
 | Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds everything in `site/`. The workflow's last job, **deploy-app**, starts that deploy. |
 | Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
@@ -228,6 +236,46 @@ Only for changes to the page itself (`site/`). Content changes in the table need
 1. Push or merge the change to `main`. The workflow **Deploy page** then starts by itself. To start it by hand: repo on GitHub, tab **Actions**, **Deploy page**, **Run workflow**, branch `main`.
 2. Wait until the whole run shows a green tick (four jobs: **check**, **deploy**, **publish** and **deploy-app**). This takes a minute. The github.io copy is now up to date.
 3. The last job, **deploy-app**, has started **Deploy to GitHub Pages** in the events app's repo (Sapucaiu-no-Samba/sapucaiu, tab **Actions**). When that run shows a green tick too, reload app.sapucaiu.de/bibliothek/.
+
+## Setting up the YouTube sync
+
+The sync needs a login to YouTube, a token for the database and an address at Healthchecks.io. All of them are secrets in the GitHub environment `library-sync`. Do the steps in this order. To renew only one of them, see the end of this section. Run all commands in the repo folder: `gh secret set` finds the right repo by it.
+
+1. **GitHub environment.** Repo Settings, **Environments**, **New environment**, name `library-sync`. Under **Deployment branches and tags** choose **Selected branches and tags** and add only `main`. If `library-sync` already exists (GitHub creates it by itself, without this rule, when the workflow runs first), open it and set the rule too.
+2. **Google Cloud project.** Open console.cloud.google.com with the channel account and create a project.
+   - **APIs & Services**, **Library**: enable **YouTube Data API v3**.
+   - **Google Auth Platform** (the consent screen): audience **External**. Under **Branding**, first add `github.com` as an authorized domain, then this repo's address as the home page and the section "Privacy" of this file as the privacy policy: without them, Google doesn't let you publish. No logo, it would trigger a review. Then under **Audience** press **Publish app**, so that it says **In production**. Do this **before** the login: in "Testing", a login expires after 7 days. Google doesn't have to verify the app.
+   - **Clients**, **Create client**, type **Desktop app**. Copy the client ID and the client secret now: Google may not show the secret again.
+3. **Client in `.env`.** In the repo folder on your computer, add to the file `.env` (git ignores it, never commit it):
+
+   ```
+   YT_CLIENT_ID=...
+   YT_CLIENT_SECRET=...
+   ```
+4. **Login.** In the repo folder, run the command below. It needs Node.js 24 and the GitHub command line tool `gh`, logged in.
+
+   ```
+   node scripts/youtube-login.mjs read
+   ```
+
+   The browser opens. Choose the channel account. Google warns that it hasn't verified the app: **Advanced**, then continue. The terminal then shows the channel's name. Only answer `y` if it is the library's channel: with another one, the sync would mark all entries as missing on YouTube. The script then stores the client and the login in the environment. It never shows the login.
+5. **Sync token.** Make a long random string, e.g. with a password manager. Run `gh secret set SYNC_TOKEN --env library-sync` and paste it when asked. In Supabase, open the **SQL Editor** and run this with the same string:
+
+   ```sql
+   insert into library_sync_secret values (encode(sha256(convert_to('THE TOKEN', 'UTF8')), 'hex'));
+   ```
+6. **Healthchecks.io.** Create a check with period 1 hour and grace time 1 day. GitHub starts hourly runs late or skips some, so a shorter time gives false alarms. Run `gh secret set LIBRARY_SYNC_HEALTHCHECK_URL --env library-sync` and paste the check's ping address.
+7. Start the sync by hand (see "Get it right away") and check that the run is green.
+
+**Renew the login** (the sync fails with `invalid_grant`): step 4 again. It needs the client in `.env`. On another computer, or if `.env` is gone, first do step 3, with the client ID and secret from **Clients** in step 2 (create a new client if you no longer have the secret). A login ends if nobody uses it for 6 months, or if its access is removed in the Google account.
+
+**Renew the sync token** (it got lost, or someone else may know it): step 5 again with a new string, then start the sync by hand. If the run is green, remove the old token:
+
+```sql
+delete from library_sync_secret where token_hash <> encode(sha256(convert_to('THE NEW TOKEN', 'UTF8')), 'hex');
+```
+
+Careful: with a typo, or with `THE NEW TOKEN` left in, this deletes **all** tokens, and the sync then fails with `invalid token`. Step 5 repairs it.
 
 ## Renewing the events app token
 
@@ -257,7 +305,7 @@ Every run does these checks, in this order:
 | Check | Pull request or other branch | `main` |
 |---|---|---|
 | **Fetch published entries**: the database answers with at least one entry | fails | fails, nothing is published |
-| **Test the check scripts**: the unit tests of the links checker and the sync | fails | fails, nothing is published |
+| **Test the check scripts**: the unit tests of the links checker, the sync and its login | fails | fails, nothing is published |
 | **Check notes, audio and lyrics links**: every published notes, audio and lyrics link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
 | **Check page renders**: the page, opened in a hidden browser, shows one card per published entry | fails | fails, nothing is published |
 
@@ -273,17 +321,17 @@ Two scripts on your computer check how the videos and playlists are set up on Yo
 
 ## If the Apps Script code changes
 
-Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js` and `admin-endpoint.js`: the same project, channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
-
-The channel account's project also has a function `doGet` that is not in this repo any more. It answers the refresh address (`?sync=1`): don't delete it. If it gets lost, its code is in this repo's git history: file `apps-script/playlists-endpoint.js`, removed in #64.
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`admin-endpoint.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code.
 
 ## When something looks wrong
 
 | Symptom | Likely cause and fix |
 |---|---|
-| "Die Liste konnte nicht geladen werden." | No internet, a Supabase outage, or the project is paused. Supabase pauses free projects that nobody uses for a week; the hourly sync normally prevents that. Open the project on supabase.com and press **Restore** or **Resume**. Then check why the sync stopped (next row). |
+| "Die Liste konnte nicht geladen werden." | No internet, a Supabase outage, or the project is paused. Supabase pauses free projects that nobody uses for a week; the hourly sync normally prevents that. Open the project on supabase.com and press **Restore** or **Resume**. Then check why the sync stopped: see "New videos don't arrive in the table" below. |
 | The section Neuigkeiten is missing | The table `library_news` is empty, or it couldn't be loaded: then reload the page. |
-| New videos don't arrive in the table | Open the refresh address. If it shows an error: open the script in Apps Script with the channel account, **Executions** shows why it failed. "Authorization" errors: run `librarySync` once by hand and approve the access. "invalid token": `SYNC_TOKEN` in the Script Properties doesn't match the database. Google also emails the channel account when an hourly run fails. |
+| New videos don't arrive in the table | Repo on GitHub, tab **Actions**, **Sync YouTube**. If the last run is green, start one by hand: GitHub starts hourly runs late or skips some. If it failed, open it and read the error (next row). |
+| A run of **Sync YouTube** fails | An error from YouTube changes nothing in the table. `invalid_grant`: the login has expired, renew it. `invalid token`: `SYNC_TOKEN` doesn't match the database, renew it. "Not set": a secret is missing in the environment `library-sync`. For all three see "Setting up the YouTube sync". "Report success to Healthchecks.io": the sync itself worked; check the secret `LIBRARY_SYNC_HEALTHCHECK_URL`. Any other error from YouTube or the database, also "no answer": often the next run works again. If the same error stays for a day, the check may be too strict: open an issue. |
+| A mail from Healthchecks.io says the library sync is down | No sync has succeeded for about a day. Repo on GitHub, tab **Actions**, **Sync YouTube**. The last run failed: see the row above. No runs since then: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
 | A new video still doesn't arrive | It is private on YouTube (also: scheduled), or the playlist is empty. |
 | An entry is not on the page | `status` is not `published`. |
 | A player shows "Video unavailable" | The video is deleted or private on YouTube. See "A video is missing on YouTube". |
@@ -297,12 +345,14 @@ The channel account's project also has a function `doGet` that is not in this re
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
 | The run fails at "deploy-app", step "Start the events app's deploy" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
-| The run fails at "Test the check scripts" | A change in `scripts/check-notes.mjs` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/check-notes.test.mjs scripts/library-sync.test.mjs` on your computer to see which one fails. |
+| The run fails at "Test the check scripts" | A change in `scripts/check-notes.mjs`, `library-sync.mjs`, `youtube-api.mjs` or `youtube-login.mjs` broke a test. Run `node --test scripts/check-notes.test.mjs scripts/library-sync.test.mjs` on your computer to see which one fails. |
 | "Check notes, audio and lyrics links" fails | The run page lists the id of each entry with a bad link, and whether it is the notes, the audio or the lyrics. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
 
 ## Privacy
 
 Anyone can read the published entries, with their YouTube, notes, audio and lyrics links: the page and this repo contain the database's address and public key. Drafts and hidden entries can't be read, and nothing can be changed that way. Anyone can read the news too, so put no personal details in there. Anyone can also list the file names in the bucket **signs**. Its images are copied to this public repo, also those of drafts and hidden entries, and they stay there after you delete them in the bucket. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
+
+The log of the hourly sync is public too. It shows only counts, never titles, ids or links. Its login can read the whole channel, also private videos, but can't change anything. The secrets are not in this repo.
 
 To cut access to notes, an MP3 or lyrics, change or stop the sharing in Google Drive. Notes links and hand signs from before the database are still in this repo's public git history.
 
