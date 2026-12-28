@@ -21,6 +21,7 @@ The scripts log in to YouTube as the channel. For that they need a project in Go
    YT_CLIENT_SECRET=the client secret
    ```
 
+   If your editor asks for an encoding, save the file as **UTF-8**, not "UTF-8 with BOM": otherwise the scripts don't find the first line.
 5. Back in Google Cloud, check at the top that the new project is selected. Search for **YouTube Data API v3**, open it and press **Enable**.
 6. In a terminal in the repo folder, run:
 
@@ -29,13 +30,22 @@ The scripts log in to YouTube as the channel. For that they need a project in Go
    ```
 
    The browser opens. Choose the channel's account and allow the access. You have 5 minutes.
-7. Go back to the terminal. It shows the name of the channel: check that it is the right one. The script has added the login to `.env` as `YT_REFRESH_TOKEN`. If the channel is wrong, run the script again and choose the other account.
+7. Go back to the terminal. It shows the name of the channel and asks whether to save the login. If it is the right channel, type `y`: the script adds the login to `.env` as `YT_REFRESH_TOKEN`. Anything else saves nothing.
 
-**If Google refuses the login with `client_user_mismatch`:** first check that you chose the account that created the project. If you did, Personal mode doesn't work for this channel. This can happen if the channel is a brand account. Then create a second project with the type **External**, and set its publishing status to **In production** *before* you log in for the first time. Otherwise the login ends after 7 days. Do steps 3 to 7 again with the new project. Google then warns that the app is not verified. That is expected: it is your own app.
+   Wrong channel? If the right one belongs to the same Google account, run the script again and choose it. If it belongs to another Google account, start again at step 1 with that account and replace the two lines from step 4 in `.env`. Only the account that created the project can log in.
+
+**If Google refuses the login with `client_user_mismatch`:** first check that you chose the account that created the project. If you did, Personal mode doesn't work for this channel. This can happen if the channel is a brand account. Then use a second project:
+
+1. Create a new project with the type **External**. Set its publishing status to **In production** *before* you log in for the first time. Otherwise the login ends after 7 days.
+2. In the new project, open **Clients**, **Create client** and choose the type **Desktop app**. Google shows the new client ID and secret, the secret only once.
+3. In `.env`, replace the two old lines `YT_CLIENT_ID` and `YT_CLIENT_SECRET` with the new values.
+4. Do steps 5 to 7 above with the new project. It needs the YouTube API too.
+
+When you log in, Google warns that the app is not verified. That is expected, because it is your own app: click **Advanced**, then the link that goes on to the app.
 
 **Keep `.env` secret.** Anyone who has it can change the channel's videos and playlists. If it got into the wrong hands, open `https://myaccount.google.com/permissions` with the channel's account and remove the access of your project. The old login then stops working. Run `node scripts/youtube-login.mjs` again to get a new one.
 
-**If you don't use the scripts for 6 months**, the login expires: run `node scripts/youtube-login.mjs` again. Google also deletes a login client that nobody used for 6 months. It sends an email before. After that, create a new client and start again at step 3.
+**If you don't use the scripts for 6 months**, the login expires: run `node scripts/youtube-login.mjs` again. Google also deletes a login client that nobody used for 6 months. It sends an email before. If that happened, open your project in Google Cloud: **Clients**, **Create client**, type **Desktop app**. In `.env`, replace the two old lines `YT_CLIENT_ID` and `YT_CLIENT_SECRET` with the new values. Then do steps 5 to 7 again (the YouTube API is probably still enabled).
 
 The scripts need Node.js 24 and nothing else. Run them from the repo folder.
 
