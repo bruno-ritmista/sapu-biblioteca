@@ -212,11 +212,10 @@ If anything goes wrong (an image can't be downloaded, the list is empty, there i
 | Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries and the news. The project's **secret** key must never be put anywhere here. |
 | YouTube sync, manual refresh, backup | Apps Script (`apps-script/library-sync.js`), running under the **channel's Google account**, every hour | Only that login can see the channel's unlisted videos. Setup steps are at the top of the file. |
 | Address, key and sync token for the script | Script Properties of that Apps Script project | The token is secret. The database only knows its hash. |
-| Playlist list for the events app's deploy | Apps Script (`apps-script/playlists-endpoint.js`), address in the GitHub secret `PLAYLISTS_URL` | The page doesn't use it any more, but the events app's deploy leaves the library out if `data/playlists.json` is missing from the github.io copy. |
 | Sharing check of the notes, audio and lyrics files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | It must be able to open every notes, audio and lyrics file, also those owned by other accounts. Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
 | YouTube settings scripts (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (same project as the sync), Script Property `ADMIN_TOKEN`, local `.env` | See [youtube-settings.md](youtube-settings.md). The token and `.env` are never committed. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
-| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds `site/` without `data/`, because the release is public; the playlist data comes from the github.io copy. The workflow's last job, **deploy-app**, starts that deploy. |
+| Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds everything in `site/`. The workflow's last job, **deploy-app**, starts that deploy. |
 | Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
 | Who can run the workflow | Only the repo owner (set in `.github/workflows/pages.yml`) | |
 | Search engines | `<meta name="robots" content="noindex">` in `site/index.html` | The page is not listed in search results, but anyone with the link can open it. |
@@ -227,7 +226,7 @@ If anything goes wrong (an image can't be downloaded, the list is empty, there i
 Only for changes to the page itself (`site/`). Content changes in the table need none of this.
 
 1. Push or merge the change to `main`. The workflow **Deploy page** then starts by itself. To start it by hand: repo on GitHub, tab **Actions**, **Deploy page**, **Run workflow**, branch `main`.
-2. Wait until the whole run shows a green tick (four jobs: **check**, **deploy**, **publish** and **deploy-app**). This takes a minute, or up to about 12 when **deploy-app** has to wait until github.io stops serving the old playlist list from its cache. The github.io copy is now up to date.
+2. Wait until the whole run shows a green tick (four jobs: **check**, **deploy**, **publish** and **deploy-app**). This takes a minute. The github.io copy is now up to date.
 3. The last job, **deploy-app**, has started **Deploy to GitHub Pages** in the events app's repo (Sapucaiu-no-Samba/sapucaiu, tab **Actions**). When that run shows a green tick too, reload app.sapucaiu.de/bibliothek/.
 
 ## Renewing the events app token
@@ -257,7 +256,6 @@ Every run does these checks, in this order:
 
 | Check | Pull request or other branch | `main` |
 |---|---|---|
-| **Fetch playlists**: the Apps Script answer is a non-empty, well-formed list | fails | fails, nothing is published |
 | **Fetch published entries**: the database answers with at least one entry | fails | fails, nothing is published |
 | **Test the check scripts**: the unit tests of the links checker and the sync | fails | fails, nothing is published |
 | **Check notes, audio and lyrics links**: every published notes, audio and lyrics link is `https://`, opens, and Google files are shared **Anyone with the link: Viewer** | fails | warns only, page is published |
@@ -275,7 +273,9 @@ Two scripts on your computer check how the videos and playlists are set up on Yo
 
 ## If the Apps Script code changes
 
-Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js`, `playlists-endpoint.js` and `admin-endpoint.js`: the same project, channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js` and `admin-endpoint.js`: the same project, channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
+
+The channel account's project also has a function `doGet` that is not in this repo any more. It answers the refresh address (`?sync=1`): don't delete it. If it gets lost, its code is in this repo's git history: file `apps-script/playlists-endpoint.js`, removed in #64.
 
 ## When something looks wrong
 
@@ -292,11 +292,9 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The hand sign is missing on the page | The name in `sign` is not exactly the file name in the bucket `signs` (upper/lower case counts). |
 | A mail from Healthchecks.io says the backup of the hand signs is down | No backup has succeeded for 2 days. Repo on GitHub, tab **Actions**, **Back up hand signs**. The last run failed: open it and read the error, fix it, then press **Run workflow**. No runs for days: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
 | The table refuses a change | Read the error: it names the rule, see "The columns". |
-| The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. |
 | The run fails at "Fetch published entries" | The project is paused or down, or the address or key in `site/index.html` is wrong. |
 | The run fails at "Check page renders" | A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first. |
 | The run fails at "deploy" | Pages source is not set to "GitHub Actions". |
-| The run fails at "deploy-app", step "Wait until github.io serves the new playlists" | github.io still served the old playlists after 15 minutes. The events app still shows its old library. Start **Deploy page** again. |
 | The run fails at "deploy-app", step "Start the events app's deploy" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
 | The run fails at "Test the check scripts" | A change in `scripts/check-notes.mjs` or `apps-script/library-sync.js` broke a test. Run `node --test scripts/check-notes.test.mjs scripts/library-sync.test.mjs` on your computer to see which one fails. |

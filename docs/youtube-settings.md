@@ -32,7 +32,7 @@ The library's sync only brings videos and playlists into the table. How they are
    YT_BRIDGE_TOKEN=the same string as ADMIN_TOKEN
    ```
 
-   `YT_BRIDGE_URL` is the same address as the `PLAYLISTS_URL` secret.
+   `YT_BRIDGE_URL` is the project's web app address: in Apps Script, **Deploy**, **Manage deployments**, copy the **Web app** URL. It ends in `/exec`.
 
 The scripts need Node.js 24 and nothing else. Run them from the repo folder.
 
@@ -64,7 +64,7 @@ Choose what to change in exactly one of these ways:
 - Changed something in YouTube Studio? Wait two minutes before you run the set script, or before you type `y` if it is already asking. It reads each video again just before it writes, but YouTube may still give it the old title or description, and it would write that back. If a video needs different changes than the ones you confirmed, it is skipped.
 - Selecting a playlist changes the playlist itself, not the videos in it.
 - It only applies the rules below. For any other value, use YouTube Studio.
-- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. The hourly sync and the page's playlist list use the same units: once they are gone, the sync fails and the page can't be published until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). If more than 150 are left, run the same command again the next day.
+- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. The hourly sync uses the same units: once they are gone, the sync fails until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). If more than 150 are left, run the same command again the next day.
 
 ## Skipping a video or playlist
 
