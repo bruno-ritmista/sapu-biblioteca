@@ -2,7 +2,7 @@ Closes #…
 
 ## Motivation
 
-<!-- Why: the problem, who it affects. Never link or quote a plan from docs/plan/: plans are local only. -->
+<!-- Why: the problem, who it affects. Never link or quote a plan from docs/plans/: plans are local only. -->
 
 ## Changes
 
