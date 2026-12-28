@@ -1,12 +1,11 @@
 /**
  * Admin bridge for scripts/youtube-check.mjs and scripts/youtube-set.mjs (Google Apps Script web app).
  *
- * Same Apps Script project and /exec URL as the sync (library-sync.js, channel account). The running project
- * also has a doGet that starts the sync when the URL is opened with ?sync=1. It is not in this repo any more,
- * and it must stay in the project until the sync is replaced.
+ * Runs in the "playlists" Apps Script project of the channel account.
  * doPost here reads and updates the channel's videos and playlists. All rule logic is local; this file only checks the token and calls the API.
  *
- * Setup: Project Settings -> Script properties -> ADMIN_TOKEN = a long random string.
+ * Setup: the project needs the service "YouTube Data API v3" (Services (+), identifier: YouTube) and is deployed as
+ * a web app (Execute as: Me, Access: Anyone). Project Settings -> Script properties -> ADMIN_TOKEN = a long random string.
  * The project must be allowed to change YouTube, not only to read it: see "One-time setup" in docs/youtube-settings.md.
  * After every edit: Deploy -> Manage deployments -> edit the existing deployment -> New version
  * (keeps the /exec URL).

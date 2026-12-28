@@ -7,7 +7,7 @@
 --  1. Storage: a PUBLIC bucket called "signs" for the hand-sign images. Files in a public
 --     bucket open by address. The policy for storage.objects below also lets anyone list them. Uploading,
 --     changing and deleting stay blocked: there is no policy for them.
---  2. A long random token for the sync (apps-script/library-sync.js). Only its hash is stored here:
+--  2. A long random token for the sync (scripts/library-sync.mjs). Only its hash is stored here:
 --     insert into library_sync_secret values (encode(sha256(convert_to('THE TOKEN', 'UTF8')), 'hex'));
 
 begin;  -- all or nothing: an error halfway leaves nothing behind
@@ -121,10 +121,10 @@ language sql stable set search_path = public, pg_temp as $$
 $$;
 revoke execute on function library_words(text), library_from_title(text) from public, anon, authenticated;
 
--- Called by apps-script/library-sync.js. p_items: every public or unlisted video and playlist of the
+-- Called by scripts/library-sync.mjs. p_items: every public or unlisted video and playlist of the
 -- channel, [{id, kind, title, published}]. New ones become drafts, with type, school, year and
 -- instruments filled from the title, this once. Missing ones only get on_youtube = false and youtube_kind = 'unknown'.
--- Returns the whole table as one JSON list, for the backup (one value: the API's row limit can't cut it off).
+-- Returns the whole table as one JSON list, the sync counts its rows (one value: the API's row limit can't cut it off).
 -- A token instead of the project's secret key: that key can read and write everything in the project.
 create function library_sync(p_token text, p_items jsonb)
 returns jsonb
