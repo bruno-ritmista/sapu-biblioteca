@@ -2,12 +2,15 @@
  * Sends the channel's videos and playlists to the library's database (supabase/library.sql).
  *
  * Runs as the channel's account, so it sees unlisted videos. Every hour by itself, and at once when
- * someone opens the web app's address with ?sync=1 (doGet in playlists-endpoint.js).
+ * someone opens the web app's address with ?sync=1. The doGet that answers it is only in the running
+ * Apps Script project, not in this repo any more. It must stay there until the sync is replaced.
  * New videos and playlists arrive in the table as drafts. Missing ones are only marked (on_youtube = false)
  * and stay on the page until the maintainer hides them. It never changes anything on YouTube.
  *
- * Setup, in the same Apps Script project as playlists-endpoint.js:
- *  1. Add this file. Paste the current playlists-endpoint.js too: its doGet answers ?sync=1.
+ * Setup, in the channel account's Apps Script project:
+ *  1. Add this file. Leave the project's doGet as it is: it answers ?sync=1. The project needs the service
+ *     "YouTube Data API v3" (Services (+), identifier: YouTube) and is deployed as a web app
+ *     (Execute as: Me, Access: Anyone).
  *  2. Project Settings -> Script Properties: SUPABASE_URL (https://....supabase.co),
  *     SUPABASE_KEY (the publishable key) and SYNC_TOKEN (see supabase/library.sql).
  *  3. Run librarySync once by hand and approve the access it asks for.

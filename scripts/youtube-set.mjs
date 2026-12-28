@@ -50,7 +50,7 @@ export function selectItems({videos, playlists}, {all, ids, from, before}) {
 
 const line = f => `${f.item.snippet.title}  ${settingName(f.field)}: ${show(f.actual)}`;
 
-// The updates share the daily quota (10,000 units, 50 per update) with the hourly sync and the page's playlist list
+// The updates share the daily quota (10,000 units, 50 per update) with the hourly sync
 const MAX_PER_RUN = 150;
 const BATCH = 20;  // one request: Apps Script stops after 6 minutes, fetch gives up after 5
 

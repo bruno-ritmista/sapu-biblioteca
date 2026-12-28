@@ -25,28 +25,11 @@ jobs:
     # the artifact this job uploaded, not one named after its own attempt
     outputs:
       artifact: github-pages-${{ github.run_attempt }}
-      playlists-sha: ${{ steps.playlists.outputs.sha }}  # deploy-app waits until github.io serves this file
     permissions:
       contents: read
       pages: read  # configure-pages
     steps:
       - uses: actions/checkout@v4
-
-      # Not read by this page any more: the events app's deploy still downloads data/playlists.json from
-      # the github.io copy, and leaves the whole library out if it is missing.
-      - name: Fetch playlists from Apps Script
-        id: playlists
-        env:
-          PLAYLISTS_URL: ${{ secrets.PLAYLISTS_URL }}
-        run: |
-          mkdir -p site/data
-          curl -fsSL "$PLAYLISTS_URL" -o site/data/playlists.json
-          # fail (and publish nothing) unless it is a non-empty JSON array whose items
-          # have every string field that deploy checks
-          jq -e 'type == "array" and length > 0
-            and all(.[]; [.id, .title, .kind, .published] | all(type == "string"))' \
-            site/data/playlists.json > /dev/null
-          echo "sha=$(sha256sum site/data/playlists.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       # What a visitor gets, asked with the address and public key in the page itself.
       # Outside site/: it must not be published. The repo is public, so the log shows counts only.
@@ -111,8 +94,7 @@ jobs:
           artifact_name: ${{ needs.check.outputs.artifact }}
 
   # Its own job: only this needs a token that can write, and it runs no code from the branch's scripts/.
-  # After deploy: the events app takes the playlist data from the github.io copy, so the new page code
-  # goes out only once that copy is live (a failed or cancelled deploy publishes nothing).
+  # After deploy: a failed or cancelled deploy publishes nothing, so nothing goes to the events app either.
   publish:
     needs: deploy
     runs-on: ubuntu-latest
@@ -125,20 +107,16 @@ jobs:
 
       # app.sapucaiu.de (Sapucaiu-no-Samba/sapucaiu) unpacks this into /bibliothek/ when it deploys.
       # The deploy-app job below starts that deploy.
-      # Without data/: a release on this public repo is listed for everyone, and playlists.json holds the
-      # unlisted playlists. The events app takes data/playlists.json from the github.io copy (deploy job above).
       - name: Publish site bundle
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tar -czf site.tar.gz --exclude=./data -C site .
-          # fail, and publish nothing, if the playlists ever end up in the bundle
-          if tar -tzf site.tar.gz | grep -qE '^\./data(/|$)'; then echo "::error::site.tar.gz contains data/"; exit 1; fi
+          tar -czf site.tar.gz -C site .
           # create the release only if it is missing; any other error (network, API) fails the step
           if ! err=$(gh release view site-bundle 2>&1 > /dev/null); then
             [ "$err" = "release not found" ] || { echo "$err"; exit 1; }
-            gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/bibliothek/ is made from site.tar.gz plus data/playlists.json from the github.io copy."
+            gh release create site-bundle --title "Site bundle" --notes "Built by pages.yml. app.sapucaiu.de/bibliothek/ is made from site.tar.gz."
           fi
           # upload under another name, then swap: a failed upload leaves the old site.tar.gz in place
           # (--clobber replaces a site-next.tar.gz left by an earlier failed run)
@@ -151,28 +129,14 @@ jobs:
           [ -z "$old" ] || gh api -X DELETE "repos/$GH_REPO/releases/assets/$old"
           gh api -X PATCH "repos/$GH_REPO/releases/assets/$new" -f name=site.tar.gz > /dev/null
 
-  # Starts the events app's own deploy, which puts the new page and data live in /bibliothek/.
-  # After publish: that deploy reads the github.io copy and the release, so both must be up to date.
+  # Starts the events app's own deploy, which puts the new page live in /bibliothek/.
+  # After publish: that deploy reads the release, so it must be up to date.
   # Runs no code from this repo: APP_DEPLOY_TOKEN can start workflows in the events app's repo.
   deploy-app:
-    needs: [check, publish]  # check: only for its output
+    needs: publish
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      # github.io may serve a cached old playlists.json for 10 minutes, and the events app would publish it.
-      # A query string does not get around that cache, so wait until the plain address has the new file.
-      # ponytail: sees only the cache nearest this runner; if old lists still go live, sleep 10 minutes instead
-      - name: Wait until github.io serves the new playlists
-        env:
-          WANT: ${{ needs.check.outputs.playlists-sha }}
-          URL: https://bruno-ritmista.github.io/sapu-biblioteca/data/playlists.json  # the address the events app reads
-        run: |
-          end=$((SECONDS + 900))
-          until [ "$(curl -fsSL --max-time 20 "$URL" | sha256sum | cut -d' ' -f1)" = "$WANT" ]; do
-            [ $SECONDS -lt $end ] || { echo "::error::github.io still serves old playlists after 15 minutes. Events app deploy not started. Start Deploy page again."; exit 1; }
-            sleep 15
-          done
-
       - name: Start the events app's deploy
         env:
           GH_TOKEN: ${{ secrets.APP_DEPLOY_TOKEN }}
