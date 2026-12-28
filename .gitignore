@@ -14,6 +14,8 @@ credentials*
 site/data/
 # reports of scripts/youtube-check.mjs: contain unlisted IDs
 reports/
+# the readable backup: gpg without -o puts it next to the encrypted one. Never commit it
+backups/library.json
 # local preview build (scripts/preview.sh)
 .preview/
 
