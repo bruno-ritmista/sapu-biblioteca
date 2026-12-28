@@ -17,22 +17,25 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 10  # more than the steps' own limits together: a hanging download must not keep the rest from being saved
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}  # the branch as it is now: a re-run would take its old commit, and the push would be refused again
 
       - name: Test the images' script
+        timeout-minutes: 1
         run: node --test scripts/backup-signs.test.mjs
 
       - name: Copy the images
+        timeout-minutes: 3
         run: node scripts/backup-signs.mjs
 
       # !cancelled(): the table is also saved when the images failed, and what worked is committed. Its test is in the
       # same step, so that a broken script never runs. The log is public: the script prints only counts
       - name: Test the table's script and save the table
         if: ${{ !cancelled() }}
+        timeout-minutes: 3
         env:
           LIBRARY_BACKUP_TOKEN: ${{ secrets.LIBRARY_BACKUP_TOKEN }}
         run: |

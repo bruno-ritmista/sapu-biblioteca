@@ -176,18 +176,20 @@ For now, the sync also still saves the entries once a week as a readable file in
 In **Git Bash**, which brings `gpg`, in the folder of this repo:
 
 1. Get the newest version: `git pull`. For an earlier one, open `backups/library.json.gpg` on GitHub, **History**, pick the version, download the file, and use its path in step 3.
-2. Save the private key from your password manager as a file **outside this repo**, e.g. `~/library-key.asc`, then: `gpg --import ~/library-key.asc`
+2. Save the private key from your password manager as a file **outside this repo**, e.g. `~/library-key.asc`, then: `gpg --import ~/library-key.asc`. This may already ask for the key's passphrase.
 3. `gpg -o ~/library.json -d backups/library.json.gpg`. It asks for the key's passphrase, also in your password manager.
 4. Open `library.json` in a text editor. To get back a single value, look it up there and type it into the table. To get back everything: next section.
-5. Afterwards delete both files and the key on this computer: `rm ~/library.json ~/library-key.asc` and `gpg --delete-secret-and-public-key "library backup"`
+5. Afterwards delete both files and the key on this computer: `rm ~/library.json ~/library-key.asc` and `gpg --delete-secret-and-public-key "library backup"`. gpg asks several times before it deletes a key: confirm each time.
 
 Always with `-o` and a path outside the repo, as in step 3: the readable file must never be committed.
 
 #### Restore everything
 
-This **replaces all entries and all news** by those in the file. What was added or changed since that backup is gone. Schools are only added, never removed. If anything goes wrong, nothing is changed.
+This **replaces all entries and all news** by those in the file. What was added or changed since that backup is gone. Schools are only added, never removed. If an error stops the restore, nothing is changed.
 
 Open **SQL Editor** in Supabase, paste the text below, replace `PASTE THE FILE HERE` with the whole content of `library.json`, and press **Run**. A file from Google Drive works too: it has no news, so the news stay as they are.
+
+If Supabase asks first, because the text deletes rows or makes a table without Row Level Security: both are meant to be. Press **Run without RLS**, or **Run query** if that is what it shows. Not **Run and enable RLS**: this adds a line after the end of the restore, which fails with `relation "backup" does not exist`. If you see this error, the restore itself is done all the same: check the table, don't run it again.
 
 ```sql
 begin;
@@ -223,11 +225,14 @@ The backup has a pair of keys. The **public key**, `backups/library-public-key.a
 
 To make new keys, in **Git Bash** in the folder of this repo:
 
-1. `gpg --quick-generate-key "library backup" default default never`. It asks for a passphrase: a new, long one, saved in your password manager.
-2. `gpg --armor --export-secret-keys "library backup" > ~/library-key.asc`. Save the content of this file in your password manager. Keep the old private key and passphrase there too: the backups made with it need them.
-3. `gpg --armor --export "library backup" > backups/library-public-key.asc`, then commit and push this one file. It must begin with `-----BEGIN PGP PUBLIC KEY BLOCK-----`.
-4. `rm ~/library-key.asc` and `gpg --delete-secret-and-public-key "library backup"`
-5. **Run workflow**: a new public key always leads to a new backup. Then try to open it, as described above.
+1. `gpg -k "library backup"` must find nothing (`error reading key: No public key`). If it shows an old key, the next steps would mix up the two, and the backup would still be made for the old one. So delete it first:
+   - Check that its private key and passphrase are in your password manager: the backups made with it need them.
+   - `gpg --delete-secret-and-public-key FINGERPRINT`, with the 40 characters it shows below `pub`. gpg asks several times. Repeat until `gpg -k "library backup"` finds nothing.
+2. `gpg --quick-generate-key "library backup" default default never`. It asks for a passphrase: a new, long one, saved in your password manager.
+3. `gpg --armor --export-secret-keys "library backup" > ~/library-key.asc`. Save the content of this file in your password manager. Keep the old private key and passphrase there too: the backups made with it need them.
+4. `gpg --armor --export "library backup" > backups/library-public-key.asc`, then commit and push this one file. It must begin with `-----BEGIN PGP PUBLIC KEY BLOCK-----`.
+5. `rm ~/library-key.asc` and `gpg --delete-secret-and-public-key "library backup"`
+6. **Run workflow**: a new public key always leads to a new backup. Then try to open it, as described above.
 
 ### The hand-sign images
 
@@ -300,10 +305,10 @@ Never use a classic token instead: it would give write access to every repo you 
 
 If `LIBRARY_BACKUP_TOKEN` may have leaked, replace it. In **Git Bash**, in the folder of this repo:
 
-1. This makes a new token, saves it at GitHub without showing it, and prints only its hash:
+1. This makes a new token, saves it at GitHub without showing it, and prints only its hash. No hash: it was not saved, and the old token still works.
 
    ```sh
-   token=$(openssl rand -hex 32); printf %s "$token" | gh secret set LIBRARY_BACKUP_TOKEN; printf %s "$token" | sha256sum | cut -c1-64; unset token
+   token=$(openssl rand -hex 32) && printf %s "$token" | gh secret set LIBRARY_BACKUP_TOKEN && printf %s "$token" | sha256sum | cut -c1-64; unset token
    ```
 
 2. In Supabase, **SQL Editor**, with the hash from step 1. The old token stops working at once:
