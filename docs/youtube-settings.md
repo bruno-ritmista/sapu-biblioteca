@@ -9,30 +9,33 @@ The library's sync only brings videos and playlists into the table. How they are
 
 ## One-time setup
 
-1. Open the **playlists** Apps Script project (channel account). Add a file `admin-endpoint.js` with the code from `apps-script/admin-endpoint.js`.
-2. Project Settings, **Script properties**: add `ADMIN_TOKEN` with a long random string (e.g. from a password manager). Anyone with this token and the `/exec` address can change the channel's video settings: keep it secret.
-3. Allow the project to change YouTube, not only to read it. Without this the check works, but every change is refused with a permission error.
-   - Project Settings: tick **Show "appsscript.json" manifest file in editor**. In that file, add this line after the `"dependencies"` block:
+The scripts log in to YouTube as the channel. For that they need a project in Google Cloud. It is free.
 
-     ```
-     "oauthScopes": ["https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/script.external_request", "https://www.googleapis.com/auth/drive"],
-     ```
-
-     The last two are for the sync (database and backup).
-   - Add a file with this function, choose it above the code and press **Run**. Google asks for access: use the channel account and tick every box. Then delete the file.
-
-     ```js
-     function askForAccess() { ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); }
-     ```
-4. **Deploy**, **Manage deployments**, **edit the existing deployment**, Version: **New version**, **Deploy**. Do not create a new deployment: the `/exec` address must stay the same. For a few minutes Google may still answer with the old version ("no JSON"): try again.
-5. In the repo folder on your computer, create a file `.env` (git ignores it, never commit it):
+1. In the browser, sign in to Google with the **channel's account** only. A private window is the easiest way.
+2. Open `https://console.cloud.google.com/auth/overview/personal` (**Personal mode**). Follow the page: it creates a project and a login client in one go. As the type of the client, choose **Desktop app**. Personal means: only the account that created the project can log in, and the login doesn't end after 7 days. You can't change this later.
+3. Google shows a **client ID** and a **client secret**. Keep the page open: Google shows the secret only once.
+4. In the repo folder on your computer, open the file `.env`, or create it (git ignores it, never commit it). Add these two lines with your values:
 
    ```
-   YT_BRIDGE_URL=https://script.google.com/macros/s/.../exec
-   YT_BRIDGE_TOKEN=the same string as ADMIN_TOKEN
+   YT_CLIENT_ID=the client ID
+   YT_CLIENT_SECRET=the client secret
    ```
 
-   `YT_BRIDGE_URL` is the project's web app address: in Apps Script, **Deploy**, **Manage deployments**, copy the **Web app** URL. It ends in `/exec`.
+5. Back in Google Cloud, check at the top that the new project is selected. Search for **YouTube Data API v3**, open it and press **Enable**.
+6. In a terminal in the repo folder, run:
+
+   ```
+   node scripts/youtube-login.mjs
+   ```
+
+   The browser opens. Choose the channel's account and allow the access. You have 5 minutes.
+7. Go back to the terminal. It shows the name of the channel: check that it is the right one. The script has added the login to `.env` as `YT_REFRESH_TOKEN`. If the channel is wrong, run the script again and choose the other account.
+
+**If Google refuses the login with `client_user_mismatch`:** first check that you chose the account that created the project. If you did, Personal mode doesn't work for this channel. This can happen if the channel is a brand account. Then create a second project with the type **External**, and set its publishing status to **In production** *before* you log in for the first time. Otherwise the login ends after 7 days. Do steps 3 to 7 again with the new project. Google then warns that the app is not verified. That is expected: it is your own app.
+
+**Keep `.env` secret.** Anyone who has it can change the channel's videos and playlists. If it got into the wrong hands, open `https://myaccount.google.com/permissions` with the channel's account and remove the access of your project. The old login then stops working. Run `node scripts/youtube-login.mjs` again to get a new one.
+
+**If you don't use the scripts for 6 months**, the login expires: run `node scripts/youtube-login.mjs` again. Google also deletes a login client that nobody used for 6 months. It sends an email before. After that, create a new client and start again at step 3.
 
 The scripts need Node.js 24 and nothing else. Run them from the repo folder.
 
@@ -64,7 +67,7 @@ Choose what to change in exactly one of these ways:
 - Changed something in YouTube Studio? Wait two minutes before you run the set script, or before you type `y` if it is already asking. It reads each video again just before it writes, but YouTube may still give it the old title or description, and it would write that back. If a video needs different changes than the ones you confirmed, it is skipped.
 - Selecting a playlist changes the playlist itself, not the videos in it.
 - It only applies the rules below. For any other value, use YouTube Studio.
-- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. The hourly sync uses the same units: once they are gone, the sync fails until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). If more than 150 are left, run the same command again the next day.
+- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. Reading costs a few units too. Once they are gone, the scripts fail until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). The hourly sync has its own units, so the scripts can't stop it. If more than 150 are left, run the same command again the next day.
 
 ## Skipping a video or playlist
 

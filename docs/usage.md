@@ -213,7 +213,7 @@ If anything goes wrong (an image can't be downloaded, the list is empty, there i
 | YouTube sync, manual refresh, backup | Apps Script (`apps-script/library-sync.js`), running under the **channel's Google account**, every hour | Only that login can see the channel's unlisted videos. Setup steps are at the top of the file. |
 | Address, key and sync token for the script | Script Properties of that Apps Script project | The token is secret. The database only knows its hash. |
 | Sharing check of the notes, audio and lyrics files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | It must be able to open every notes, audio and lyrics file, also those owned by other accounts. Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
-| YouTube settings scripts (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (same project as the sync), Script Property `ADMIN_TOKEN`, local `.env` | See [youtube-settings.md](youtube-settings.md). The token and `.env` are never committed. |
+| YouTube settings scripts (local only) | `scripts/youtube-rules.json`, a Google Cloud project of the channel's account, local `.env` | See [youtube-settings.md](youtube-settings.md). `.env` holds the login and is never committed. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
 | Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds everything in `site/`. The workflow's last job, **deploy-app**, starts that deploy. |
 | Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
@@ -273,9 +273,11 @@ Two scripts on your computer check how the videos and playlists are set up on Yo
 
 ## If the Apps Script code changes
 
-Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js` and `admin-endpoint.js`: the same project, channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`library-sync.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code (only the hourly run uses the new code right away).
 
 The channel account's project also has a function `doGet` that is not in this repo any more. It answers the refresh address (`?sync=1`): don't delete it. If it gets lost, its code is in this repo's git history: file `apps-script/playlists-endpoint.js`, removed in #64.
+
+In the same project, the file `appsscript.json` has a line `"oauthScopes"`. It lists what the project may access. Leave it as it is as long as the sync runs there, or the sync may stop.
 
 ## When something looks wrong
 
@@ -291,6 +293,7 @@ The channel account's project also has a function `doGet` that is not in this re
 | The audio player looks cut off or shifted | Google changed its player's layout. In `site/index.html`, adjust the two numbers described in the comment above `iframe.audio`. |
 | The hand sign is missing on the page | The name in `sign` is not exactly the file name in the bucket `signs` (upper/lower case counts). |
 | A mail from Healthchecks.io says the backup of the hand signs is down | No backup has succeeded for 2 days. Repo on GitHub, tab **Actions**, **Back up hand signs**. The last run failed: open it and read the error, fix it, then press **Run workflow**. No runs for days: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
+| A YouTube settings script says that the login has expired or was revoked | The login was not used for 6 months, or the access was removed in the Google account. Run `node scripts/youtube-login.mjs` in the repo folder and choose the channel's account. If that fails too, the login client may be gone: see "One-time setup" in [youtube-settings.md](youtube-settings.md). |
 | The table refuses a change | Read the error: it names the rule, see "The columns". |
 | The run fails at "Fetch published entries" | The project is paused or down, or the address or key in `site/index.html` is wrong. |
 | The run fails at "Check page renders" | A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first. |
