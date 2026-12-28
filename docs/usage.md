@@ -186,13 +186,18 @@ Once a day the workflow **Back up hand signs** copies all images from the bucket
 |---|---|
 | replaced | It is replaced too. The earlier version stays in the file's **History** on GitHub |
 | deleted | The copy stays |
-| renamed | It is kept once, under the new name |
+| renamed | It is kept once, under the new name. If only upper/lower case changed, the old name goes even if the image is a different one: its earlier version stays in the folder's **History** |
 
-If anything goes wrong (an image can't be downloaded, the list is empty, there is a folder in the bucket), the run fails and changes nothing. If no backup has succeeded for 2 days, you get a mail from Healthchecks.io: see "When something looks wrong".
+If anything goes wrong (an image can't be downloaded, the list is empty, there is a folder in the bucket, two names differ only in upper/lower case), the run fails and changes nothing. If no backup has succeeded for 2 days, you get a mail from Healthchecks.io: see "When something looks wrong".
 
-**Restore one image.** Open it in `backups/signs/` on GitHub and download it. For an earlier version, open the file's **History** first and pick the version. Then upload it to the bucket **signs** under the same name.
+**Restore one image.** Open it in `backups/signs/` on GitHub and download it. For an earlier version, open the file's **History** first and pick the version. Then, in the bucket **signs**: if there still is an image with this name, choose **Replace file** in that image's menu. Otherwise upload it under the same name. **Upload file** doesn't overwrite: it would save a second image, `Oxum (1).png`.
 
-**Restore all images.** Repo on GitHub, **Code**, **Download ZIP**. Unpack it and upload the content of `backups/signs/` to the bucket **signs**. If the bucket is gone, first create it with this name as a **public** bucket. In a new Supabase project, also run the policy "hand signs can be listed by anyone" from `supabase/library.sql` in the **SQL Editor**: without it, the next backup fails.
+**Restore all images.**
+
+1. Repo on GitHub, **Code**, **Download ZIP**. Unpack it and check that the images are in `backups/signs/`.
+2. Only then delete the images that are still in the bucket **signs**. If the bucket is gone, create it with this name as a **public** bucket.
+3. Upload the content of `backups/signs/` to the bucket.
+4. Only in a new Supabase project where you haven't run the whole `supabase/library.sql`: run its policy "hand signs can be listed by anyone" in the **SQL Editor**. Without it, the next backup fails. If it answers "already exists", the policy is there and all is fine.
 
 ## Settings: where each one lives
 
@@ -285,7 +290,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The audio player asks to sign in or shows an error | The MP3 isn't shared with **Anyone with the link**, or was deleted in Google Drive. See "Add an MP3". |
 | The audio player looks cut off or shifted | Google changed its player's layout. In `site/index.html`, adjust the two numbers described in the comment above `iframe.audio`. |
 | The hand sign is missing on the page | The name in `sign` is not exactly the file name in the bucket `signs` (upper/lower case counts). |
-| A mail from Healthchecks.io says the backup of the hand signs is down | No backup has succeeded for 2 days. Repo on GitHub, tab **Actions**, **Back up hand signs**. The last run failed: open it and read the error. No runs for days: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
+| A mail from Healthchecks.io says the backup of the hand signs is down | No backup has succeeded for 2 days. Repo on GitHub, tab **Actions**, **Back up hand signs**. The last run failed: open it and read the error, fix it, then press **Run workflow**. No runs for days: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
 | The table refuses a change | Read the error: it names the rule, see "The columns". |
 | The run fails at "Fetch playlists" | `PLAYLISTS_URL` is missing or wrong, or Apps Script returned an empty or non-JSON answer. Nothing is published in this case, so the old page stays online. |
 | The run fails at "Fetch published entries" | The project is paused or down, or the address or key in `site/index.html` is wrong. |

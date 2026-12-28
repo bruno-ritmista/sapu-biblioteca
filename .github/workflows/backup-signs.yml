@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}  # the branch as it is now: a re-run would take its old commit, and the push would be refused again
 
       - name: Test the backup script
         run: node --test scripts/backup-signs.test.mjs
@@ -28,7 +30,7 @@ jobs:
       # A refused push (main moved on in the meantime) fails the run: the next one tries again
       - name: Commit changed images
         run: |
-          git add backups/signs
+          git add -f backups/signs  # -f: .gitignore would skip some file types without an error
           if git diff --cached --quiet; then echo "No image changed."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

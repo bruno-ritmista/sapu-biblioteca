@@ -53,6 +53,13 @@ test('keeps a renamed image once, under the new name', async t => {
   assert.deepEqual(read(dir), {'Alegria-Oxum.png': 'alegria', 'Laroye.png': 'laroye'});
 });
 
+// A checkout on Windows holds only one of two such names
+test('removes an old name that differs only in upper/lower case, also if the image changed', async t => {
+  const dir = folder(t, {'oxum.png': 'old'});
+  await backupSigns({url, key, dir, fetchFn: fakeBucket({'Oxum.png': 'new'})});
+  assert.deepEqual(read(dir), {'Oxum.png': 'new'});
+});
+
 test('succeeds and changes nothing when no image changed', async t => {
   const files = {'Oxum.png': 'oxum', 'Laroye.png': 'laroye'}, dir = folder(t, files);
   await backupSigns({url, key, dir, fetchFn: fakeBucket(files)});
@@ -69,6 +76,7 @@ const failing = {
   'a download is incomplete': [async (a, o) => a.endsWith('New.png') ? new Response('ne') : good(a, o), /New\.png.*incomplete/],
   'the bucket has a folder': [fakeBucket(images, [{name: 'sub', id: null, metadata: null}]), /sub.*folder/],
   'a name is unsafe': [fakeBucket({...images, '../x.png': 'x'}), /\.\.\/x\.png.*file name/],
+  'two names differ only in upper/lower case': [fakeBucket({...images, 'new.png': 'other'}), /New\.png.*new\.png.*upper\/lower case/],
 };
 for (const [reason, [fetchFn, message]] of Object.entries(failing))
   test(`fails and leaves the folder untouched when ${reason}`, async t => {

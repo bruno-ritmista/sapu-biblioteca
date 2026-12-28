@@ -2,7 +2,7 @@
 // changed, if the bucket can't be listed or any image can't be copied completely.
 //  - new or replaced in the bucket: copied (git history keeps the earlier version)
 //  - deleted in the bucket: the copy stays
-//  - renamed in the bucket (same content): kept once, under the new name
+//  - renamed in the bucket (same content, or only upper/lower case differs): kept once, under the new name
 // Run by .github/workflows/backup-signs.yml, which commits the result.
 // Usage, in the repo folder: node scripts/backup-signs.mjs
 import fs from 'node:fs';
@@ -28,11 +28,14 @@ export async function backupSigns({url, key, dir, fetchFn = fetch}) {
   if (list.length >= LIMIT) throw new Error(`${LIMIT} images or more: the list may be cut off`);
 
   // Everything into memory first (about 2 MB), so that a failure leaves the folder as it was
-  const images = new Map();
+  const images = new Map(), lower = new Map();  // lower: lower-case name -> name, as Windows sees the names
   for (const {name, id, metadata} of list) {
     const shown = JSON.stringify(name);  // escaped: a line break in a name must not start a new line in the log
     if (!id) throw new Error(`${shown} is a folder: move its images directly into the bucket`);
     if (UNSAFE.test(name)) throw new Error(`${shown} is not a safe file name: rename it in the bucket`);
+    const twin = lower.get(name.toLowerCase());
+    if (twin) throw new Error(`${JSON.stringify(twin)} and ${shown} differ only in upper/lower case: rename or delete one in the bucket`);
+    lower.set(name.toLowerCase(), name);
     const image = await fetchFn(`${url}/storage/v1/object/public/signs/${encodeURIComponent(name)}`);
     if (!image.ok) throw new Error(`${shown} can't be downloaded (HTTP ${image.status})`);
     const content = Buffer.from(await image.arrayBuffer());
@@ -45,7 +48,8 @@ export async function backupSigns({url, key, dir, fetchFn = fetch}) {
   const counts = {bucket: images.size, added: 0, replaced: 0, renamed: 0};
   // Old names go first: on Windows, a.png and A.png are the same file
   for (const [name, content] of before) {
-    if (images.has(name) || ![...images.values()].some(image => image.equals(content))) continue;
+    if (images.has(name)) continue;
+    if (!lower.has(name.toLowerCase()) && ![...images.values()].some(image => image.equals(content))) continue;
     fs.rmSync(path.join(dir, name));
     counts.renamed++;
   }
