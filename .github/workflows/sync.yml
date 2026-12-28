@@ -1,6 +1,8 @@
 name: Sync YouTube
 
 on:
+  push:  # temporary, for the trial run: remove before the pull request
+    branches: [library-sync]
   workflow_dispatch:
   schedule:
     - cron: '17 * * * *'  # every hour. Not at the full hour: GitHub may drop runs then
