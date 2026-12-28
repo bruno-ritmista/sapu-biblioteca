@@ -159,28 +159,79 @@ The box suggests the sections, schools and instruments in use. Picking one repla
 
 ## Backup
 
+Once a day the workflow **Back up library** saves the table and the hand-sign images in this repo, in the folder `backups/`. Both go into one commit, and only if something changed since the last one. To make a backup right away: repo on GitHub, tab **Actions**, **Back up library**, **Run workflow**, branch `main`.
+
+If one of the two can't be saved, the other one still is. The run then fails, and its last backup stays as it was. You get a mail from Healthchecks.io only when no run has succeeded for 2 days, never because there was nothing new to save: see "When something looks wrong".
+
 ### The table
 
-Once a week the sync saves the whole table as a file in the channel account's Google Drive, folder **Library backups** (`library-2026-12-23.json`). To get back a single value, open the file and look it up. The news is not in the backup.
+The file `backups/library.json.gpg` holds all entries (also drafts and hidden ones), the news and the list of schools. This repo is public, so the file is encrypted: anyone can download it, but only your private key opens it. Earlier versions are in the file's **History** on GitHub.
 
-To restore everything, open **SQL Editor** in Supabase, paste the text below, replace `PASTE THE FILE HERE` with the whole content of the file, and press **Run**. This **replaces all entries** by those in the file. If anything goes wrong, nothing is changed.
+`backups/library.fingerprint` only tells the workflow whether something changed. Nothing can be read from it.
+
+For now, the sync also still saves the entries once a week as a readable file in the channel account's Google Drive, folder **Library backups** (`library-2026-12-23.json`), without the news and the schools.
+
+#### Open a backup
+
+In **Git Bash**, which brings `gpg`, in the folder of this repo:
+
+1. Get the newest version: `git pull`. For an earlier one, open `backups/library.json.gpg` on GitHub, **History**, pick the version, download the file, and use its path in step 3.
+2. Save the private key from your password manager as a file **outside this repo**, e.g. `~/library-key.asc`, then: `gpg --import ~/library-key.asc`
+3. `gpg -o ~/library.json -d backups/library.json.gpg`. It asks for the key's passphrase, also in your password manager.
+4. Open `library.json` in a text editor. To get back a single value, look it up there and type it into the table. To get back everything: next section.
+5. Afterwards delete both files and the key on this computer: `rm ~/library.json ~/library-key.asc` and `gpg --delete-secret-and-public-key "library backup"`
+
+Always with `-o` and a path outside the repo, as in step 3: the readable file must never be committed.
+
+#### Restore everything
+
+This **replaces all entries and all news** by those in the file. What was added or changed since that backup is gone. Schools are only added, never removed. If anything goes wrong, nothing is changed.
+
+Open **SQL Editor** in Supabase, paste the text below, replace `PASTE THE FILE HERE` with the whole content of `library.json`, and press **Run**. A file from Google Drive works too: it has no news, so the news stay as they are.
 
 ```sql
 begin;
-create temp table backup on commit drop as select $backup$
+create temp table backup on commit drop as
+  select case jsonb_typeof(f) when 'array' then jsonb_build_object('entries', f) else f end as f  -- a plain list: a file from Google Drive
+  from (select $backup$
 PASTE THE FILE HERE
-$backup$::jsonb as rows;
+$backup$::jsonb as f) pasted;
+do $$ begin
+  if coalesce((select jsonb_array_length(f->'entries') from backup), 0) = 0 then raise exception 'no entries in the file'; end if;
+end $$;
 insert into library_schools (name)
-  select distinct r->>'school' from backup, jsonb_array_elements(rows) r where r->>'school' is not null
+  select r->>'name' from backup, jsonb_array_elements(f->'schools') r
+  union select r->>'school' from backup, jsonb_array_elements(f->'entries') r where r->>'school' is not null
   on conflict do nothing;
 delete from library_entries where true;
-insert into library_entries select e.* from backup, jsonb_populate_recordset(null::library_entries, rows) e;
+insert into library_entries select e.* from backup, jsonb_populate_recordset(null::library_entries, f->'entries') e;
+delete from library_news where (select f ? 'news' from backup);
+insert into library_news select n.* from backup, jsonb_populate_recordset(null::library_news, f->'news') n;
+-- the next news item must get a higher id than any before, or members would not see it
+select setval(s, greatest(nextval(s), (select max(id) from library_news))) from pg_get_serial_sequence('library_news', 'id') s;
 commit;
 ```
 
+In a new Supabase project, run `supabase/library.sql` first.
+
+#### The keys
+
+The backup has a pair of keys. The **public key**, `backups/library-public-key.asc`, can only encrypt: the workflow uses it, and anyone may see it. The **private key** opens the backups. It and its passphrase are only in your password manager, never at GitHub and never in a chat or a mail.
+
+- **Private key or passphrase lost**: nobody can open the backups any more, also not the old ones. Make new keys at once.
+- **Both in the wrong hands**: whoever has them can read every backup made with this key, also the old ones, because this repo's history is public. New keys protect only the backups from then on.
+
+To make new keys, in **Git Bash** in the folder of this repo:
+
+1. `gpg --quick-generate-key "library backup" default default never`. It asks for a passphrase: a new, long one, saved in your password manager.
+2. `gpg --armor --export-secret-keys "library backup" > ~/library-key.asc`. Save the content of this file in your password manager. Keep the old private key and passphrase there too: the backups made with it need them.
+3. `gpg --armor --export "library backup" > backups/library-public-key.asc`, then commit and push this one file. It must begin with `-----BEGIN PGP PUBLIC KEY BLOCK-----`.
+4. `rm ~/library-key.asc` and `gpg --delete-secret-and-public-key "library backup"`
+5. **Run workflow**: a new public key always leads to a new backup. Then try to open it, as described above.
+
 ### The hand-sign images
 
-Once a day the workflow **Back up hand signs** copies all images from the bucket **signs** to the folder `backups/signs/` in this repo. So a new image has a copy within a day. To make one right away: repo on GitHub, tab **Actions**, **Back up hand signs**, **Run workflow**, branch `main`.
+The same workflow copies all images from the bucket **signs** to the folder `backups/signs/` in this repo. So a new image has a copy within a day.
 
 | In the bucket, an image is | In `backups/signs/` |
 |---|---|
@@ -188,7 +239,7 @@ Once a day the workflow **Back up hand signs** copies all images from the bucket
 | deleted | The copy stays |
 | renamed | It is kept once, under the new name. If only upper/lower case changed, the old name goes even if the image is a different one: its earlier version stays in the folder's **History** |
 
-If anything goes wrong (an image can't be downloaded, the list is empty, there is a folder in the bucket, two names differ only in upper/lower case), the run fails and changes nothing. If no backup has succeeded for 2 days, you get a mail from Healthchecks.io: see "When something looks wrong".
+If anything goes wrong (an image can't be downloaded, the list is empty, there is a folder in the bucket, two names differ only in upper/lower case), the run fails and changes no image.
 
 **Restore one image.** Open it in `backups/signs/` on GitHub and download it. For an earlier version, open the file's **History** first and pick the version. Then, in the bucket **signs**: if there still is an image with this name, choose **Replace file** in that image's menu. Otherwise upload it under the same name. **Upload file** doesn't overwrite: it would save a second image, `Oxum (1).png`.
 
@@ -205,9 +256,11 @@ If anything goes wrong (an image can't be downloaded, the list is empty, there i
 |---|---|---|
 | Content | Supabase project, table `library_entries` | Structure and access rules: `supabase/library.sql` |
 | What is read from a new video's title | Supabase project, function `library_from_title` | Rules: `supabase/library.sql`. After changing them, run `supabase/library-from-title.check.sql` in the **SQL Editor**: no rows means all fine. |
-| News | Supabase project, table `library_news` | Not in the backup |
+| News | Supabase project, table `library_news` | |
 | Hand-sign images | Supabase project, Storage, bucket `signs` | Public: anyone can list and open the images. Nobody can upload, change or delete them with the public key. Access rule: `supabase/library.sql`. |
-| Backup of the hand-sign images | `.github/workflows/backup-signs.yml`, every day, into `backups/signs/` | Needs no key of its own: it uses the address and public key in `site/index.html`. |
+| Backup of the table and the hand-sign images | `.github/workflows/backup-signs.yml` (**Back up library**), every day, into `backups/` | Address and public key of the database: from `site/index.html`. The images need nothing else. |
+| Token to read the whole table for the backup | GitHub secret `LIBRARY_BACKUP_TOKEN`. The database only knows its hash, in the table `library_backup_secret` | It can only read, but also drafts and hidden entries. To replace it: see "Replacing the backup token". |
+| Keys of the table's backup | Public: `backups/library-public-key.asc`. Private, with its passphrase: only in your password manager | See "The keys". |
 | Mail when that backup stops | Healthchecks.io, one check: period 1 day, grace time 1 day. Its address is in the GitHub secret `BACKUP_SIGN_HEALTHCHECK_URL` | Keep the address secret: whoever knows it can fake a successful backup. Log in at least once a year: unused accounts are deleted, after a warning by mail. |
 | Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries and the news. The project's **secret** key must never be put anywhere here. |
 | YouTube sync, manual refresh, backup | Apps Script (`apps-script/library-sync.js`), running under the **channel's Google account**, every hour | Only that login can see the channel's unlisted videos. Setup steps are at the top of the file. |
@@ -242,6 +295,27 @@ Only for changes to the page itself (`site/`). Content changes in the table need
 3. In this repo: Settings, Secrets and variables, Actions, put the new token in `APP_DEPLOY_TOKEN`.
 
 Never use a classic token instead: it would give write access to every repo you can reach.
+
+## Replacing the backup token
+
+If `LIBRARY_BACKUP_TOKEN` may have leaked, replace it. In **Git Bash**, in the folder of this repo:
+
+1. This makes a new token, saves it at GitHub without showing it, and prints only its hash:
+
+   ```sh
+   token=$(openssl rand -hex 32); printf %s "$token" | gh secret set LIBRARY_BACKUP_TOKEN; printf %s "$token" | sha256sum | cut -c1-64; unset token
+   ```
+
+2. In Supabase, **SQL Editor**, with the hash from step 1. The old token stops working at once:
+
+   ```sql
+   begin;
+   delete from library_backup_secret where true;
+   insert into library_backup_secret values ('PASTE THE HASH HERE');
+   commit;
+   ```
+
+3. **Actions**, **Back up library**, **Run workflow**. A new token always leads to a new backup.
 
 ## Checking a change with the real content before it goes live
 
@@ -290,7 +364,8 @@ The channel account's project also has a function `doGet` that is not in this re
 | The audio player asks to sign in or shows an error | The MP3 isn't shared with **Anyone with the link**, or was deleted in Google Drive. See "Add an MP3". |
 | The audio player looks cut off or shifted | Google changed its player's layout. In `site/index.html`, adjust the two numbers described in the comment above `iframe.audio`. |
 | The hand sign is missing on the page | The name in `sign` is not exactly the file name in the bucket `signs` (upper/lower case counts). |
-| A mail from Healthchecks.io says the backup of the hand signs is down | No backup has succeeded for 2 days. Repo on GitHub, tab **Actions**, **Back up hand signs**. The last run failed: open it and read the error, fix it, then press **Run workflow**. No runs for days: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
+| A mail from Healthchecks.io says the backup is down | No backup has succeeded for 2 days. Repo on GitHub, tab **Actions**, **Back up library**. The last run failed: open it. The failed step shows whether it is the images or the table. Read the error, fix it, then press **Run workflow**. No runs for days: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
+| **Back up library** fails with "the database refused the request" | HTTP 400: the GitHub secret `LIBRARY_BACKUP_TOKEN` doesn't match the hash in the database, see "Replacing the backup token". HTTP 404: the function `library_backup` is missing, see `supabase/library.sql`. 5xx: Supabase is down or the project is paused. |
 | The table refuses a change | Read the error: it names the rule, see "The columns". |
 | The run fails at "Fetch published entries" | The project is paused or down, or the address or key in `site/index.html` is wrong. |
 | The run fails at "Check page renders" | A change in `site/index.html` does not cope with the real data. Nothing is published. Fix it on a branch and check it there first. |
@@ -302,7 +377,7 @@ The channel account's project also has a function `doGet` that is not in this re
 
 ## Privacy
 
-Anyone can read the published entries, with their YouTube, notes, audio and lyrics links: the page and this repo contain the database's address and public key. Drafts and hidden entries can't be read, and nothing can be changed that way. Anyone can read the news too, so put no personal details in there. Anyone can also list the file names in the bucket **signs**. Its images are copied to this public repo, also those of drafts and hidden entries, and they stay there after you delete them in the bucket. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
+Anyone can read the published entries, with their YouTube, notes, audio and lyrics links: the page and this repo contain the database's address and public key. Drafts and hidden entries can't be read, and nothing can be changed that way. The backup of the table in this repo contains them too, but encrypted: only the owner's private key opens it. Its size, and when something changed, can be seen by anyone, and the workflow's log shows how many entries, drafts, news and schools there are. Anyone can read the news too, so put no personal details in there. Anyone can also list the file names in the bucket **signs**. Its images are copied to this public repo, also those of drafts and hidden entries, and they stay there after you delete them in the bucket. Former members keep access. This is accepted. To really cut access to a video, it has to be re-uploaded, because each unlisted video's own link stays valid.
 
 To cut access to notes, an MP3 or lyrics, change or stop the sharing in Google Drive. Notes links and hand signs from before the database are still in this repo's public git history.
 
