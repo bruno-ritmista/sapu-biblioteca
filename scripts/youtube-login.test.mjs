@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -84,27 +85,25 @@ test('saving: replaces or adds the one line, keeps all others and the line endin
   assert.equal(withToken('', 'new'), 'YT_REFRESH_TOKEN=new\n');
 });
 
-// Loaded into the script's process before the script: Google's answers and a browser that logs in at once.
-// Like a real browser, it keeps a spare connection open.
+// Loaded into the script's process before the script: Google's answers, and no browser is opened
 const FAKES = `
 import childProcess from 'node:child_process';
-import { EventEmitter, once } from 'node:events';
+import { EventEmitter } from 'node:events';
 import { syncBuiltinESMExports } from 'node:module';
-import net from 'node:net';
-const realFetch = fetch;
 globalThis.fetch = async url => {
   if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({access_token: 'test-access', refresh_token: 'test-refresh'});
   if (url.startsWith('https://www.googleapis.com/youtube/v3/channels')) return Response.json({items: [{snippet: {title: 'Test channel'}}]});
   throw new Error('unexpected request');
 };
-childProcess.spawn = (command, args) => {
-  const q = new URL(args.at(-1)).searchParams, address = q.get('redirect_uri');
-  const spare = net.connect(new URL(address).port, '127.0.0.1').on('error', () => {}).unref();
-  once(spare, 'connect').then(() => realFetch(address + '?' + new URLSearchParams({code: 'good', state: q.get('state')}))).then(res => res.text());
-  return Object.assign(new EventEmitter(), {unref() {}});
-};
+childProcess.spawn = () => Object.assign(new EventEmitter(), {unref() {}});
 syncBuiltinESMExports();
 `;
+// The browser instead: logs in at once and, like a real one, keeps a spare connection open
+async function visit(address) {
+  const q = new URL(address).searchParams, back = q.get('redirect_uri');
+  await once(net.connect(new URL(back).port, '127.0.0.1').on('error', () => {}), 'connect');
+  await (await fetch(`${back}?${new URLSearchParams({code: 'good', state: q.get('state')})}`)).text();
+}
 const ENV = '# mine\r\nYT_CLIENT_ID=test-client\r\nYT_CLIENT_SECRET=test-secret\r\nOTHER=1\r\n';
 
 // Runs the real script in a temporary folder. answer: typed at the question; null: the input is closed.
@@ -115,15 +114,18 @@ async function run(answer) {
     fs.writeFileSync(fakes, FAKES);
     const child = spawn(process.execPath, ['--import', pathToFileURL(fakes).href, path.join(import.meta.dirname, 'youtube-login.mjs')],
       {cwd: folder, env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(YT_|NODE_)/.test(k)))});
-    let output = '', asked = false;
+    let output = '', visited, asked = false;
     if (answer === null) child.stdin.end();
     for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', text => {
       output += text;
+      const [, address] = /^(https:\S+)\n/m.exec(output) ?? [];
+      if (address) visited ??= visit(address);
       if (answer !== null && !asked && output.includes('[y/N]')) { asked = true; child.stdin.write(answer + '\n'); }  // left open: the script must end by itself
     });
     const timer = setTimeout(() => child.kill(), 10_000);
     const [code] = await once(child, 'close');  // null: killed
     clearTimeout(timer);
+    await visited;
     return {code, output, env: fs.readFileSync(file, 'utf8')};
   } finally { fs.rmSync(folder, {recursive: true, force: true}); }
 }
