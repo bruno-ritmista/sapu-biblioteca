@@ -4,8 +4,9 @@
 -- can share a project with other tables. No ids, tokens or keys in here: this file is public.
 --
 -- Afterwards:
---  1. Storage: a PUBLIC bucket called "signs" for the hand-sign images. It needs no policies: files in a
---     public bucket open by address, while listing and uploading stay blocked.
+--  1. Storage: a PUBLIC bucket called "signs" for the hand-sign images. Files in a public
+--     bucket open by address. The policy for storage.objects below also lets anyone list them. Uploading,
+--     changing and deleting stay blocked: there is no policy for them.
 --  2. A long random token for the sync (apps-script/library-sync.js). Only its hash is stored here:
 --     insert into library_sync_secret values (encode(sha256(convert_to('THE TOKEN', 'UTF8')), 'hex'));
 
@@ -69,6 +70,9 @@ grant select on library_entries, library_news to anon;
 create policy "published entries are readable by anyone" on library_entries
   for select to anon using (status = 'published');
 create policy "news are readable by anyone" on library_news for select to anon using (true);
+-- The backup (scripts/backup-signs.mjs) has only the public key and must know which images exist
+create policy "hand signs can be listed by anyone" on storage.objects
+  for select to anon using (bucket_id = 'signs');
 
 -- A text as plain words: lower case, no accents, single spaces, a space at both ends.
 -- 'Império  Serrano (2010)' becomes ' imperio serrano 2010 '

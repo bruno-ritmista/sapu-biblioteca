@@ -20,11 +20,13 @@ There is no build step. The page is static HTML, CSS and JavaScript, and reads i
 |---|---|
 | `site/index.html` | The whole page |
 | `supabase/library.sql` | The database: tables, rules and who may read what |
-| `site/assets/` | Fonts and logo. `signs/` is no longer used by the page (the images are in the database's storage) and will be removed. |
+| `site/assets/` | Fonts and logo |
+| `backups/signs/` | Copies of the hand-sign images in the database's storage. Filled by a workflow, not by hand. |
 | `apps-script/` | The Apps Scripts that fill the database from YouTube, check the notes sharing, and read or change YouTube settings. Copies only: the running versions live in Google Apps Script. |
-| `scripts/` | Data checks run by the workflow, two scripts run by hand that check and set the YouTube settings (`youtube-check.mjs`, `youtube-set.mjs`), and a local preview (`preview.sh`) |
+| `scripts/` | Data checks run by the workflow, the backup of the hand signs (`backup-signs.mjs`), two scripts run by hand that check and set the YouTube settings (`youtube-check.mjs`, `youtube-set.mjs`), and a local preview (`preview.sh`) |
 | `tests/e2e/` | Browser tests with made-up entries |
 | `.github/workflows/pages.yml` | The workflow that checks and publishes the page |
+| `.github/workflows/backup-signs.yml` | The workflow that backs up the hand signs every day |
 
 ## Read next
 
