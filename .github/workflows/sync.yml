@@ -30,7 +30,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          SYNC_TOKEN: wrong-on-purpose  # temporary
         run: node scripts/library-sync.mjs
 
       # Last: Healthchecks.io mails the owner when no ping arrives, so only a finished sync may ping.
