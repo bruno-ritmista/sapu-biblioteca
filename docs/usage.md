@@ -244,7 +244,7 @@ The sync needs a login to YouTube, a token for the database and an address at He
 1. **GitHub environment.** Repo Settings, **Environments**, **New environment**, name `library-sync`. Under **Deployment branches and tags** choose **Selected branches and tags** and add only `main`. If `library-sync` already exists (GitHub creates it by itself, without this rule, when the workflow runs first), open it and set the rule too.
 2. **Google Cloud project.** Open console.cloud.google.com with the channel account and create a project.
    - **APIs & Services**, **Library**: enable **YouTube Data API v3**.
-   - **Google Auth Platform** (the consent screen): audience **External**. Then **Publish app**, so that it says **In production**. Do this **before** the login: in "Testing", a login expires after 7 days. Google doesn't have to verify the app.
+   - **Google Auth Platform** (the consent screen): audience **External**. Under **Branding**, first add `github.com` as an authorized domain, then this repo's address as the home page and the section "Privacy" of this file as the privacy policy: without them, Google doesn't let you publish. No logo, it would trigger a review. Then under **Audience** press **Publish app**, so that it says **In production**. Do this **before** the login: in "Testing", a login expires after 7 days. Google doesn't have to verify the app.
    - **Clients**, **Create client**, type **Desktop app**. Copy the client ID and the client secret now: Google may not show the secret again.
 3. **Client in `.env`.** In the repo folder on your computer, add to the file `.env` (git ignores it, never commit it):
 
