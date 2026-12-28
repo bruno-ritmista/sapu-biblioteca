@@ -195,7 +195,7 @@ If anything goes wrong (an image can't be downloaded, the list is empty, there i
 **Restore all images.**
 
 1. Repo on GitHub, **Code**, **Download ZIP**. Unpack it and check that the images are in `backups/signs/`.
-2. Only then delete the images that are still in the bucket **signs**. If the bucket is gone, create it with this name as a **public** bucket.
+2. Download the images that are still in the bucket **signs** to your PC, into another folder: the newest ones may not be in the backup yet. Only then delete them in the bucket. If the bucket is gone, create it with this name as a **public** bucket.
 3. Upload the content of `backups/signs/` to the bucket.
 4. Only in a new Supabase project where you haven't run the whole `supabase/library.sql`: run its policy "hand signs can be listed by anyone" in the **SQL Editor**. Without it, the next backup fails. If it answers "already exists", the policy is there and all is fine.
 
