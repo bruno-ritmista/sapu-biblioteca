@@ -1,12 +1,12 @@
 // Checks every video and playlist on the channel against scripts/youtube-rules.json and writes
 // the deviations to reports/ (see docs/youtube-settings.md). Never changes anything on YouTube:
 // that is scripts/youtube-set.mjs, which imports the functions below.
-// YouTube is reached through apps-script/admin-endpoint.js, which runs as the channel account.
 // Exit code 0: all fine, 1: deviations, 2: could not check.
-// Usage (repo root, .env with YT_BRIDGE_URL and YT_BRIDGE_TOKEN): node scripts/youtube-check.mjs
+// Usage (repo root, .env with the YouTube login): node scripts/youtube-check.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { youtube } from './youtube-api.mjs';
 
 const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 export const show = v => v === undefined || v === null ? '(unset)' : String(v);
@@ -158,19 +158,8 @@ export function reportMarkdown(dump, {videos, playlists, findings, cross, unchec
 
 export const loadRules = () => JSON.parse(fs.readFileSync(new URL('youtube-rules.json', import.meta.url), 'utf8'));
 
-export async function bridge(body) {
-  try { process.loadEnvFile('.env'); } catch {}  // the variables may also come from the environment
-  const {YT_BRIDGE_URL: url, YT_BRIDGE_TOKEN: token} = process.env;
-  if (!url || !token) throw new Error('Set YT_BRIDGE_URL and YT_BRIDGE_TOKEN in .env (see docs/youtube-settings.md, "One-time setup").');
-  // Apps Script answers a POST with a 302; fetch follows it as a GET, which returns the result
-  const res = await fetch(url, {method: 'POST', body: JSON.stringify({token, ...body})});
-  const out = await res.json().catch(() => null);
-  if (!res.ok || !out || out.error) throw new Error(`Apps Script ${body.action} failed: ${out?.error ?? 'HTTP ' + res.status + ', no JSON (deployed as a new version?)'}`);
-  return out;
-}
-
 async function main() {
-  const dump = await bridge({action: 'dump'}), result = check(dump, loadRules()), now = new Date();
+  const dump = await youtube({action: 'dump'}), result = check(dump, loadRules()), now = new Date();
   const dir = fileURLToPath(new URL('../reports/', import.meta.url));
   const file = path.join(dir, `youtube-check-${day(now)}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.md`);
   fs.mkdirSync(dir, {recursive: true});

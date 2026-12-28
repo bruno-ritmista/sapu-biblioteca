@@ -4,7 +4,8 @@
 import readline from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { bridge, buildUpdate, check, excluded, loadRules, settingName, show } from './youtube-check.mjs';
+import { youtube } from './youtube-api.mjs';
+import { buildUpdate, check, excluded, loadRules, settingName, show } from './youtube-check.mjs';
 
 const USAGE = `Usage (repo root), exactly one of:
   node scripts/youtube-set.mjs --all
@@ -50,9 +51,9 @@ export function selectItems({videos, playlists}, {all, ids, from, before}) {
 
 const line = f => `${f.item.snippet.title}  ${settingName(f.field)}: ${show(f.actual)}`;
 
-// The updates share the daily quota (10,000 units, 50 per update) with the hourly sync
+// YouTube allows 10,000 units a day, an update costs 50: 150 leave room for reading and for a few more by hand
 const MAX_PER_RUN = 150;
-const BATCH = 20;  // one request: Apps Script stops after 6 minutes, fetch gives up after 5
+const BATCH = 20;  // each batch is built from a new read: a small one leaves little time between reading and writing
 
 const fixable = (dump, rules) => check(dump, rules).findings.filter(f => 'value' in f);
 // Below, a group is all fixable findings of one item. Reads only the groups' items.
@@ -65,7 +66,7 @@ const wanted = group => JSON.stringify(group.map(f => [f.field, f.value]));
 // Writes the confirmed groups in batches, each built from a new read: what was read before the prompt
 // may be old, and an update would write the old title and description back. Never throws.
 // Returns {sent: groups that are or may be written, ok: every group was written}.
-export async function applyFixes(groups, rules, call = bridge) {
+export async function applyFixes(groups, rules, call = youtube) {
   const sent = [];
   let done = 0;
   for (let i = 0; i < groups.length; i += BATCH) {
@@ -104,7 +105,7 @@ export async function applyFixes(groups, rules, call = bridge) {
 
 // YouTube returns the old values for a while after an update (37 seconds seen): reads until they are gone.
 // Never throws: one failed read is no reason to stop. Returns whether everything is right.
-export async function verify(groups, rules, call = bridge, every = 5000, limit = 90_000) {
+export async function verify(groups, rules, call = youtube, every = 5000, limit = 90_000) {
   const ids = new Set(groups.map(([f]) => f.item.id)), end = Date.now() + limit;
   let left, error;
   do {
@@ -118,7 +119,7 @@ export async function verify(groups, rules, call = bridge, every = 5000, limit =
 }
 
 async function main(selection) {
-  const rules = loadRules(), dump = await bridge({action: 'dump'}), ids = new Set();
+  const rules = loadRules(), dump = await youtube({action: 'dump'}), ids = new Set();
   for (const i of selectItems(dump, selection))
     if (excluded(i, rules.exclude)) console.log(`Skipped (${rules.exclude}): ${i.snippet.title}`);
     else ids.add(i.id);
