@@ -2,8 +2,6 @@ name: Back up hand signs
 
 on:
   workflow_dispatch:
-  push:  # temporary: trial run before the merge
-    branches: [backup-signs]
   schedule:
     - cron: '23 4 * * *'  # daily, UTC. Not at the full hour: GitHub may drop runs then
 
