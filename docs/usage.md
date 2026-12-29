@@ -306,10 +306,10 @@ If anything goes wrong (an image can't be downloaded, the list is empty, there i
 | Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries and the news. The project's **secret** key must never be put anywhere here. |
 | YouTube sync | `.github/workflows/sync.yml`, every hour and by hand | Runs `scripts/library-sync.mjs`. Setup: "Setting up the YouTube sync" below. |
 | Login and token for the sync | GitHub **environment** `library-sync` (repo Settings, Environments), only for the branch `main`. Secrets: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (the login), `SYNC_TOKEN`, `LIBRARY_SYNC_HEALTHCHECK_URL` | The login belongs to the **channel's Google account**, because only that one sees the unlisted videos. It can only read. `SYNC_TOKEN` lets the sync write to the table; the database only knows its hash. |
-| Google Cloud project for the login | console.cloud.google.com, channel account | It has its own daily YouTube units, separate from the YouTube settings scripts. |
+| Google Cloud project for the logins | console.cloud.google.com, channel account | The sync and the YouTube settings scripts both use it. They share its 10,000 YouTube units per day. |
 | Mail when the sync stops | Healthchecks.io, one check: period 1 hour, grace time 1 day. Its address is in the secret `LIBRARY_SYNC_HEALTHCHECK_URL` | Keep the address secret: whoever knows it can fake a successful sync. |
 | Sharing check of the notes, audio and lyrics files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | It must be able to open every notes, audio and lyrics file, also those owned by other accounts. Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
-| YouTube settings scripts (local only) | `scripts/youtube-rules.json`, Apps Script `apps-script/admin-endpoint.js` (channel account), Script Property `ADMIN_TOKEN`, local `.env` | See [youtube-settings.md](youtube-settings.md). The token and `.env` are never committed. |
+| YouTube settings scripts (local only) | `scripts/youtube-rules.json`, local `.env` | See [youtube-settings.md](youtube-settings.md). `.env` holds their own login, which can change videos. It is never committed. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
 | Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds everything in `site/`. The workflow's last job, **deploy-app**, starts that deploy. |
 | Token that starts the events app's deploy | GitHub secret `APP_DEPLOY_TOKEN` | Expires: see "Renewing the events app token". |
@@ -340,6 +340,8 @@ The sync needs a login to YouTube, a token for the database and an address at He
    YT_CLIENT_ID=...
    YT_CLIENT_SECRET=...
    ```
+
+   If your editor asks for an encoding, choose **UTF-8**, not "UTF-8 with BOM": otherwise the scripts don't find the first line.
 4. **Login.** In the repo folder, run the command below. It needs Node.js 24 and the GitHub command line tool `gh`, logged in.
 
    ```
@@ -355,7 +357,7 @@ The sync needs a login to YouTube, a token for the database and an address at He
 6. **Healthchecks.io.** Create a check with period 1 hour and grace time 1 day. GitHub starts hourly runs late or skips some, so a shorter time gives false alarms. Run `gh secret set LIBRARY_SYNC_HEALTHCHECK_URL --env library-sync` and paste the check's ping address.
 7. Start the sync by hand (see "Get it right away") and check that the run is green.
 
-**Renew the login** (the sync fails with `invalid_grant`): step 4 again. It needs the client in `.env`. On another computer, or if `.env` is gone, first do step 3, with the client ID and secret from **Clients** in step 2 (create a new client if you no longer have the secret). A login ends if nobody uses it for 6 months, or if its access is removed in the Google account.
+**Renew the login** (the sync fails with `invalid_grant`): step 4 again. It needs the client in `.env`. On another computer, or if `.env` is gone, first do step 3, with the client ID and secret from **Clients** in step 2 (create a new client if you no longer have the secret). A login ends if nobody uses it for 6 months, or if its access is removed in the Google account. Removing it also ends the login of the [YouTube settings scripts](youtube-settings.md).
 
 **Renew the sync token** (it got lost, or someone else may know it): step 5 again with a new string, then start the sync by hand. If the run is green, remove the old token:
 
@@ -430,7 +432,7 @@ Two scripts on your computer check how the videos and playlists are set up on Yo
 
 ## If the Apps Script code changes
 
-Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`admin-endpoint.js`: channel account; `notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code.
+Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code.
 
 ## When something looks wrong
 
@@ -439,7 +441,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | "Die Liste konnte nicht geladen werden." | No internet, a Supabase outage, or the project is paused. Supabase pauses free projects that nobody uses for a week; the hourly sync normally prevents that. Open the project on supabase.com and press **Restore** or **Resume**. Then check why the sync stopped: see "New videos don't arrive in the table" below. |
 | The section Neuigkeiten is missing | The table `library_news` is empty, or it couldn't be loaded: then reload the page. |
 | New videos don't arrive in the table | Repo on GitHub, tab **Actions**, **Sync YouTube**. If the last run is green, start one by hand: GitHub starts hourly runs late or skips some. If it failed, open it and read the error (next row). |
-| A run of **Sync YouTube** fails | An error from YouTube changes nothing in the table. `invalid_grant`: the login has expired, renew it. `invalid token`: `SYNC_TOKEN` doesn't match the database, renew it. "Not set": a secret is missing in the environment `library-sync`. For all three see "Setting up the YouTube sync". "Report success to Healthchecks.io": the sync itself worked; check the secret `LIBRARY_SYNC_HEALTHCHECK_URL`. Any other error from YouTube or the database, also "no answer": often the next run works again. If the same error stays for a day, the check may be too strict: open an issue. |
+| A run of **Sync YouTube** fails | An error from YouTube changes nothing in the table. `invalid_grant`: the login has expired, renew it. `invalid token`: `SYNC_TOKEN` doesn't match the database, renew it. "Not set": a secret is missing in the environment `library-sync`. For all three see "Setting up the YouTube sync". "Report success to Healthchecks.io": the sync itself worked; check the secret `LIBRARY_SYNC_HEALTHCHECK_URL`. `quotaExceeded`: the daily YouTube units are used up, for example by two big runs of the settings script. It works again the next day. Any other error from YouTube or the database, also "no answer": often the next run works again. If the same error stays for a day, the check may be too strict: open an issue. |
 | A mail from Healthchecks.io says the library sync is down | No sync has succeeded for about a day. Repo on GitHub, tab **Actions**, **Sync YouTube**. The last run failed: see the row above. No runs since then: GitHub switches schedules off after 60 days without activity in a public repo. Press **Enable workflow**, then **Run workflow**. |
 | A new video still doesn't arrive | It is private on YouTube (also: scheduled), or the playlist is empty. |
 | An entry is not on the page | `status` is not `published`. |

@@ -186,7 +186,7 @@ test('selection: by id and by date, both days included, in local time', () => {
   assert.throws(() => ids(['--ids=last,nope']), /nope/);
 });
 
-// a stand-in for the Apps Script: channel = {id: video}; hook(body) may throw or change the channel first
+// a stand-in for youtube(): channel = {id: video}; hook(body) may throw or change the channel first
 const fake = (channel, hook = () => {}) => {
   const calls = [];
   const call = async body => {

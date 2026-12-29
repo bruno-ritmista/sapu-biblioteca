@@ -9,29 +9,21 @@ The library's sync only brings videos and playlists into the table. How they are
 
 ## One-time setup
 
-1. Open the **playlists** Apps Script project (channel account). Add a file `admin-endpoint.js` with the code from `apps-script/admin-endpoint.js`.
-2. Project Settings, **Script properties**: add `ADMIN_TOKEN` with a long random string (e.g. from a password manager). Anyone with this token and the `/exec` address can change the channel's video settings: keep it secret.
-3. Allow the project to change YouTube, not only to read it. Without this the check works, but every change is refused with a permission error.
-   - Project Settings: tick **Show "appsscript.json" manifest file in editor**. In that file, add this line after the `"dependencies"` block:
+The scripts log in to YouTube as the channel. They use the same Google Cloud project and client as the hourly sync, but their own login: it can change videos, the sync's login can only read.
 
-     ```
-     "oauthScopes": ["https://www.googleapis.com/auth/youtube"],
-     ```
-
-   - Add a file with this function, choose it above the code and press **Run**. Google asks for access: use the channel account and tick every box. Then delete the file.
-
-     ```js
-     function askForAccess() { ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); }
-     ```
-4. **Deploy**, **Manage deployments**, **edit the existing deployment**, Version: **New version**, **Deploy**. Do not create a new deployment: the `/exec` address must stay the same. For a few minutes Google may still answer with the old version ("no JSON"): try again.
-5. In the repo folder on your computer, create a file `.env` (git ignores it, never commit it):
+1. In the repo folder on your computer, the file `.env` must have the lines `YT_CLIENT_ID` and `YT_CLIENT_SECRET`. If not, do step 3 of "Setting up the YouTube sync" in [usage.md](usage.md). Take the client from the existing Google Cloud project, under **Clients**. Google may not show its secret again: if you no longer have it, create a new client there, type **Desktop app**. Don't create a second project: step 2 is only for when there is none yet.
+2. In the repo folder, run:
 
    ```
-   YT_BRIDGE_URL=https://script.google.com/macros/s/.../exec
-   YT_BRIDGE_TOKEN=the same string as ADMIN_TOKEN
+   node scripts/youtube-login.mjs write
    ```
 
-   `YT_BRIDGE_URL` is the project's web app address: in Apps Script, **Deploy**, **Manage deployments**, copy the **Web app** URL. It ends in `/exec`.
+   The browser opens. Choose the channel account. Google warns that it hasn't verified the app: **Advanced**, then continue. You have 5 minutes.
+3. The terminal shows the channel's name. Answer `y` if it is the library's channel. The script then adds the login to `.env` as `YT_REFRESH_TOKEN`. Any other answer stores nothing.
+
+**Renew the login** (the scripts say `invalid_grant` or `unauthorized_client`): steps 2 and 3 again. A login ends if nobody uses it for 6 months, or if its access is removed in the Google account. You also need a new one after you created a new client.
+
+**Keep `.env` secret.** Anyone who has it can change the channel's videos and playlists. If someone else may have it, open myaccount.google.com/permissions with the channel account and remove the access of the Google Cloud project. This ends **both** logins, also the one of the sync. Then renew both: here, and with "Renew the login" in [usage.md](usage.md).
 
 The scripts need Node.js 24 and nothing else. Run them from the repo folder.
 
@@ -63,7 +55,7 @@ Choose what to change in exactly one of these ways:
 - Changed something in YouTube Studio? Wait two minutes before you run the set script, or before you type `y` if it is already asking. It reads each video again just before it writes, but YouTube may still give it the old title or description, and it would write that back. If a video needs different changes than the ones you confirmed, it is skipped.
 - Selecting a playlist changes the playlist itself, not the videos in it.
 - It only applies the rules below. For any other value, use YouTube Studio.
-- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. Once they are gone, both scripts fail until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). The hourly sync has its own units and goes on. If more than 150 are left, run the same command again the next day.
+- **At most 150 changes to videos and playlists per run, and only one such big run a day.** Each changed video or playlist costs 50 of the 10,000 units YouTube allows per day. The hourly sync uses the same units. One big run (about 7,500 units) leaves enough for it. After a second one on the same day, the scripts and the sync can fail until the next day (the limit resets at midnight Pacific time, 9:00 in Germany). If more than 150 are left, run the same command again the next day.
 
 ## Skipping a video or playlist
 
