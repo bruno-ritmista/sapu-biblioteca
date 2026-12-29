@@ -22,7 +22,6 @@ There is no build step. The page is static HTML, CSS and JavaScript, and reads i
 | `supabase/library.sql` | The database: tables, rules and who may read what |
 | `site/assets/` | Fonts and logo |
 | `backups/` | The backup: copies of the hand-sign images (`signs/`), and the database's tables as an encrypted file (`library.json.gpg`). Filled by a workflow, not by hand. |
-| `apps-script/` | The Apps Script that checks the notes sharing. A copy only: the running version lives in Google Apps Script. |
 | `scripts/` | Data checks run by the workflow, the YouTube sync (`library-sync.mjs`), the backup of the hand signs (`backup-signs.mjs`) and of the tables (`backup-library.mjs`), two scripts run by hand that check and set the YouTube settings (`youtube-check.mjs`, `youtube-set.mjs`), the access to YouTube for the sync and these two (`youtube-api.mjs`, and `youtube-login.mjs`, run by hand), and a local preview (`preview.sh`) |
 | `tests/e2e/` | Browser tests with made-up entries |
 | `.github/workflows/pages.yml` | The workflow that checks and publishes the page |

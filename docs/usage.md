@@ -306,9 +306,9 @@ If anything goes wrong (an image can't be downloaded, the list is empty, there i
 | Database address and publishable key | `SUPABASE_URL` and `SUPABASE_KEY` in `site/index.html` | Made to be public: the key only reads published entries and the news. The project's **secret** key must never be put anywhere here. |
 | YouTube sync | `.github/workflows/sync.yml`, every hour and by hand | Runs `scripts/library-sync.mjs`. Setup: "Setting up the YouTube sync" below. |
 | Login and token for the sync | GitHub **environment** `library-sync` (repo Settings, Environments), only for the branch `main`. Secrets: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (the login), `SYNC_TOKEN`, `LIBRARY_SYNC_HEALTHCHECK_URL` | The login belongs to the **channel's Google account**, because only that one sees the unlisted videos. It can only read. `SYNC_TOKEN` lets the sync write to the table; the database only knows its hash. |
-| Google Cloud project for the logins | console.cloud.google.com, channel account | The sync and the YouTube settings scripts both use it. They share its 10,000 YouTube units per day. |
+| Google Cloud project for the logins and the Drive key | console.cloud.google.com, channel account | The sync and the YouTube settings scripts both use it. They share its 10,000 YouTube units per day. The key of the sharing check (below) is there too. |
 | Mail when the sync stops | Healthchecks.io, one check: period 1 hour, grace time 1 day. Its address is in the secret `LIBRARY_SYNC_HEALTHCHECK_URL` | Keep the address secret: whoever knows it can fake a successful sync. |
-| Sharing check of the notes, audio and lyrics files | Apps Script (`apps-script/notes-sharing-endpoint.js`), running under the **Google account that owns the notes** (not the channel account), read-only Drive access | It must be able to open every notes, audio and lyrics file, also those owned by other accounts. Setup steps are at the top of the file. Its address is in the GitHub secret `NOTES_SHARING_URL`. |
+| Sharing check of the notes, audio and lyrics files | GitHub secret `DRIVE_API_KEY`: an API key from the Google Cloud project above, only for the **Google Drive API** | It belongs to no login: it only sees files shared with **Anyone with the link**. Someone who has the key can use up its quota, but can't read anything that they couldn't open with the link. New key: in the project, **APIs & Services**, **Library**, enable **Google Drive API**. Then **Credentials**, **Create credentials**, **API key**, and under **API restrictions** choose only **Google Drive API**. In the repo folder, run `gh secret set DRIVE_API_KEY` and paste it. Then delete the old key. |
 | YouTube settings scripts (local only) | `scripts/youtube-rules.json`, local `.env` | See [youtube-settings.md](youtube-settings.md). `.env` holds their own login, which can change videos. It is never committed. |
 | Publishing | Repo Settings, Pages, Source = **GitHub Actions** | The github.io copy. |
 | Publishing in the events app | Release **site-bundle**, file `site.tar.gz` (written by the workflow on `main`) | The events app's deploy (Sapucaiu-no-Samba/sapucaiu) unpacks it into `/bibliothek/`. It holds everything in `site/`. The workflow's last job, **deploy-app**, starts that deploy. |
@@ -430,10 +430,6 @@ Browser tests in `tests/e2e/` open the page in a hidden Chromium and click throu
 
 Two scripts on your computer check how the videos and playlists are set up on YouTube (visibility, embedding, ...) and correct them. Setup, commands and rules: [youtube-settings.md](youtube-settings.md).
 
-## If the Apps Script code changes
-
-Editing a file in `apps-script/` in the repo does **not** change the running script. Copy the new code into its Apps Script project (`notes-sharing-endpoint.js`: notes account), then **Deploy, Manage deployments, New version**. Without a new version the web address keeps running the old code.
-
 ## When something looks wrong
 
 | Symptom | Likely cause and fix |
@@ -458,7 +454,7 @@ Editing a file in `apps-script/` in the repo does **not** change the running scr
 | The run fails at "deploy-app", step "Start the events app's deploy" | `APP_DEPLOY_TOKEN` is missing, expired or not approved. The github.io copy is already updated, the events app still shows its old library. Renew the token (see "Renewing the events app token"), then **Re-run failed jobs**. Or run **Deploy to GitHub Pages** in the events app's repo by hand. |
 | The run does not start | Only the repo owner can start it. |
 | The run fails at "Test the check scripts" | A change in `scripts/check-notes.mjs`, `library-sync.mjs`, `youtube-api.mjs` or `youtube-login.mjs` broke a test. Run `node --test scripts/check-notes.test.mjs scripts/library-sync.test.mjs` on your computer to see which one fails. |
-| "Check notes, audio and lyrics links" fails | The run page lists the id of each entry with a bad link, and whether it is the notes, the audio or the lyrics. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "notes Apps Script gave no sharing info": check the `NOTES_SHARING_URL` secret and that `apps-script/notes-sharing-endpoint.js` is deployed. |
+| "Check notes, audio and lyrics links" fails | The run page lists the id of each entry with a bad link, and whether it is the notes, the audio or the lyrics. In the Table Editor: **Filter**, `id` equals that id. Then in Google Drive: Share, General access, "Anyone with the link", role **Viewer**. "Google Drive gave no sharing info" or "`DRIVE_API_KEY` is not set": the links may be fine. "HTTP 400" or "HTTP 403": check the key, see "Sharing check" in "Settings: where each one lives". "no answer" or "HTTP 5…": run it again later. |
 
 ## Privacy
 

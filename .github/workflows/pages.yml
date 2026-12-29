@@ -49,7 +49,7 @@ jobs:
       - name: Check notes, audio and lyrics links
         continue-on-error: ${{ github.ref == 'refs/heads/main' }}
         env:
-          NOTES_SHARING_URL: ${{ secrets.NOTES_SHARING_URL }}
+          DRIVE_API_KEY: ${{ secrets.DRIVE_API_KEY }}
         run: node scripts/check-notes.mjs "$RUNNER_TEMP/entries.json"
 
       # Opens the page in headless Chrome with the real data: it must show one card per published entry.
