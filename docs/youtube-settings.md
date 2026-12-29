@@ -11,7 +11,7 @@ The library's sync only brings videos and playlists into the table. How they are
 
 The scripts log in to YouTube as the channel. They use the same Google Cloud project and client as the hourly sync, but their own login: it can change videos, the sync's login can only read.
 
-1. In the repo folder on your computer, the file `.env` must have the lines `YT_CLIENT_ID` and `YT_CLIENT_SECRET`. If not, do step 3 of "Setting up the YouTube sync" in [usage.md](usage.md). Take the client from the existing Google Cloud project, under **Clients**. Google may not show its secret again: if you no longer have it, create a new client there. Don't create a second project: step 2 is only for when there is none yet.
+1. In the repo folder on your computer, the file `.env` must have the lines `YT_CLIENT_ID` and `YT_CLIENT_SECRET`. If not, do step 3 of "Setting up the YouTube sync" in [usage.md](usage.md). Take the client from the existing Google Cloud project, under **Clients**. Google may not show its secret again: if you no longer have it, create a new client there, type **Desktop app**. Don't create a second project: step 2 is only for when there is none yet.
 2. In the repo folder, run:
 
    ```

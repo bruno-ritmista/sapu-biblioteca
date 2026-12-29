@@ -122,6 +122,8 @@ test("dump: gaps in one playlist's items are fine, an error there is not", async
   assert.deepEqual(playlists[0].items.map(i => i.title), ['first', 'last']);
   for (const [bad, message] of [[() => refused(403, 'Quota exceeded.'), /HTTP 403/], [() => new Response('<html>'), /can't be read/]])
     await assert.rejects(youtube({action: 'dump'}, of(page => page === 'C' ? bad() : json(GAPS[page])).fetch), message);
+  let asked = 0;  // the same page again and again would use up the day's units
+  await assert.rejects(youtube({action: 'dump'}, of(() => ++asked > 5 ? refused(403, 'Quota exceeded.') : json({items: [], nextPageToken: 'A'})).fetch), /same page/);
 });
 
 test('dump: gaps anywhere else throw, never a part of the list', async () => {

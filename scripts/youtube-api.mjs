@@ -52,6 +52,7 @@ export async function readAll(resource, params, accessToken, fetchFn = fetch, ga
     const page = await read(resource, {...params, maxResults: 50, ...pageToken && {pageToken}}, accessToken, fetchFn);
     if (!gaps && !Array.isArray(page.items)) throw new Error(`YouTube (${resource}): the answer has no list of items`);
     if (!gaps && pageToken && !page.items.length) throw new Error(`YouTube (${resource}): an announced page is empty`);
+    if (gaps && pageToken && page.nextPageToken === pageToken) throw new Error(`YouTube (${resource}): the same page again and again`);
     all.push(...page.items ?? []);
     pageToken = page.nextPageToken;
   } while (pageToken);
