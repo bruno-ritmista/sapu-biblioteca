@@ -51,7 +51,7 @@ export function selectItems({videos, playlists}, {all, ids, from, before}) {
 
 const line = f => `${f.item.snippet.title}  ${settingName(f.field)}: ${show(f.actual)}`;
 
-// YouTube allows 10,000 units a day, an update costs 50: 150 leave room for reading and for a few more by hand
+// The updates share the daily quota (10,000 units, 50 per update) with the hourly sync
 const MAX_PER_RUN = 150;
 const BATCH = 20;  // each batch is built from a new read: a small one leaves little time between reading and writing
 
