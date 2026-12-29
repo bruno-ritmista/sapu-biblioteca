@@ -57,7 +57,8 @@ test('dump: every page of videos, playlists and playlist items, at most 50 ids p
   assert.equal(of1[70].privacyStatus, undefined);
   assert.deepEqual(g.of('videos').map(r => r.q.id.split(',').length), [50, 50, 20]);
   assert.equal(g.of('videos')[0].q.part, 'snippet,status,paidProductPlacementDetails,localizations');
-  assert.equal(g.of('playlists')[0].q.part, 'snippet,status,contentDetails,localizations');
+  for (const {q} of g.of('playlists')) assert.deepEqual([q.part, q.mine], ['snippet,status,contentDetails,localizations', 'true']);
+  for (const {q} of g.of('playlistItems')) assert.equal(q.part, q.playlistId === 'UU' ? 'contentDetails' : 'snippet,status');
   assert.deepEqual(g.of('token', 'POST').map(r => r.body),
     [{client_id: 'test-client', client_secret: 'test-secret', refresh_token: 'test-refresh', grant_type: 'refresh_token'}]);
 });
@@ -111,9 +112,30 @@ test('dump: a failed request for some of the videos throws, never a part of the 
   assert.match(await failure(r => r.name === 'videos' && r.q.id.startsWith('v50,') && refused(403, 'Quota exceeded.')), /YouTube \(videos\): HTTP 403, Quota exceeded\./);
 });
 
-test('an expired login says how to log in again', async () => {
-  assert.match(await failure(r => r.name === 'token' && json({error: 'invalid_grant', error_description: 'Token has been expired or revoked.'}, 400)),
-    /invalid_grant[^]*node scripts\/youtube-login\.mjs write/);
+// An empty page, one without a list, then the rest
+const GAPS = {'': {items: [entry('v0', 'first', {privacyStatus: 'public'})], nextPageToken: 'A'}, A: {items: [], nextPageToken: 'B'},
+  B: {nextPageToken: 'C'}, C: {items: [entry('v1', 'last', {privacyStatus: 'public'})]}};
+
+test("dump: gaps in one playlist's items are fine, an error there is not", async () => {
+  const of = answer => google({videos: [video('v0')], playlists: [list('p1')], items: {UU: [entry('v0', 'first')]}}, r => r.q.playlistId === 'p1' && answer(r.q.pageToken ?? ''));
+  const {playlists} = await youtube({action: 'dump'}, of(page => json(GAPS[page])).fetch);
+  assert.deepEqual(playlists[0].items.map(i => i.title), ['first', 'last']);
+  for (const [bad, message] of [[() => refused(403, 'Quota exceeded.'), /HTTP 403/], [() => new Response('<html>'), /can't be read/]])
+    await assert.rejects(youtube({action: 'dump'}, of(page => page === 'C' ? bad() : json(GAPS[page])).fetch), message);
+});
+
+test('dump: gaps anywhere else throw, never a part of the list', async () => {
+  for (const page of [{items: []}, {}]) {
+    assert.match(await failure(r => r.q.playlistId === 'UU' && r.q.pageToken === '50' && json(page)), /YouTube \(playlistItems\)/);
+    assert.match(await failure(r => r.name === 'playlists' && json(r.q.pageToken ? page : {items: [], nextPageToken: 'A'})), /YouTube \(playlists\)/);
+  }
+  assert.match(await failure(r => r.name === 'videos' && json({})), /YouTube \(videos\)/);
+});
+
+// unauthorized_client: .env has a new client, but still the login of the old one
+for (const error of ['invalid_grant', 'unauthorized_client']) test(`a login that no longer works says how to log in again: ${error}`, async () => {
+  assert.match(await failure(r => r.name === 'token' && json({error, error_description: 'Some reason.'}, 400)),
+    new RegExp(`${error}[^]*node scripts/youtube-login\\.mjs write`));
 });
 
 test('a missing variable gives the place in the docs', async () => {

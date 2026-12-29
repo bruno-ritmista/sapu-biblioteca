@@ -44,15 +44,15 @@ export async function ownChannel(part, accessToken, fetchFn = fetch) {
   return items[0];
 }
 
-// Every item of a list, from all its pages
-export async function readAll(resource, params, accessToken, fetchFn = fetch) {
+// Every item of a list, from all its pages. gaps: a page may be empty or have no list
+export async function readAll(resource, params, accessToken, fetchFn = fetch, gaps = false) {
   const all = [];
   let pageToken;
   do {
     const page = await read(resource, {...params, maxResults: 50, ...pageToken && {pageToken}}, accessToken, fetchFn);
-    if (!Array.isArray(page.items)) throw new Error(`YouTube (${resource}): the answer has no list of items`);
-    if (pageToken && !page.items.length) throw new Error(`YouTube (${resource}): an announced page is empty`);
-    all.push(...page.items);
+    if (!gaps && !Array.isArray(page.items)) throw new Error(`YouTube (${resource}): the answer has no list of items`);
+    if (!gaps && pageToken && !page.items.length) throw new Error(`YouTube (${resource}): an announced page is empty`);
+    all.push(...page.items ?? []);
     pageToken = page.nextPageToken;
   } while (pageToken);
   return all;
@@ -72,7 +72,7 @@ export async function youtube(body, fetchFn = fetch) {
   if (!client_id || !client_secret || !refresh_token)
     throw new Error('Set YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN in .env (see "One-time setup" in docs/youtube-settings.md).');
   const {access_token: login} = await requestToken({client_id, client_secret, refresh_token, grant_type: 'refresh_token'}, fetchFn).catch(e => {
-    throw e.message.includes('invalid_grant') ? new Error(`${e.message}\nLog in again: node scripts/youtube-login.mjs write`) : e;
+    throw /invalid_grant|unauthorized_client/.test(e.message) ? new Error(`${e.message}\nLog in again: node scripts/youtube-login.mjs write`) : e;
   });
 
   if (body.action === 'update') {
@@ -106,7 +106,8 @@ export async function youtube(body, fetchFn = fetch) {
   const playlists = await list('playlists', {part: PLAYLIST, mine: true});
   for (const p of playlists)
     // deleted videos come back titled "Deleted video" without a privacy status
-    p.items = (await list('playlistItems', {part: 'snippet,status', playlistId: p.id}))
+    // gaps are fine here: one odd playlist must not stop both scripts, and its items are only reported, never changed
+    p.items = (await readAll('playlistItems', {part: 'snippet,status', playlistId: p.id}, login, fetchFn, true))
       .map(i => ({videoId: i.snippet.resourceId.videoId, title: i.snippet.title, privacyStatus: i.status?.privacyStatus}));
   return {videos: await byId('videos', VIDEO, ids), playlists};
 }
