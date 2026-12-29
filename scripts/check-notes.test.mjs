@@ -1,6 +1,11 @@
 // node --test scripts/check-notes.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { check } from './check-notes.mjs';
 
 // the id doubles as the expected verdict: bad-... must be reported, ok-... must not
@@ -61,8 +66,17 @@ test('asks for each file once, with the key only in the header', async () => {
   assert.deepEqual(asked.map(a => a.id).sort(), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'L'].map(c => c.repeat(12)));
 });
 
-test('fails without a key when there are Google links', async () => {
-  assert.equal((await check(entries, '', fakeFetch())).at(-1), 'DRIVE_API_KEY is not set: cannot check Google sharing');
+test('asks for both rights, also of files in shared drives', async () => {
+  let asked;
+  await check(entries, KEY, fakeFetch((id, url) => { asked = new URL(url).searchParams; return viewer; }));
+  assert.equal(asked.get('fields'), 'capabilities(canEdit,canComment)');
+  assert.equal(asked.get('supportsAllDrives'), 'true');  // without it, files in a shared drive answer 404
+});
+
+test('without a key: its own message, keeps earlier errors, blames no entry', async () => {
+  const two = [{id: 'e0', notes_url: 'http://example.com/f.pdf'}, {id: 'e1', notes_url: 'https://drive.google.com/file/d/BBBBBBBBBBBB/view'}];
+  assert.deepEqual(await check(two, '', fakeFetch()),
+    ['malformed (must be an https:// link): notes of entry e0', 'DRIVE_API_KEY is not set: cannot check Google sharing']);
 });
 
 // A problem with the key or with Google says nothing about an entry, and must never pass as fine
@@ -76,7 +90,8 @@ for (const [name, drive, message] of [
   ['a server error', () => ({ok: false, status: 500, json: async () => JSON.parse('<html>')}), 'HTTP 500'],
   ['an unreadable answer', () => ({ok: true, status: 200, json: async () => JSON.parse('<html>')}), 'HTTP 200'],
   ['an empty answer', () => answer(200, {}), 'HTTP 200'],
-  ['an answer with only one of the two', () => answer(200, {capabilities: {canEdit: false}}), 'HTTP 200'],
+  ['an answer without canComment', () => answer(200, {capabilities: {canEdit: false}}), 'HTTP 200'],
+  ['an answer without canEdit', () => answer(200, {capabilities: {canComment: false}}), 'HTTP 200'],
 ]) test(`${name}: its own message, blames no entry`, async () => {
   const three = ['CCCCCCCCCCCC', 'AAAAAAAAAAAA', 'BBBBBBBBBBBB'].map((id, i) => ({id: 'e' + i, notes_url: `https://drive.google.com/file/d/${id}/view`}));
   // only the second file gets the bad answer: what was found before stays, the third is not asked
@@ -90,4 +105,15 @@ test('passes on the resourcekey of a link, but only a well-formed one', async ()
   const links = ['AAAAAAAAAAAA/view?usp=sharing&resourcekey=0-aB_c&x=1', 'BBBBBBBBBBBB/view?resourcekey=0-a%0Ab,x/y', 'CCCCCCCCCCCC/view'];
   assert.deepEqual(await check(links.map((l, id) => ({id, notes_url: 'https://drive.google.com/file/d/' + l})), KEY, drive), []);
   assert.deepEqual(sent, {AAAAAAAAAAAA: 'AAAAAAAAAAAA/0-aB_c', BBBBBBBBBBBB: undefined, CCCCCCCCCCCC: undefined});
+});
+
+test('the script itself ends with exit code 1 on errors', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-notes-'));
+  t.after(() => fs.rmSync(dir, {recursive: true}));
+  const file = path.join(dir, 'entries.json');
+  fs.writeFileSync(file, JSON.stringify([{id: 'e0', notes_url: 'https://drive.google.com/file/d/AAAAAAAAAAAA/view'}]));
+  const script = fileURLToPath(new URL('./check-notes.mjs', import.meta.url));
+  const run = spawnSync(process.execPath, [script, file], {env: {}, encoding: 'utf8'});  // no key: asks nobody
+  assert.equal(run.stdout, '::error::Link check: DRIVE_API_KEY is not set: cannot check Google sharing\n');
+  assert.equal(run.status, 1);
 });

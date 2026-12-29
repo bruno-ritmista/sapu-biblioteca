@@ -41,7 +41,7 @@ export async function check(entries, key, fetchFn = fetch) {
   for (const [id, [link, where]] of ids) {
     const headers = {'X-Goog-Api-Key': key}, resourceKey = new URL(link).searchParams.get('resourcekey') ?? '';  // some older files need it
     if (/^[\w-]+$/.test(resourceKey)) headers['X-Goog-Drive-Resource-Keys'] = `${id}/${resourceKey}`;
-    const res = await fetchFn(`https://www.googleapis.com/drive/v3/files/${id}?fields=capabilities(canEdit,canComment)`, {headers}).catch(() => null);
+    const res = await fetchFn(`https://www.googleapis.com/drive/v3/files/${id}?fields=capabilities(canEdit,canComment)&supportsAllDrives=true`, {headers}).catch(() => null);
     if (res?.status === 404) { errors.push(`not reachable (private or deleted, needs "Anyone with the link"): ${where}`); continue; }
     const body = await res?.json().catch(() => null), {canEdit, canComment} = res?.ok && body?.capabilities || {};
     if (typeof canEdit !== 'boolean' || typeof canComment !== 'boolean') {  // says nothing about the entry, e.g. a wrong key
