@@ -1,4 +1,5 @@
 // node --test scripts/youtube-api.test.mjs
+// youtube(), for the settings scripts. The shared parts (login, all pages, errors) are tested in library-sync.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { youtube } from './youtube-api.mjs';
@@ -87,49 +88,38 @@ test('update: one refused by YouTube comes back with its message, the others are
   const g = google({}, r => r.body?.id === 'v2' && refused(403, 'The request is not <b>allowed</b>.'));
   const res = await youtube({action: 'update', videos: ['v1', 'v2', 'v3'].map(id => change(id)), playlists: [change('p1')]}, g.fetch);
   assert.deepEqual(res, {
-    videos: [{id: 'v1', ok: true}, {id: 'v2', ok: false, error: 'HTTP 403: The request is not <b>allowed</b>.'}, {id: 'v3', ok: true}],
+    videos: [{id: 'v1', ok: true}, {id: 'v2', ok: false, error: 'YouTube (videos): HTTP 403, The request is not <b>allowed</b>.'}, {id: 'v3', ok: true}],
     playlists: [{id: 'p1', ok: true}],
   });
 });
 
 test('update: one without an answer throws', async () => {
   const g = google({}, r => { if (r.body?.id === 'v2') throw new TypeError('fetch failed'); });
-  await assert.rejects(youtube({action: 'update', videos: ['v1', 'v2', 'v3'].map(id => change(id)), playlists: []}, g.fetch), /fetch failed/);
+  await assert.rejects(youtube({action: 'update', videos: ['v1', 'v2', 'v3'].map(id => change(id)), playlists: []}, g.fetch), /YouTube \(videos\): no answer/);
   assert.equal(g.of('videos', 'PUT').length, 2);
 });
 
-const channelOf = n => { const videos = many(n, i => video(`v${i}`)); return {videos, items: {UU: videos.map(v => entry(v.id, v.snippet.title))}}; };
-const secrets = /test-(secret|refresh|access)/;
-const failure = async (before, body = {action: 'dump'}) => {
-  const e = await youtube(body, google(channelOf(120), before).fetch).then(() => assert.fail('no error'), e => e);
-  assert.doesNotMatch(e.message, secrets);
+const failure = async before => {
+  const videos = many(120, i => video(`v${i}`));
+  const g = google({videos, items: {UU: videos.map(v => entry(v.id, v.snippet.title))}}, before);
+  const e = await youtube({action: 'dump'}, g.fetch).then(() => assert.fail('no error'), e => e);
+  assert.doesNotMatch(e.message, /test-(secret|refresh|access)/);
   return e.message;
 };
 
-test('dump: a page that fails throws, never a part of the list', async () => {
-  const page2 = answer => r => r.name === 'playlistItems' && r.q.pageToken === '50' && answer();
-  assert.match(await failure(page2(() => refused(403, 'Quota exceeded.'))), /playlistItems.*HTTP 403: Quota exceeded\./);
-  assert.match(await failure(page2(() => new Response('<html>', {status: 502}))), /playlistItems.*HTTP 502/);
-  assert.match(await failure(page2(() => new Response('<html>'))), /playlistItems.*HTTP 200/);
-  assert.match(await failure(page2(() => { throw new TypeError('fetch failed'); })), /fetch failed/);
+test('dump: a failed request for some of the videos throws, never a part of the list', async () => {
+  assert.match(await failure(r => r.name === 'videos' && r.q.id.startsWith('v50,') && refused(403, 'Quota exceeded.')), /YouTube \(videos\): HTTP 403, Quota exceeded\./);
 });
 
-test('dump: a login without a channel gives a clear message', async () => {
-  assert.match(await failure(r => r.name === 'channels' && json({})), /no YouTube channel.*youtube-login\.mjs/);
+test('an expired login says how to log in again', async () => {
+  assert.match(await failure(r => r.name === 'token' && json({error: 'invalid_grant', error_description: 'Token has been expired or revoked.'}, 400)),
+    /invalid_grant[^]*node scripts\/youtube-login\.mjs write/);
 });
 
-test('an expired login says to log in again, any other refused login says why', async () => {
-  const token = (...answer) => r => r.name === 'token' && json(...answer);
-  assert.match(await failure(token({error: 'invalid_grant', error_description: 'Token has been expired or revoked.'}, 400)),
-    /expired or was revoked.*node scripts\/youtube-login\.mjs/);
-  assert.match(await failure(token({error: 'invalid_client', error_description: 'The OAuth client was not found.'}, 401)), /invalid_client.*not found/);
-  assert.match(await failure(r => r.name === 'token' && new Response('<html>', {status: 503})), /HTTP 503/);
-});
-
-test('a missing variable is named, with the place in the docs', async () => {
+test('a missing variable gives the place in the docs', async () => {
   const saved = process.env.YT_REFRESH_TOKEN, folder = process.cwd();
   delete process.env.YT_REFRESH_TOKEN;
   process.chdir(import.meta.dirname);  // a folder without .env
-  try { assert.match(await failure(), /YT_REFRESH_TOKEN.*docs\/youtube-settings\.md, "One-time setup"/); }
+  try { assert.match(await failure(), /YT_REFRESH_TOKEN in \.env \(see "One-time setup" in docs\/youtube-settings\.md\)/); }
   finally { process.chdir(folder); process.env.YT_REFRESH_TOKEN = saved; }
 });
