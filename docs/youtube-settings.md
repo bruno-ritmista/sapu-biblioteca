@@ -11,7 +11,7 @@ The library's sync only brings videos and playlists into the table. How they are
 
 The scripts log in to YouTube as the channel. They use the same Google Cloud project and client as the hourly sync, but their own login: it can change videos, the sync's login can only read.
 
-1. In the repo folder on your computer, the file `.env` must have the lines `YT_CLIENT_ID` and `YT_CLIENT_SECRET`. If not, do steps 2 and 3 of "Setting up the YouTube sync" in [usage.md](usage.md).
+1. In the repo folder on your computer, the file `.env` must have the lines `YT_CLIENT_ID` and `YT_CLIENT_SECRET`. If not, do step 3 of "Setting up the YouTube sync" in [usage.md](usage.md). Take the client from the existing Google Cloud project, under **Clients**. Google may not show its secret again: if you no longer have it, create a new client there. Don't create a second project: step 2 is only for when there is none yet.
 2. In the repo folder, run:
 
    ```
@@ -21,7 +21,7 @@ The scripts log in to YouTube as the channel. They use the same Google Cloud pro
    The browser opens. Choose the channel account. Google warns that it hasn't verified the app: **Advanced**, then continue. You have 5 minutes.
 3. The terminal shows the channel's name. Answer `y` if it is the library's channel. The script then adds the login to `.env` as `YT_REFRESH_TOKEN`. Any other answer stores nothing.
 
-**Renew the login** (the scripts say `invalid_grant`): steps 2 and 3 again. A login ends if nobody uses it for 6 months, or if its access is removed in the Google account.
+**Renew the login** (the scripts say `invalid_grant` or `unauthorized_client`): steps 2 and 3 again. A login ends if nobody uses it for 6 months, or if its access is removed in the Google account. You also need a new one after you created a new client.
 
 **Keep `.env` secret.** Anyone who has it can change the channel's videos and playlists. If someone else may have it, open myaccount.google.com/permissions with the channel account and remove the access of the Google Cloud project. This ends **both** logins, also the one of the sync. Then renew both: here, and with "Renew the login" in [usage.md](usage.md).
 
