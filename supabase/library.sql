@@ -9,6 +9,8 @@
 --     changing and deleting stay blocked: there is no policy for them.
 --  2. A long random token for the sync (scripts/library-sync.mjs). Only its hash is stored here:
 --     insert into library_sync_secret values (encode(sha256(convert_to('THE TOKEN', 'UTF8')), 'hex'));
+--  3. Another long random token, for the backup (scripts/backup-library.mjs). Again only its hash:
+--     insert into library_backup_secret values (encode(sha256(convert_to('THE TOKEN', 'UTF8')), 'hex'));
 
 begin;  -- all or nothing: an error halfway leaves nothing behind
 
@@ -51,6 +53,7 @@ create table library_entries (
 );
 
 create table library_sync_secret (token_hash text primary key);  -- sha256, never the token itself
+create table library_backup_secret (token_hash text primary key);  -- same. Not the sync's token: this one can only read
 
 -- News above the search bar. The page shows the highest id first and reopens a closed section when a
 -- higher one appears, so ids must only grow
@@ -62,9 +65,10 @@ create table library_news (
 -- Visitors (the role "anon": anyone with the page's public key) may read published entries and the news, nothing else.
 alter table library_schools     enable row level security;  -- no policy: no access
 alter table library_sync_secret enable row level security;  -- same
+alter table library_backup_secret enable row level security;  -- same
 alter table library_entries     enable row level security;
 alter table library_news        enable row level security;
-revoke all on library_schools, library_sync_secret, library_entries, library_news from anon, authenticated;
+revoke all on library_schools, library_sync_secret, library_backup_secret, library_entries, library_news from anon, authenticated;
 grant select on library_entries, library_news to anon;
 -- not on_youtube: YouTube's list can come back short, so only the maintainer takes an entry off the page
 create policy "published entries are readable by anyone" on library_entries
@@ -156,5 +160,23 @@ begin
 end $$;
 revoke execute on function library_sync(text, jsonb) from public, authenticated;
 grant execute on function library_sync(text, jsonb) to anon;
+
+-- Called by scripts/backup-library.mjs. Returns everything the maintainer wrote, also drafts and hidden entries, as one
+-- JSON value: the API's row limit can't cut it off. Always in the same order: the script compares it with the last backup.
+create function library_backup(p_token text)
+returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  if not exists (select 1 from library_backup_secret
+                 where token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')) then
+    raise exception 'invalid token';
+  end if;
+  return jsonb_build_object(
+    'entries', (select coalesce(jsonb_agg(to_jsonb(e) order by e.id), '[]') from library_entries e),
+    'news',    (select coalesce(jsonb_agg(to_jsonb(n) order by n.id), '[]') from library_news n),
+    'schools', (select coalesce(jsonb_agg(to_jsonb(s) order by s.name), '[]') from library_schools s));
+end $$;
+revoke execute on function library_backup(text) from public, authenticated;
+grant execute on function library_backup(text) to anon;
 
 commit;
