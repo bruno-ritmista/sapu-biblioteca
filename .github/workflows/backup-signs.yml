@@ -1,4 +1,6 @@
-name: Back up hand signs
+# The hand-sign images and the library's tables, in one commit. The file keeps its old name: GitHub starts a workflow on
+# a branch only if main has a file of this name
+name: Back up library
 
 on:
   workflow_dispatch:
@@ -6,7 +8,7 @@ on:
     - cron: '23 4 * * *'  # daily, UTC. Not at the full hour: GitHub may drop runs then
 
 permissions:
-  contents: write  # commit the images
+  contents: write  # commit the backup
 
 concurrency:
   group: backup-signs
@@ -15,30 +17,46 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 10  # more than the steps' own limits together: a hanging download must not keep the rest from being saved
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}  # the branch as it is now: a re-run would take its old commit, and the push would be refused again
 
-      - name: Test the backup script
+      - name: Test the images' script
+        timeout-minutes: 1
         run: node --test scripts/backup-signs.test.mjs
 
       - name: Copy the images
+        timeout-minutes: 3
         run: node scripts/backup-signs.mjs
 
-      # A refused push (main moved on in the meantime) fails the run: the next one tries again
-      - name: Commit changed images
+      # !cancelled(): the table is also saved when the images failed, and what worked is committed. Its test is in the
+      # same step, so that a broken script never runs. The log is public: the script prints only counts
+      - name: Test the table's script and save the table
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        env:
+          LIBRARY_BACKUP_TOKEN: ${{ secrets.LIBRARY_BACKUP_TOKEN }}
         run: |
-          git add -f backups/signs  # -f: .gitignore would skip some file types without an error
-          if git diff --cached --quiet; then echo "No image changed."; exit 0; fi
+          node --test scripts/backup-library.test.mjs
+          node scripts/backup-library.mjs
+
+      # Both scripts leave their files alone when they fail, so whatever is there is good.
+      # A refused push (main moved on in the meantime) fails the run: the next one tries again
+      - name: Commit what changed
+        if: ${{ !cancelled() }}
+        run: |
+          git add -f backups  # -f: .gitignore would skip some file types without an error
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Back up hand signs"
+          git commit -m "Back up library"
           git push
 
       # Last, and also without a change: Healthchecks.io mails the owner when no ping arrives, so only a
-      # finished backup may ping. Never print the address: whoever knows it can fake a ping.
+      # finished backup may ping. Without an "if", this step is skipped when any step before it failed.
+      # Never print the address: whoever knows it can fake a ping.
       - name: Report success to Healthchecks.io
         env:
           PING_URL: ${{ secrets.BACKUP_SIGN_HEALTHCHECK_URL }}

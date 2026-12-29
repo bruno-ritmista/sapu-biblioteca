@@ -21,13 +21,13 @@ There is no build step. The page is static HTML, CSS and JavaScript, and reads i
 | `site/index.html` | The whole page |
 | `supabase/library.sql` | The database: tables, rules and who may read what |
 | `site/assets/` | Fonts and logo |
-| `backups/signs/` | Copies of the hand-sign images in the database's storage. Filled by a workflow, not by hand. |
+| `backups/` | The backup: copies of the hand-sign images (`signs/`), and the database's tables as an encrypted file (`library.json.gpg`). Filled by a workflow, not by hand. |
 | `apps-script/` | The Apps Scripts that check the notes sharing, and read or change YouTube settings. Copies only: the running versions live in Google Apps Script. |
-| `scripts/` | Data checks run by the workflow, the YouTube sync (`library-sync.mjs`, `youtube-api.mjs`) and its login, run by hand (`youtube-login.mjs`), the backup of the hand signs (`backup-signs.mjs`), two scripts run by hand that check and set the YouTube settings (`youtube-check.mjs`, `youtube-set.mjs`), and a local preview (`preview.sh`) |
+| `scripts/` | Data checks run by the workflow, the YouTube sync (`library-sync.mjs`, `youtube-api.mjs`) and its login, run by hand (`youtube-login.mjs`), the backup of the hand signs (`backup-signs.mjs`) and of the tables (`backup-library.mjs`), two scripts run by hand that check and set the YouTube settings (`youtube-check.mjs`, `youtube-set.mjs`), and a local preview (`preview.sh`) |
 | `tests/e2e/` | Browser tests with made-up entries |
 | `.github/workflows/pages.yml` | The workflow that checks and publishes the page |
 | `.github/workflows/sync.yml` | The workflow that brings new videos and playlists into the database every hour |
-| `.github/workflows/backup-signs.yml` | The workflow that backs up the hand signs every day |
+| `.github/workflows/backup-signs.yml` | The workflow that backs up the tables and the hand signs every day |
 
 ## Read next
 
