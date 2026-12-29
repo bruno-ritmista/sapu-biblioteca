@@ -17,6 +17,14 @@ reports/
 # local preview build (scripts/preview.sh)
 .preview/
 
+# Claude Code: only the issue workflow is shared, everything else is local
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/issue/
+.claude/skills/issue/*
+!.claude/skills/issue/SKILL.md
+
 # browser tests (npm run test:e2e)
 node_modules/
 test-results/

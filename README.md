@@ -9,10 +9,10 @@ Members open it inside the group's app, at [app.sapucaiu.de/bibliothek/](https:/
 There is no build step. The page is static HTML, CSS and JavaScript, and reads its content from a database each time it is opened:
 
 1. The videos and playlists live on the group's YouTube channel.
-2. Every hour, a Google Apps Script sends the list of videos and playlists to a Supabase database. New ones become drafts.
+2. Every hour, a GitHub Actions workflow sends the list of videos and playlists to a Supabase database. New ones become drafts.
 3. The maintainer adds details (section, school, hand sign, notes, ...) in the database's table view and publishes them. They are on the page at once.
-4. Only for changes to the page itself: a GitHub Actions workflow checks it and publishes it to GitHub Pages (the github.io copy). It runs on a push to `main` that changes `site/`, or by hand.
-5. The workflow also publishes the page as the release asset `site.tar.gz`. The group's app ([Sapucaiu-no-Samba/sapucaiu](https://github.com/Sapucaiu-no-Samba/sapucaiu)) unpacks it into `/bibliothek/` when it deploys, so after a change to the page it must be deployed again: see "How to update the page" in [docs/usage.md](docs/usage.md).
+4. Only for changes to the page itself: another workflow checks it and publishes it to GitHub Pages (the github.io copy). It runs on a push to `main` that changes `site/`, or by hand.
+5. That workflow also publishes the page as the release asset `site.tar.gz`. The group's app ([Sapucaiu-no-Samba/sapucaiu](https://github.com/Sapucaiu-no-Samba/sapucaiu)) unpacks it into `/bibliothek/` when it deploys, so after a change to the page it must be deployed again: see "How to update the page" in [docs/usage.md](docs/usage.md).
 
 ## What is where
 
@@ -22,10 +22,11 @@ There is no build step. The page is static HTML, CSS and JavaScript, and reads i
 | `supabase/library.sql` | The database: tables, rules and who may read what |
 | `site/assets/` | Fonts and logo |
 | `backups/signs/` | Copies of the hand-sign images in the database's storage. Filled by a workflow, not by hand. |
-| `apps-script/` | The Apps Scripts that fill the database from YouTube and check the notes sharing. Copies only: the running versions live in Google Apps Script. |
-| `scripts/` | Data checks run by the workflow, the backup of the hand signs (`backup-signs.mjs`), the scripts run by hand that check and set the YouTube settings (`youtube-check.mjs`, `youtube-set.mjs`, and `youtube-login.mjs` for the login), and a local preview (`preview.sh`) |
+| `apps-script/` | The Apps Scripts that check the notes sharing, and read or change YouTube settings. Copies only: the running versions live in Google Apps Script. |
+| `scripts/` | Data checks run by the workflow, the YouTube sync (`library-sync.mjs`, `youtube-api.mjs`) and its login, run by hand (`youtube-login.mjs`), the backup of the hand signs (`backup-signs.mjs`), two scripts run by hand that check and set the YouTube settings (`youtube-check.mjs`, `youtube-set.mjs`), and a local preview (`preview.sh`) |
 | `tests/e2e/` | Browser tests with made-up entries |
 | `.github/workflows/pages.yml` | The workflow that checks and publishes the page |
+| `.github/workflows/sync.yml` | The workflow that brings new videos and playlists into the database every hour |
 | `.github/workflows/backup-signs.yml` | The workflow that backs up the hand signs every day |
 
 ## Read next
