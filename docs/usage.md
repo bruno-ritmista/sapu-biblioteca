@@ -176,7 +176,14 @@ For now, the sync also still saves the entries once a week as a readable file in
 In **Git Bash**, which brings `gpg`, in the folder of this repo:
 
 1. Get the newest version: `git pull`. For an earlier one, open `backups/library.json.gpg` on GitHub, **History**, pick the version, download the file, and use its path in step 3.
-2. Save the private key from your password manager as a file **outside this repo**, e.g. `~/library-key.asc`, then: `gpg --import ~/library-key.asc`. This may already ask for the key's passphrase.
+2. Get the private key from your password manager into a file **outside this repo**. First run `notepad ~/library-key.asc`, only then copy the key (copying a command replaces it in the clipboard), paste it into Notepad, save and close. Then `gpg --import ~/library-key.asc`. This may already ask for the key's passphrase.
+
+   If it says `no valid OpenPGP data found`, the password manager has put the key on one line. This puts the line breaks back. Then import again:
+
+   ```sh
+   sed -i 's/ /\n/g; s/\nPGP\nPRIVATE\nKEY\nBLOCK/ PGP PRIVATE KEY BLOCK/g' ~/library-key.asc && echo >> ~/library-key.asc
+   ```
+
 3. `gpg -o ~/library.json -d backups/library.json.gpg`. It asks for the key's passphrase, also in your password manager.
 4. Open `library.json` in a text editor. To get back a single value, look it up there and type it into the table. To get back everything: next section.
 5. Afterwards delete both files and the key on this computer: `rm ~/library.json ~/library-key.asc` and `gpg --delete-secret-and-public-key "library backup"`. gpg asks several times before it deletes a key: confirm each time.
@@ -228,11 +235,34 @@ To make new keys, in **Git Bash** in the folder of this repo:
 1. `gpg -k "library backup"` must find nothing (`error reading key: No public key`). If it shows an old key, the next steps would mix up the two, and the backup would still be made for the old one. So delete it first:
    - Check that its private key and passphrase are in your password manager: the backups made with it need them.
    - `gpg --delete-secret-and-public-key FINGERPRINT`, with the 40 characters it shows below `pub`. gpg asks several times. Repeat until `gpg -k "library backup"` finds nothing.
-2. `gpg --quick-generate-key "library backup" default default never`. It asks for a passphrase: a new, long one, saved in your password manager.
-3. `gpg --armor --export-secret-keys "library backup" > ~/library-key.asc`. Save the content of this file in your password manager. Keep the old private key and passphrase there too: the backups made with it need them.
-4. `gpg --armor --export "library backup" > backups/library-public-key.asc`, then commit and push this one file. It must begin with `-----BEGIN PGP PUBLIC KEY BLOCK-----`.
-5. `rm ~/library-key.asc` and `gpg --delete-secret-and-public-key "library backup"`
-6. **Run workflow**: a new public key always leads to a new backup. Then try to open it, as described above.
+2. `gpg --quick-generate-key "library backup" default default never`. It asks for a new passphrase: a long one of letters (no umlauts), digits and hyphens. Save it in your password manager, but type it here instead of pasting it.
+3. Test the passphrase while the key is still here. The first line makes gpg forget it, so that it asks again:
+
+   ```sh
+   gpgconf --kill gpg-agent
+   echo "It works" | gpg --trust-model always -r "library backup" -e | gpg -d
+   ```
+
+   If it doesn't print `It works`, delete this key as in step 1 and start again.
+4. Export both keys, the private one outside this repo:
+
+   ```sh
+   gpg --armor --export "library backup" > backups/library-public-key.asc
+   gpg --armor --export-secret-keys "library backup" > ~/library-key.asc
+   notepad ~/library-key.asc
+   ```
+
+   Save the whole text from Notepad in your password manager, in a field with several lines such as Notes, not in a password field: that puts everything on one line. Keep the old private key and passphrase there too: the backups made with them need them.
+5. Delete the private key on this computer: `rm ~/library-key.asc`, `gpg --delete-secret-and-public-key "library backup"` and `gpgconf --kill gpg-agent`
+6. Test the copy in your password manager, before any backup depends on it. Import it as in step 2 of "Open a backup", then:
+
+   ```sh
+   echo "It works" | gpg --trust-model always --recipient-file backups/library-public-key.asc -e | gpg -d
+   ```
+
+   If it prints `It works`, repeat step 5. If not, don't commit the public key: start again.
+7. Commit and push `backups/library-public-key.asc`, only this file. It must begin with `-----BEGIN PGP PUBLIC KEY BLOCK-----`.
+8. **Run workflow**: a new public key always leads to a new backup.
 
 ### The hand-sign images
 
